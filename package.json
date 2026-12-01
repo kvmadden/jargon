@@ -1,7 +1,7 @@
 {
   "name": "jargon",
   "private": true,
-  "license": "MIT",
+  "license": "UNLICENSED",
   "version": "0.5.3",
   "description": "Speak the room. A spaced-repetition game for technical vocabulary.",
   "type": "module",

@@ -204,6 +204,6 @@ Built May to October 2026 over 296 commits in a private repository. The full his
 
 ## Author
 
-Built by Kevin Madden as a side project. MIT licensed, see `LICENSE`.
+Built by Kevin Madden as a side project. Copyright Kevin Madden. All rights reserved. Shared for viewing as portfolio work. No license is granted to use, copy or modify.
 
 </details>
