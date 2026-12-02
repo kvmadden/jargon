@@ -55,6 +55,9 @@ const Questions = lazy(() => import('./routes/questions'));
 const DeleteAccount = lazy(() => import('./routes/delete-account'));
 const Feedback = lazy(() => import('./routes/feedback'));
 const GuidedProgram = lazy(() => import('./routes/guided-program'));
+// 2026-12-01: /showcase, a public replay of one personalized explanation for a
+// made-up person. no auth, no data reads, no model calls.
+const Showcase = lazy(() => import('./routes/showcase'));
 
 function RouteFallback() {
   return (
@@ -459,6 +462,7 @@ export default function App() {
             {/* 2026-05-31: /atlas — standalone concept-atlas reference page.
                 Public (no AuthGate); links back to / (sign in). */}
             <Route path="/atlas" element={<Atlas />} />
+            <Route path="/showcase" element={<Showcase />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

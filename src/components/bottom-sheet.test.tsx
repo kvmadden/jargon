@@ -73,6 +73,22 @@ describe('BottomSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('lets touch and keyboard users close the sheet without hitting the backdrop', () => {
+    const onClose = vi.fn();
+    render(
+      <BottomSheet open={true} onClose={onClose} ariaLabel="Test Sheet">
+        <div>Sheet Content</div>
+      </BottomSheet>
+    );
+
+    const close = screen.getByRole('button', { name: 'close panel' });
+    expect(close).toHaveClass('h-11', 'w-16', 'sticky', 'top-0', 'z-10', 'bg-surface-card-hi');
+    expect(screen.getByRole('dialog')).toHaveClass('overflow-y-auto');
+
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('applies scroll lock to document.body when open, and restores it on unmount', () => {
     document.body.style.overflow = 'auto';
     const onClose = vi.fn();

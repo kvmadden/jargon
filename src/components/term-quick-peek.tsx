@@ -21,7 +21,7 @@
 // items-end, slide-up animation, safe-bottom for the home indicator,
 // max-w-md mobile-first sheet width.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { plainLessonFields } from '../lib/lesson-text';
 import { supabase } from '../lib/supabase';
 import { PATH_META, type PathId, type TermRow } from '../lib/database.types';
@@ -42,19 +42,30 @@ interface Props {
 export function TermQuickPeek({ termId, onClose, onSeeFull }: Props) {
   const [term, setTerm] = useState<TermRow | null>(null);
   const [loading, setLoading] = useState(false);
+  const [slowLoading, setSlowLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+  const restoreFocusAfterRetry = useRef(false);
   const ref = useModalA11y(termId !== null, onClose);
+  const definitionId = useId();
 
   useEffect(() => {
     if (!termId) {
       setTerm(null);
       setError(null);
+      setSlowLoading(false);
       return;
     }
     let cancelled = false;
     setLoading(true);
+    setSlowLoading(false);
     setError(null);
     setTerm(null);
+    // Supabase can retry transient 503s for several seconds. Tell the reader
+    // what is happening instead of leaving an unexplained loading state.
+    const slowTimer = window.setTimeout(() => {
+      if (!cancelled) setSlowLoading(true);
+    }, 2000);
     (async () => {
       try {
         const { data, error: dbErr } = await supabase
@@ -77,13 +88,28 @@ export function TermQuickPeek({ termId, onClose, onSeeFull }: Props) {
         const msg = err instanceof Error ? err.message : 'lookup failed';
         setError(msg);
       } finally {
+        window.clearTimeout(slowTimer);
         if (!cancelled) setLoading(false);
       }
     })();
     return () => {
       cancelled = true;
+      window.clearTimeout(slowTimer);
     };
-  }, [termId]);
+  }, [termId, retryKey]);
+
+  // The Retry button disappears as soon as loading starts. If it held
+  // keyboard focus, the browser otherwise sends focus to BODY, outside the
+  // dialog. Restore it only when focus actually left the sheet, so a person
+  // who moved to the close button during loading is never interrupted.
+  useEffect(() => {
+    if (!termId || !restoreFocusAfterRetry.current) return;
+    const dialog = ref.current;
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
+    if (!loading && (term !== null || error !== null)) {
+      restoreFocusAfterRetry.current = false;
+    }
+  }, [termId, loading, term, error, ref]);
 
   if (!termId) return null;
 
@@ -101,33 +127,65 @@ export function TermQuickPeek({ termId, onClose, onSeeFull }: Props) {
         role="dialog"
         aria-modal="true"
         aria-label={term ? `quick peek: ${term.term}` : 'term quick peek'}
-        className="w-full max-w-md bg-surface-card-hi border-t border-border-default rounded-t-xl px-6 pt-1 pb-8 safe-bottom animate-slide-up focus:outline-none"
+        aria-describedby={term && !loading && !error ? definitionId : undefined}
+        className="w-full max-w-md max-h-[calc(100dvh-1rem)] overflow-y-auto overscroll-contain bg-surface-card-hi border-t border-border-default rounded-t-xl pb-8 safe-bottom animate-slide-up focus:outline-none"
         // Stop bubbling so taps INSIDE the sheet don't trigger the
         // background's onClick (which dismisses).
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 4px top padding + a 44px hit area leaves the term content at the same
-            48px offset as before, without a negative margin or hidden spacing dependency. */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="group mx-auto flex min-h-[44px] w-12 items-center justify-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
-          aria-label="close quick peek"
-        >
-          <span
-            aria-hidden="true"
-            className="block h-1 w-12 rounded-full bg-border-default transition-colors group-hover:bg-text-muted"
-          />
-        </button>
+        {/* The sheet initially receives focus while the definition is still
+            loading. A description attached later may not be spoken at that
+            focus event, so keep an empty live region mounted and announce the
+            fetched definition when it becomes available. */}
+        <span className="sr-only" aria-live="polite" aria-atomic="true">
+          {term && !loading && !error ? `${term.term}: ${term.one_line_definition}` : ''}
+        </span>
+        {/* An opaque sticky header seals the top of the scroll area: long text
+            cannot show through a strip above the close grip. */}
+        <div className="sticky top-0 z-10 flex justify-center bg-surface-card-hi px-4 sm:px-6 py-2">
+          {/* The visible grip is 4px tall; the actual button is 48px tall. */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="mx-auto flex h-12 w-16 items-center justify-center rounded-lg bg-surface-card-hi hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon transition-colors"
+            aria-label="close term preview"
+          >
+            <span className="h-1 w-12 rounded-full bg-border-default" aria-hidden="true" />
+          </button>
+        </div>
 
+        <div className="px-4 sm:px-6">
         {loading && (
-          <p role="status" aria-live="polite" className="text-sm text-text-muted text-center py-6">loading…</p>
+          <p role="status" aria-live="polite" className="text-sm text-text-muted text-center py-6">
+            {slowLoading ? 'still trying to load that term…' : 'loading…'}
+          </p>
         )}
 
         {error && !loading && (
-          <p role="alert" aria-live="assertive" className="text-sm text-text-secondary text-center py-6">
-            couldn't load that term: {error}
-          </p>
+          <div className="text-center py-6">
+            <p role="alert" aria-live="assertive" className="text-sm text-text-secondary">
+              couldn't load that term: {error}
+            </p>
+            <div className="mt-4 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  restoreFocusAfterRetry.current = true;
+                  setRetryKey((key) => key + 1);
+                }}
+                className="w-full min-h-[44px] rounded-lg bg-accent-jargon text-text-primary font-semibold hover:bg-accent-jargon-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
+              >
+                try again
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full min-h-[44px] text-sm text-text-muted hover:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
+              >
+                close preview
+              </button>
+            </div>
+          </div>
         )}
 
         {term && !loading && !error && (
@@ -156,7 +214,7 @@ export function TermQuickPeek({ termId, onClose, onSeeFull }: Props) {
 
             {/* The actual rescue — the one-line definition. This is the
                 whole point of the sheet; everything else is chrome. */}
-            <p className="text-sm text-text-primary mt-4 leading-relaxed">
+            <p id={definitionId} className="text-sm text-text-primary mt-4 leading-relaxed">
               {term.one_line_definition}
             </p>
 
@@ -184,6 +242,7 @@ export function TermQuickPeek({ termId, onClose, onSeeFull }: Props) {
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   );

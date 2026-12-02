@@ -235,6 +235,53 @@ test.describe('vocabulary deep links and detail views', () => {
     await backBtn.click();
     await expect(page).toHaveURL('/home');
   });
+
+  test('term quick-peek close target has a real 44px hit area', async ({ page }) => {
+    const commit = {
+      id: 'term-git-1',
+      term: 'commit',
+      pronunciation: 'kuh-mit',
+      path: 'git-cli',
+      difficulty: 1,
+      one_line_definition: 'a saved snapshot of project changes',
+      long_definition: 'A branch helps organize the changes in a commit.',
+      example_in_sentence: 'Create a commit after finishing the change.',
+      why_it_matters: 'Allows you to track changes.',
+      related_terms: [],
+      prerequisites: [],
+      stretch_term: null,
+      multiple_choice_distractors: ['branch', 'merge', 'push'],
+      fill_in_blank_sentence: 'A ___ records a change.',
+      use_in_sentence_prompt: 'Use commit in a sentence.',
+      source: 'curated',
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    const branch = {
+      ...commit,
+      id: 'term-branch',
+      term: 'branch',
+      one_line_definition: 'a separate line of work',
+      long_definition: 'A branch holds changes away from the main line.',
+    };
+    await setupAuthenticatedRoutes(page, { terms: [commit, branch] });
+    await page.goto('/term/term-git-1');
+
+    // Inspect the actual rendered button, not a Tailwind class name:
+    // a nonexistent spacing utility previously yielded a 4px-only target.
+    const chip = page.getByRole('button', { name: 'open branch' }).first();
+    await expect(chip).toBeVisible();
+    await chip.click();
+    const close = page.getByRole('button', { name: 'close term preview' });
+    await expect(close).toBeVisible();
+    const box = await close.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+
+    // Click within the intended padding, away from the thin visible grip.
+    await close.click({ position: { x: box!.width / 2, y: box!.height - 5 } });
+    await expect(page.getByRole('dialog', { name: /quick peek/ })).toHaveCount(0);
+  });
 });
 
 // ─── Empty & Fallback Route States ────────────────────────────────────────────
