@@ -1,5 +1,7 @@
 # How personalize-term checks a rewrite
 
+The backend code, migrations and evaluation files this page names are kept in the private repository. This copy keeps the page as a record of the method.
+
 This page describes prompt version 10. The code is in `supabase/functions/personalize-term/`: `prompts.ts` (the prompts and parsers), `pipeline.ts` (the pass sequence), `claim-gate.ts` with `claim-text.ts` and `domain-lexicon.ts` (the deterministic gate), and `index.ts` (the Edge Function).
 
 ## Why it changed

@@ -1,5 +1,7 @@
 # Evaluation
 
+The backend code, migrations and evaluation files this page names are kept in the private repository. This copy keeps the page as a record of the method.
+
 ## What has been measured
 
 One run, on 2026-10-30, with prompt version 9. Every number from it is in `eval/results/2026-10-30-report.md`, generated from the saved rows by `node eval/report.ts`.
