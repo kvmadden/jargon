@@ -1,5 +1,7 @@
 # Migrations added by the evaluation work
 
+The backend code, migrations and evaluation files this page names are kept in the private repository. This copy keeps the page as a record of the method.
+
 Kevin approved all five migrations on 2026-11-03, the term expansions one after round 3. They go to production only after the pull requests merge. Each one is safe to run more than once, and a SQL test runs each one twice against the real earlier migrations (`npm run test:sql`).
 
 | Migration | What it does | Why it is safe to rerun | SQL test |

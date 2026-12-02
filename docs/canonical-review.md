@@ -1,5 +1,7 @@
 # Canonical review
 
+The backend code, migrations and evaluation files this page names are kept in the private repository. This copy keeps the page as a record of the method.
+
 The personalize verifier compares every rewrite against the canonical entry for the term (`supabase/seed.sql`). Until prompt version 10 it was told to treat that entry as true. On the 2026-10-30 run three canonical entries were wrong, and one of those errors reached learners: the rewrites copied the false staging claim and the verifier accepted it because it matched the canonical text.
 
 This page records what was corrected, what still needs a person, and how the pipeline now handles a canonical entry it doubts.

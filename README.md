@@ -4,22 +4,26 @@ Jargon is a spaced-repetition app for people who want to understand the technica
 
 It combines plain-language lessons, quizzes and scheduled review. The experimental personalization pipeline checks generated explanations and falls back to the standard lesson when a rewrite is held or fails. Learning benefit has not been measured.
 
+## How it works
+
+This repository holds the app people use: the lessons, quizzes, review schedule, Concept Atlas and the screens around them. Everything that calls an AI model runs on a private backend. That backend writes the personalized explanations and checks them, grades written sentences, answers lesson questions and proposes new terms. Its prompts, database schema and evaluation sets are kept in a private repository, so this copy shows how the product looks and behaves without publishing the parts that make it work.
+
 ## Try it
 
 Browse the [public Concept Atlas](https://jargon.kvmadden.com/atlas) or [try the verifier exhibit](https://kvmadden.com/projects/jargon/#try) without an account. The learning app requires an invite.
 
-To run locally, use Node 24, copy `.env.example` to `.env.local` and configure the public Supabase URL and anon key. See the [backend setup](#run-it-locally) for a local database.
+To run locally, use Node 24, copy `.env.example` to `.env.local` and set a Supabase URL and anon key. Without the private backend, a local run shows the landing page and the Concept Atlas.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the address Vite prints. AI features require separately configured backend secrets and can incur model costs. They are not needed for the offline checks below.
+Open the address Vite prints. The AI features need the private backend. They are not needed for the checks below.
 
 ## How it was tested
 
-Unit and component tests cover learning behavior and failure handling. CI also checks the build, backend types, database migrations and access rules. The saved personalization evaluation exposed errors the verifier accepted. Replaying those outputs tests later safeguards on development data, not unseen examples. There is no measured learning benefit or new blind accuracy result.
+Unit and component tests cover learning behavior and failure handling, and CI also checks the build. The backend's type checks, database migration tests and access rules run in the private repository. The saved personalization evaluation exposed errors the verifier accepted. Replaying those outputs tests later safeguards on development data, not unseen examples. There is no measured learning benefit or new blind accuracy result.
 
 ```sh
 npm test
@@ -49,9 +53,9 @@ Software and AI vocabulary moves faster than anyone can look it up. People in ad
 
 ## How the AI parts work
 
-All model calls run server-side in Supabase Edge Functions (`supabase/functions/`). The browser never holds an API key. Every function checks the caller's Supabase JWT and an `allowed_users` table before it spends anything. Monthly per-user and global spend caps are checked against logged costs, priced at list price from one table (`supabase/functions/_shared/pricing.ts`). `personalize-term` also refuses a request whose own worst case could cross a cap. Requests running at the same time are not reserved against each other, so a burst can still overrun a cap. An atomic reservation in Postgres is still open. When a cap is hit or a call fails, the app returns the canonical text instead of an error, and a sentence the grader could not grade is recorded as ungraded, not as a grade.
+All model calls run server-side in Supabase Edge Functions, which live in the private repository. The browser never holds an API key. Every function checks the caller's Supabase JWT and an `allowed_users` table before it spends anything. Monthly per-user and global spend caps are checked against logged costs, priced at list price from one table. `personalize-term` also refuses a request whose own worst case could cross a cap. Requests running at the same time are not reserved against each other, so a burst can still overrun a cap. An atomic reservation in Postgres is still open. When a cap is hit or a call fails, the app returns the canonical text instead of an error, and a sentence the grader could not grade is recorded as ungraded, not as a grade.
 
-- **`personalize-term`** writes a personalized version of a term for one user (prompt version 11). It runs only when the learner's profile matches a supported field (nurse, pharmacist, pharmacy technician or teacher) and a person has vetted a comparison for that term and field (`supabase/functions/_shared/analogy-bank.ts`). Otherwise the learner gets the standard lesson and the page says why. Every bank entry is still a draft, so no personalized lesson is offered until someone reviews them. The rewrite must use the vetted comparison word for word. Pass 1 generates a candidate with Claude from the canonical entry plus the user's profile, sent as a JSON data block. Pass 2 is a verifier call that grades 8 criteria and lists any claim about the learner's own field it cannot support, and any canonical statement it doubts. The accept decision is computed in code from the criteria, not taken from the model's own summary. A deterministic claim gate then reads every sentence and fails closed. A sentence about the learner's field is held unless the verifier quotes it as supported. An analogy into the field, or a restriction about it (only, only if, never, restricted to, unless, locked out and similar) that no canonical sentence states, is held even when the verifier vouches for it. A claim the verifier marked unsupported is held. A held or failed rewrite gets one regeneration with the objections, and otherwise the learner sees the canonical text and the log row is marked `needs_review`. Accepted results are cached per user and term. A stale or reported rendering is never shown. See `docs/verification.md`.
+- **`personalize-term`** writes a personalized version of a term for one user (prompt version 11). It runs only when the learner's profile matches a supported field (nurse, pharmacist, pharmacy technician or teacher) and a person has vetted a comparison for that term and field. Otherwise the learner gets the standard lesson and the page says why. Every bank entry is still a draft, so no personalized lesson is offered until someone reviews them. The rewrite must use the vetted comparison word for word. Pass 1 generates a candidate with Claude from the canonical entry plus the user's profile, sent as a JSON data block. Pass 2 is a verifier call that grades 8 criteria and lists any claim about the learner's own field it cannot support, and any canonical statement it doubts. The accept decision is computed in code from the criteria, not taken from the model's own summary. A deterministic claim gate then reads every sentence and fails closed. A sentence about the learner's field is held unless the verifier quotes it as supported. An analogy into the field, or a restriction about it (only, only if, never, restricted to, unless, locked out and similar) that no canonical sentence states, is held even when the verifier vouches for it. A claim the verifier marked unsupported is held. A held or failed rewrite gets one regeneration with the objections, and otherwise the learner sees the canonical text and the log row is marked `needs_review`. Accepted results are cached per user and term. A stale or reported rendering is never shown. See `docs/verification.md`.
 - **`grade-sentence`** grades a learner's sentence as pass, partial, or fail with feedback. A timeout, an error, the spend cap, an unreadable reply or a tier that disagrees with its score returns `ungraded`, which writes no progress and earns no XP.
 - **`ingest-terms`** is a weekly cron-triggered pipeline that proposes new terms. Claude Sonnet drafts candidates weighted toward under-covered paths. Claude Opus verifies accuracy, then relevance to the domain goals. Claude Haiku independently rewrites the one-line definition with no context, and an OpenAI embedding similarity screen (cosine at or above 0.85, one-line definitions only) compares the two. Every gate fails closed, each cycle has its own budget, and learners do not see a generated term until a person reviews it.
 - **`generate-term-etymology`** writes the "why it's called that" note with the same generate, verify, retry-once pattern.
@@ -61,7 +65,7 @@ All model calls run server-side in Supabase Edge Functions (`supabase/functions/
 - **`pick-lived-icons`** and **`generate-lived-icon-image`** choose motifs from a profile and generate a badge image (Claude for motifs, Gemini for the image), capped per user per day.
 - **`report-analogy-issue`** stores a learner's complaint about an analogy, with the reported text, and deletes the cached rendering so it is never shown again.
 
-Two design rules recur: bounded retries (at most one regeneration, each call wrapped in an `AbortController` timeout), and degrade-to-canonical on any failure. For `personalize-term` the prompts are in `prompts.ts` and the pass sequence is in `pipeline.ts`. The Edge Function and the offline eval both run that pipeline, so the eval measures the same pass sequence, verifier parsing and gate. It does not run the cache, the backoff, the spend check or the SDK transport.
+Two design rules recur: bounded retries (at most one regeneration, each call wrapped in an `AbortController` timeout), and degrade-to-canonical on any failure. For `personalize-term` the prompts and the pass sequence live in their own modules. The Edge Function and the offline eval both run that pipeline, so the eval measures the same pass sequence, verifier parsing and gate. It does not run the cache, the backoff, the spend check or the SDK transport.
 
 The `personalize-term` pipeline:
 
@@ -104,6 +108,8 @@ On a laptop or desktop the term page is a reading column of about 65 characters 
 
 ## Evaluation
 
+The evaluation data, results and tools named in this section are kept in the private repository.
+
 **Honest headline.** One development run on 2026-10-30 covered 79 of 120 planned items: 27 of 40 terms, no hard term, and 3 profiles written by the author, all with an empty learned vocabulary. The same model family generated and verified, and the verifier accepted 78 of 79. Of the 4 errors the rewrites introduced, the verifier caught **0 of 4** (95% CI 0-49%), and all 4 sat in outputs that used an analogy. Counting errors copied from wrong canonical entries, at least **9 of 78** accepted outputs (12%, 95% CI 6-20%) showed a learner a claim judged wrong. Only 5 of those 9 were confirmed by a person, after an AI screen flagged them, and 73 of the 78 accepted outputs never had an expert read. There was no baseline. There is no measured learning benefit.
 
 The published figure "5 of 78 wrong (6.4%)" counted the 5 expert-confirmed outputs only. One of those 5 copied its error from the canonical text, and 4 more inherited errors were left out. The run cost **$2.92** at list price, about $0.037 per item. It logged $8.77 because the pricing constants were three times list price, and the budget guard stopped the run at 79 items on that inflated figure. All 120 items would have cost about $4.44.
@@ -126,16 +132,7 @@ The full corrected report, generated from the saved rows, is `eval/results/2026-
 - Expert review of a random sample of accepted outputs, not only the ones an AI screen flagged, done blind to the verifier's verdict.
 - Hard terms, more profiles than the author's three, and learners with real learned vocabulary.
 
-Reproduce the offline parts (no model calls):
-
-```sh
-node eval/replay-gate.ts          # claim gate over the saved outputs
-node eval/report.ts               # corrected report
-node eval/check-rendering.ts --term bi-rls --profile nurse --rendering my-rewrite.json --analogy
-node scripts/audit-canonical.mjs  # canonical entries a person should read first
-```
-
-A new run makes paid model calls and needs an explicit budget. See `eval/README.md`.
+The offline tools that reproduce these numbers (the gate replay, the corrected report and the canonical audit) make no model calls and run in the private repository. A new run makes paid model calls and needs an explicit budget.
 
 ## Data handling
 
@@ -157,13 +154,13 @@ A new run makes paid model calls and needs an explicit budget. See `eval/README.
 - React 18, TypeScript, Vite, React Router, Zustand, Tailwind CSS
 - Supabase: Postgres with row-level security, Auth (magic link, optional Google), Edge Functions (Deno), Storage
 - Anthropic Claude (Opus, Sonnet, Haiku), OpenAI embeddings, Gemini image generation
-- Vitest and Testing Library for unit and component tests, SQL tests against the real migrations on PostgreSQL 17, Playwright for end-to-end
+- Vitest and Testing Library for unit and component tests, Playwright for end-to-end, and SQL tests against the real migrations on PostgreSQL 17 in the private repository
 - Vercel hosting and a weekly cron route (`api/cron/ingest-terms.ts`)
 - PWA manifest and service worker, with optional Sentry
 
 ## Run it locally
 
-Requirements: Node 24, which CI uses (the eval and audit scripts run `.ts` files directly, which needs Node 23.6 or later), and the Supabase CLI plus Docker if you want a local backend. The SQL tests need PostgreSQL 17 (`PG_BIN` points at its `bin` directory).
+Requirements: Node 24, which CI uses.
 
 ```sh
 npm ci
@@ -171,23 +168,12 @@ cp .env.example .env.local      # then fill in values
 npm run dev                     # prints a local address, which the dev CORS origins allow
 npm test                        # unit and component tests
 npm run build                   # type-check and production build
-npm run typecheck:functions     # strict type check of the Edge Functions
-npm run test:sql                # SQL tests against the real migrations
-npm run lint                    # both type checks (no ESLint is configured)
+npm run lint                    # type check (no ESLint is configured)
 ```
 
-CI (`.github/workflows/ci.yml`) uses a locked install and runs the unit and component tests, the production build, the Edge Function type check, and the SQL tests. It also checks the pre-deploy auth gate, the committed evaluation reports, and the canonical vocabulary offline. No step calls a model or needs a secret.
+CI (`.github/workflows/ci.yml`) uses a locked install and runs the unit and component tests and the production build. No step calls a model or needs a secret.
 
-Local backend:
-
-```sh
-npx supabase start              # prints the local URL and anon key for .env.local
-npx supabase db reset           # applies supabase/migrations and supabase/seed.sql
-```
-
-To exercise the AI features, set `ANTHROPIC_API_KEY` (and optionally `OPENAI_API_KEY`, `GEMINI_API_KEY`) as Edge Function secrets, then serve the functions with `npx supabase functions serve`. Every variable is documented in `.env.example`. No secrets are committed.
-
-`supabase/schema-history/` holds the numbered SQL files this project was originally applied with. `supabase/migrations/` and `supabase/seed.sql` are the current source for a fresh local database.
+The backend (Edge Functions, migrations and evaluation) is not in this repository, so a local backend cannot be built from it. Every client variable is documented in `.env.example`. No secrets are committed.
 
 ## Content
 
@@ -200,7 +186,7 @@ The term corpus is generic. It covers public software, AI, and enterprise-toolin
 
 ## Development history
 
-Built May to October 2026 over 296 commits in a private repository. The full history includes personal notes and private configuration, so this repository is a cleaned public snapshot. The evaluation and the changes described above were added for this release in October and November 2026.
+Built May to October 2026 over 296 commits in a private repository. The full history includes personal notes and private configuration, so this repository is a cleaned public snapshot. The evaluation and the changes described above were added for this release in October and November 2026. In December 2026 the backend, its schema and the evaluation files moved back to the private repository.
 
 ## Author
 

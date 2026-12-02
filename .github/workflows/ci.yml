@@ -1,5 +1,7 @@
-# Source-only checks for the canonical Jargon repo.
+# Source-only checks for the public Jargon repo.
 # No credentials, hosted inference, paid calls, or deployment.
+# The backend (Edge Functions, migrations, SQL tests and evaluation) lives in a
+# private repository, and its checks run there.
 name: CI
 
 on:
@@ -34,27 +36,3 @@ jobs:
           # Harmless placeholders for Vite's public compile-time configuration.
           VITE_SUPABASE_URL: http://127.0.0.1:54321
           VITE_SUPABASE_ANON_KEY: ci-placeholder-not-a-real-key
-
-      - name: Edge Function type check
-        run: npm run typecheck:functions
-
-      - name: Pre-deploy auth gate test
-        run: npm run test:pre-deploy-auth-gate
-
-      - name: Generated eval results are current (offline, no model calls)
-        run: |
-          node eval/replay-gate.ts --check
-          node eval/report.ts --check
-
-      - name: Canonical audit summary
-        run: node scripts/audit-canonical.mjs
-
-      - name: Install PostgreSQL 17
-        run: |
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y --no-install-recommends postgresql-17
-
-      - name: SQL tests against the real migrations
-        run: npm run test:sql
-        env:
-          PG_BIN: /usr/lib/postgresql/17/bin
