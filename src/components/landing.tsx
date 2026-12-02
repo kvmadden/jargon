@@ -26,10 +26,10 @@ interface LandingProps {
 
 export function Landing({ onContinue }: LandingProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-bg-base safe-top safe-bottom">
+    <div className="min-h-screen flex flex-col bg-bg-base safe-top safe-bottom [@media(max-height:699px)]:h-[100dvh] [@media(max-height:699px)]:overflow-y-auto">
       {/* Hero — wordmark + tagline + bridging explainer that resolves the metaphor */}
-      <main className="flex-1 flex flex-col items-center justify-center px-6 max-w-md mx-auto w-full py-8">
-        <Wordmark size={56} className="mb-6 text-accent-jargon" />
+      <main className="flex-1 flex flex-col items-center justify-center px-6 max-w-md mx-auto w-full py-8 [@media(max-height:799px)]:py-4">
+        <Wordmark size={56} className="mb-6 [@media(max-height:799px)]:mb-4 text-accent-jargon" />
         <h1 className="text-2xl font-light italic text-text-primary text-center tracking-tight leading-tight">
           Speak the room.
         </h1>
@@ -37,7 +37,7 @@ export function Landing({ onContinue }: LandingProps) {
             fluency. then names the rooms (terminal / family / slack). */}
         <p className="text-sm text-text-secondary text-center mt-3 leading-relaxed text-pretty">
           you’ve nodded along when claude code, your dev family, or your work slack
-          used a word you didn’t quite know. <span className="text-text-primary">jargon teaches those words</span> —
+          used a word you didn’t quite know. <span className="text-text-primary">jargon teaches those words</span>,
           so you stop reading the room and start speaking it.
         </p>
 
@@ -46,7 +46,7 @@ export function Landing({ onContinue }: LandingProps) {
         {/* POLISH (B+1.10 designer P1): mono numerals 01/02/03 give each
             pillar a tactile anchor, so the column reads as an ordered list
             of scenarios instead of three identical body-copy blocks. */}
-        <ul className="flex flex-col gap-3 w-full mt-8">
+        <ul className="flex flex-col gap-3 w-full mt-8 [@media(max-height:799px)]:mt-6 [@media(max-height:699px)]:order-3">
           <Pillar
             n="01"
             title="follow what claude code is doing"
@@ -60,19 +60,19 @@ export function Landing({ onContinue }: LandingProps) {
           <Pillar
             n="03"
             title="sound credible at work"
-            body="slack, standups, status reports — the words land where they should."
+            body="slack, standups, status reports. the words land where they should."
           />
         </ul>
 
         <button
           type="button"
           onClick={onContinue}
-          className="w-full mt-8 bg-accent-jargon text-text-primary font-semibold rounded-lg py-4 min-h-[56px] active:bg-accent-jargon-lo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon transition-colors"
+          className="w-full mt-8 [@media(max-height:799px)]:mt-6 [@media(max-height:699px)]:order-1 bg-accent-jargon text-text-primary font-semibold rounded-lg py-4 min-h-[56px] active:bg-accent-jargon-lo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon transition-colors"
         >
           let’s go
         </button>
 
-        <p className="text-2xs text-text-muted mt-4 lowercase tracking-wider font-mono">
+        <p className="text-2xs text-text-muted mt-4 lowercase tracking-wider font-mono [@media(max-height:699px)]:order-2">
           invite-only · sign in with your email
         </p>
       </main>
