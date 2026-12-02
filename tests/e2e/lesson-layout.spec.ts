@@ -14,7 +14,7 @@
 // Data is synthetic: real seed terms, invented profiles, and for the
 // personalized lesson a real model output from the paid prompt check.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { devices } from '@playwright/test';
@@ -30,8 +30,10 @@ const SIZES: Array<[number, number]> = [[1920, 1080], [1440, 900], [1024, 768], 
 const MIN_TEXT_PX = 14;
 
 // The accepted nurse rewrite of JWT from the paid v11 check (prompt version 11,
-// the vetted comparison word for word, gate and verifier passed).
-const jwtNurse = readFileSync(path.join(ROOT, 'eval/results/check-v11-2026-11-03/2026-11-03.jsonl'), 'utf8')
+// the vetted comparison word for word, gate and verifier passed). The eval results
+// stay in the development repository, so the public copy skips that check.
+const JWT_RESULTS = path.join(ROOT, 'eval/results/check-v11-2026-11-03/2026-11-03.jsonl');
+const jwtNurse = (existsSync(JWT_RESULTS) ? readFileSync(JWT_RESULTS, 'utf8') : '')
   .split('\n')
   .filter(Boolean)
   .map((line) => JSON.parse(line))
@@ -330,6 +332,7 @@ test.describe('lesson layout', () => {
 
   for (const [w, h] of [[1440, 900], [390, 844]] as const) {
     test(`a nurse sees a personalized JWT lesson with the vetted comparison at ${w}x${h}`, async ({ page }) => {
+      test.skip(!existsSync(JWT_RESULTS), 'the eval results stay in the development repository');
       expect(jwtNurse?.final_text?.long_definition).toContain(JWT_COMPARISON);
       await page.setViewportSize({ width: w, height: h });
       await mock(page, rows.filter((r) => r.id === 'sys-jwt'), {

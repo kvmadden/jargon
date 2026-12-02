@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { FunctionsClient } from '@supabase/functions-js';
@@ -176,8 +176,10 @@ describe('createLessonQuestionAnswerer', () => {
     }
   });
 
-  it('allows more time than the function gives the model', () => {
-    const src = readFileSync(resolve(__dirname, '../../supabase/functions/answer-lesson-question/index.ts'), 'utf8');
+  // The function lives with the backend, which the public copy does not ship.
+  const ANSWER_FUNCTION = resolve(__dirname, '../../supabase/functions/answer-lesson-question/index.ts');
+  it.skipIf(!existsSync(ANSWER_FUNCTION))('allows more time than the function gives the model', () => {
+    const src = readFileSync(ANSWER_FUNCTION, 'utf8');
     const m = src.match(/^const ANSWER_TIMEOUT_MS = ([\d_]+);/m);
     expect(m).not.toBeNull();
     expect(LESSON_QUESTION_CLIENT_TIMEOUT_MS).toBeGreaterThan(Number(m![1].replace(/_/g, '')));

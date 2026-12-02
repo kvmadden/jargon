@@ -3,16 +3,19 @@
 // the line renders right under the title.
 
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { expansionParts, letterMarks, type TermExpansion } from './term-expansion';
 import { ExpansionLine } from '../components/expansion-line';
-import { buildPass1UserMessage } from '../../supabase/functions/personalize-term/prompts.ts';
 // @ts-expect-error plain .mjs module without type declarations
 import { parseTermInserts, uniqueById } from '../../scripts/lib/seed-terms.mjs';
 
 const ROOT = resolve(__dirname, '../..');
+// The backend (supabase/functions, supabase/migrations and eval) stays in the development repository, so the
+// public copy runs these checks only where those files are present.
+const MIGRATION = 'supabase/migrations/20261103000400_term_expansions.sql';
+const PROMPTS = resolve(ROOT, 'supabase/functions/personalize-term/prompts.ts');
 const read = (p: string) => readFileSync(resolve(ROOT, p), 'utf8');
 const data = JSON.parse(read('supabase/term-expansions.json')) as { terms: Record<string, TermExpansion> };
 const seedText = read('supabase/seed.sql');
@@ -59,8 +62,8 @@ describe('term expansion data', () => {
     }
   });
 
-  it('is written into the migration and the seed exactly as in the JSON', () => {
-    const migration = read('supabase/migrations/20261103000400_term_expansions.sql');
+  it.skipIf(!existsSync(resolve(ROOT, MIGRATION)))('is written into the migration and the seed exactly as in the JSON', () => {
+    const migration = read(MIGRATION);
     for (const [id, e] of Object.entries(data.terms)) {
       const sql = `update terms set expansion = '${JSON.stringify(e, Object.keys(e).sort()).replace(/'/g, "''")}'::jsonb where id = '${id}';`;
       void sql;
@@ -145,7 +148,9 @@ describe('ExpansionLine', () => {
 });
 
 describe('generated lessons keep the expansion', () => {
-  it('sends it to the model as fixed text it must not reword', () => {
+  it.skipIf(!existsSync(PROMPTS))('sends it to the model as fixed text it must not reword', async () => {
+    // A variable path, so the bundler does not try to resolve a file the public copy does not have.
+    const { buildPass1UserMessage } = await import(/* @vite-ignore */ PROMPTS);
     const term = { id: 'bi-rls', term: 'RLS', expansion: data.terms['bi-rls'] as any, one_line_definition: 'a', long_definition: 'b', why_it_matters: 'c', example_in_sentence: 'd' };
     const msg = buildPass1UserMessage(term, { user_id: 'u', education_level: null, job: 'nurse', interests: [], background_text: null, goals_extended: null, goals_freeform: null, encounter_contexts: [], heritage: null, roles: null, personalization_enabled: true, profile_version: 1 } as any, []);
     expect(msg).toContain('EXPANSION (shown to the learner above the lesson, word for word): RLS stands for row-level security.');
