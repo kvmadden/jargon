@@ -2,14 +2,18 @@
 // the module the Edge Function uses.
 
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SUPPORTED_FIELDS, learnerFieldFor, learnerFieldLabel, supportedFieldsSentence } from './learner-fields';
 
+// The backend (supabase/functions, supabase/migrations and eval) stays in the development repository, so the
+// public copy runs these checks only where those files are present.
+const SERVER_COPY = resolve(__dirname, '../../supabase/functions/_shared/learner-fields.ts');
+
 describe('learner-fields copies', () => {
-  it('the client and server copies are identical', () => {
+  it.skipIf(!existsSync(SERVER_COPY))('the client and server copies are identical', () => {
     const client = readFileSync(resolve(__dirname, 'learner-fields.ts'), 'utf8');
-    const server = readFileSync(resolve(__dirname, '../../supabase/functions/_shared/learner-fields.ts'), 'utf8');
+    const server = readFileSync(SERVER_COPY, 'utf8');
     expect(server).toBe(client);
   });
 });
