@@ -453,9 +453,9 @@ const TRANSCRIPTS: Transcript[] = [
     termId: 'git-merge',
     contextLabel: 'terminal — wednesday afternoon',
     snippet:
-      'maya: $ git merge feature/auth\n' +
-      'maya: > auto-merging src/login.tsx\n' +
-      'maya: > conflict (content): ___ conflict in src/login.tsx\n' +
+      'maya: bringing feature/auth onto main\n' +
+      'maya: > automatic ___ failed. fix conflicts and then commit the result\n' +
+      'maya: > conflict markers in src/login.tsx\n' +
       "maya: ugh. fixing it by hand now",
     options: ['merge', 'rebase', 'cherry-pick', 'stash'],
     correctIndex: 0,
