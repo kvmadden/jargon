@@ -545,7 +545,9 @@ function normalizeInitialisms(text: string): string {
 }
 
 function ensureSentence(text: string, fallback: string): string {
-  const cleaned = normalizeInitialisms((text || fallback).trim().replace(/\s+/g, ' '));
+  // Whitespace is blank, same as an empty string, so the fallback is capitalized too.
+  const source = (text || '').trim() ? text : fallback;
+  const cleaned = normalizeInitialisms((source || '').trim().replace(/\s+/g, ' '));
   if (!cleaned) return fallback;
   const capitalized = cleaned.replace(/^([a-z])/, (letter) => letter.toUpperCase());
   return /[.!?]$/.test(capitalized) ? capitalized : `${capitalized}.`;
@@ -573,7 +575,8 @@ export function conversationGuideForTerm(term: ConversationGuideTerm): Conversat
     ? ensureSentence(term.why_it_matters, '')
     : '';
   const firstDistractor = term.multiple_choice_distractors?.find((distractor) => {
-    return distractor.trim().length > 0 && distractor.toLowerCase() !== term.term.toLowerCase();
+    return distractor.trim().length > 0
+      && distractor.trim().toLowerCase() !== term.term.trim().toLowerCase();
   });
   const contrast = firstDistractor ? displayTerm(firstDistractor) : 'a nearby term';
   const oneLineFragment = stripFinalPunctuation(oneLine);
