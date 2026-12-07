@@ -92,10 +92,7 @@ describe('conversationGuideForTerm fallback', () => {
     expect(guide.commonConfusion).toContain('a nearby term');
   });
 
-  // Bug: a whitespace-only definition trims to nothing and ensureSentence
-  // returns the fallback before capitalization. An empty definition is
-  // capitalized. A definition of only spaces stays lowercase.
-  it.skip('capitalizes the fallback when the definition is only whitespace', () => {
+  it('capitalizes the fallback when the definition is only whitespace', () => {
     const guide = conversationGuideForTerm(fictionalTerm({
       term: '   ',
       one_line_definition: '   ',
@@ -138,10 +135,7 @@ describe('conversationGuideForTerm fallback', () => {
     expect(blank.commonConfusion).toContain('a nearby term');
   });
 
-  // Bug: the distractor filter compares toLowerCase without trimming, then
-  // the displayed contrast is trimmed. " api " passes the filter and the
-  // line says "Do not mix API with API."
-  it.skip('treats a padded copy of the term as the same distractor', () => {
+  it('treats a padded copy of the term as the same distractor', () => {
     const guide = conversationGuideForTerm(fictionalTerm({
       multiple_choice_distractors: [' api '],
     }));

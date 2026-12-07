@@ -61,14 +61,11 @@ describe('transcript lookup', () => {
     }
   });
 
-  it('keeps the correct option out of the snippet except the known git-merge leak', () => {
-    expect(leakedTermIds().filter((termId) => termId !== 'git-merge')).toEqual([]);
+  it('keeps the correct option out of every snippet', () => {
+    expect(leakedTermIds()).toEqual([]);
   });
 
-  // Bug: git-merge's snippet starts with "git merge feature/auth" while the
-  // correct option is "merge", so the card shows the answer beside the blank.
-  // The source note says the blank should be the only place the term appears.
-  it.skip('git-merge does not reveal the answer beside the blank', () => {
+  it('git-merge does not reveal the answer beside the blank', () => {
     expect(leakedTermIds()).not.toContain('git-merge');
   });
 });
