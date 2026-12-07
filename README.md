@@ -42,7 +42,7 @@ Software and AI vocabulary moves faster than anyone can look it up. People in ad
 ## What it does
 
 - **Learn and quiz.** Short lessons and quiz cards over 600+ curated terms across coding, AI, and enterprise tooling (Git, APIs, cloud, data, security, LLMs, agents, Microsoft 365 and Power Platform, and more).
-- **Spaced repetition.** An SRS and mastery engine schedules reviews, tracks streaks and XP, and shows progress per learning path.
+- **Spaced repetition.** An SRS and mastery engine schedules reviews, tracks streaks and XP, and shows progress per learning path. `src/lib/fsrs-calibration.ts` also provides pure zero-dependency FSRS-5 power-law forgetting-curve math ($R(t, S) = (1 + \frac{19}{81}\frac{t}{S})^{-0.5}$, exact target-retention interval inversion $I(r, S)$, and 19-parameter stability and difficulty updates) alongside Rogan-Gladen imperfect-verifier prevalence calibration ($\hat{\theta} = \text{clamp}_{[0,1]}((\hat{p}_{\text{obs}} + q_0 - 1)/(q_1 + q_0 - 1))$ with delta-method standard errors and confidence intervals against human expert audit strata).
 - **Say it in your own words.** Sentence-writing cards are graded on whether you used the term correctly, with feedback instead of a bare right/wrong.
 - **Personalized explanations.** A short profile (job, interests, background) drives a rewrite of each term's definition, "why it matters", and example sentence, using analogies from your world.
 - **Concept atlas.** A public, source-backed reference map of AI and engineering concepts, with review dates so stale entries are visible.
