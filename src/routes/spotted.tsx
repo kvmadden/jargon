@@ -215,7 +215,7 @@ function SpottedContent() {
     if (!scannedText || summary.totalDictionaryHits === 0) return;
     const learningCount = summary.knownCount - summary.masteredCount;
     const lines = [
-      `jargon spotted recap:`,
+      `Jargon spotted recap:`,
       `${summary.knownCount} of ${summary.totalDictionaryHits} terms recognized (${summary.masteredCount} mastered, ${learningCount} learning, ${summary.unseenCount} new)`,
     ];
     const uniqueByStatus = (st: SpottedStatus) =>
@@ -366,7 +366,7 @@ function SpottedContent() {
       <main className="flex-1 px-4 py-4 max-w-2xl lg:max-w-3xl mx-auto w-full flex flex-col gap-4">
         <p className="text-xs text-text-muted leading-relaxed">
           paste anything — a claude code transcript, a slack thread, a hacker news comment.
-          jargon highlights every term it knows. mastered terms are solid; learning is dotted;
+          Jargon highlights every term it knows. mastered terms are solid; learning is dotted;
           new terms are muted. tap any underline to inspect.
         </p>
 

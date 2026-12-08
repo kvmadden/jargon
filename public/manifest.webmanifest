@@ -1,6 +1,6 @@
 {
-  "name": "jargon",
-  "short_name": "jargon",
+  "name": "Jargon: Tech Terms Coach",
+  "short_name": "Jargon",
   "description": "Speak the room.",
   "start_url": "/",
   "display": "standalone",

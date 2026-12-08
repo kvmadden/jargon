@@ -38,6 +38,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+  // This separate workspace requires a fresh admission check for every resource.
+  if (url.origin === self.origin && /^\/demos\/jargon(?:\/|$)/.test(url.pathname)) return;
 
   if (!url.protocol.startsWith('http')) return;
   if (url.hostname.includes('supabase.co') || url.pathname.includes('/rest/v1/')) return;

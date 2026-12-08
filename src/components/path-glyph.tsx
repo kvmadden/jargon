@@ -72,6 +72,8 @@ const PATH_ICONS: Record<PathId, string> = {
   'ai-evaluation': 'scales',
   'ai-policy': 'gavel',
   'ai-agentic-era': 'rocket-launch',
+  'cert-copilot-studio': 'robot',
+  'cert-pl300': 'chart-bar',
 };
 
 export function PathGlyph({

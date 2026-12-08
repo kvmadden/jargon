@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react';
 export function useModalA11y(
   open: boolean,
   onClose: () => void,
-): React.RefObject<HTMLDivElement> {
+): React.RefObject<HTMLDivElement | null> {
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   // Keep the latest onClose in a ref so the setup effect below can depend ONLY

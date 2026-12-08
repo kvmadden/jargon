@@ -20,36 +20,38 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:visual": "playwright test"
+    "test:visual": "playwright test",
+    "postinstall": "node scripts/pin-typescript-bin.mjs"
   },
   "dependencies": {
     "design-tokens": "file:vendor/design-tokens",
-    "@capacitor/cli": "^8.6.0",
-    "@capacitor/core": "^8.6.0",
-    "@capacitor/ios": "^8.6.0",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
     "@sentry/react": "^10.52.0",
-    "@supabase/supabase-js": "^2.119.0",
-    "html2canvas-pro": "2.6.3",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "7.18.5",
+    "@supabase/supabase-js": "^2.119.2",
+    "html2canvas-pro": "2.6.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "7.18.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.0",
+    "@playwright/test": "^1.65.1",
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "^16.3.3",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",
     "@vitest/coverage-v8": "^4.1.5",
-    "autoprefixer": "^10.6.2",
+    "autoprefixer": "^10.7.1",
     "jsdom": "^25.0.1",
-    "postcss": "^8.5.32",
+    "postcss": "^8.5.34",
     "supabase": "^2.98.1",
     "tailwindcss": "^3.4.14",
-    "typescript": "^5.6.3",
-    "vite": "8.3.6",
+    "typescript": "^7.0.2",
+    "typescript-parser": "npm:typescript@5.9.3",
+    "vite": "8.4.0",
     "vitest": "^4.1.11"
   },
   "overrides": {
@@ -57,7 +59,7 @@
     "brace-expansion": "^5.0.12",
     "form-data": "^4.0.6",
     "tar": "^7.5.22",
-    "ws": "^8.21.3",
+    "ws": "^8.23.1",
     "nanoid@>=3 <4": "^3.3.18"
   }
 }

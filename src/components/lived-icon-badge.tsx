@@ -97,8 +97,8 @@ export function LivedIconBadge({
   const motifList = (motifs ?? []).filter((m) => typeof m === 'string' && m.length > 0);
   const ariaLabel =
     motifList.length > 0
-      ? `your jargon badge — ${motifList.join(', ')}`
-      : 'your jargon badge';
+      ? `your Jargon badge — ${motifList.join(', ')}`
+      : 'your Jargon badge';
 
   return (
     <div

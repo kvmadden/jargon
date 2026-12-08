@@ -1,112 +1,58 @@
 
-
+import { Link } from 'react-router-dom';
+import { DRAFT_TWO, TERM } from '../lib/showcase-content';
 import { Wordmark } from './wordmark';
 
-/**
- * Landing — the marketing surface for first-time visitors.
- *
- * Lives inside <Splash> rather than as its own route — Splash already owns
- * the `mode` state machine + the auth flow, so flipping in/out of landing
- * is just one more mode. Returning visitors with `jargon-seen-landing` set
- * in localStorage skip this entirely (Splash defaults them to the email
- * form on mount).
- *
- * Voice — translator-not-professor (per project convention). The tagline does the
- * brand work; the subhead resolves the puzzle for first-timers who don't
- * yet know what jargon IS.
- *
- * No auth here, no signup, no fields. Just the pitch + a single CTA into
- * the magic-link form.
- */
-
 interface LandingProps {
-  /** Called when the user taps "let's go". Splash flips to mode='idle' (email form). */
   onContinue: () => void;
 }
 
 export function Landing({ onContinue }: LandingProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-bg-base safe-top safe-bottom [@media(max-height:699px)]:h-[100dvh] [@media(max-height:699px)]:overflow-y-auto">
-      {/* Hero — wordmark + tagline + bridging explainer that resolves the metaphor */}
-      <main className="flex-1 flex flex-col items-center justify-center px-6 max-w-md mx-auto w-full py-8 [@media(max-height:799px)]:py-4">
-        <Wordmark size={56} className="mb-6 [@media(max-height:799px)]:mb-4 text-accent-jargon" />
-        <h1 className="text-2xl font-light italic text-text-primary text-center tracking-tight leading-tight">
-          Speak the room.
-        </h1>
-        {/* Bridges the tagline: "read the room" → comprehension. inverted →
-            fluency. then names the rooms (terminal / family / slack). */}
-        <p className="text-sm text-text-secondary text-center mt-3 leading-relaxed text-pretty">
-          you’ve nodded along when claude code, your dev family, or your work slack
-          used a word you didn’t quite know. <span className="text-text-primary">jargon teaches those words</span>,
-          so you stop reading the room and start speaking it.
-        </p>
-
-        {/* Three pillars — concrete, not abstract. Each one is a literal
-            scenario the user can imagine themselves in. */}
-        {/* POLISH (B+1.10 designer P1): mono numerals 01/02/03 give each
-            pillar a tactile anchor, so the column reads as an ordered list
-            of scenarios instead of three identical body-copy blocks. */}
-        <ul className="flex flex-col gap-3 w-full mt-8 [@media(max-height:799px)]:mt-6 [@media(max-height:699px)]:order-3">
-          <Pillar
-            n="01"
-            title="follow what claude code is doing"
-            body="terminal output stops being magic. you read it like a sentence."
-          />
-          <Pillar
-            n="02"
-            title="hold your own with the dev family"
-            body="when your brother says ‘monorepo’ or ‘rebase,’ you’re already nodding for the right reason."
-          />
-          <Pillar
-            n="03"
-            title="sound credible at work"
-            body="slack, standups, status reports. the words land where they should."
-          />
-        </ul>
-
-        <button
-          type="button"
-          onClick={onContinue}
-          className="w-full mt-8 [@media(max-height:799px)]:mt-6 [@media(max-height:699px)]:order-1 bg-accent-jargon text-text-primary font-semibold rounded-lg py-4 min-h-[56px] active:bg-accent-jargon-lo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon transition-colors"
-        >
-          let’s go
-        </button>
-
-        <p className="text-2xs text-text-muted mt-4 lowercase tracking-wider font-mono [@media(max-height:699px)]:order-2">
-          invite-only · sign in with your email
-        </p>
+    <div className="min-h-[100dvh] flex flex-col bg-bg-base text-text-primary safe-top safe-bottom">
+      <header className="border-b border-border-default">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3 md:px-12">
+          <Wordmark size={24} showDot />
+          <button
+            type="button"
+            onClick={onContinue}
+            className="min-h-[44px] rounded-md px-3 text-sm font-medium text-text-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-jargon-hi"
+          >
+            member sign in
+          </button>
+        </div>
+      </header>
+      <main className="mx-auto my-auto grid w-full max-w-6xl items-center gap-8 px-6 py-8 md:grid-cols-2 md:gap-12 md:px-12 md:py-16">
+        <section aria-labelledby="landing-title">
+          <h1 id="landing-title" className="max-w-md text-[clamp(3rem,7vw,6rem)] font-semibold leading-[1.03] tracking-tight">
+            Speak the room.
+          </h1>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-text-secondary md:text-lg">
+            Learn technical words through things you already know. See how a building super’s elevator can explain a word from his work chat.
+          </p>
+          <Link
+            to="/showcase"
+            className="mt-6 inline-flex min-h-[48px] items-center gap-3 rounded-md bg-accent-jargon-hi px-6 font-semibold text-bg-base hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent-jargon-hi"
+          >
+            see a sample lesson <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+        <article aria-labelledby="sample-term" className="rounded-lg border border-accent-jargon/50 bg-surface-card p-6 md:p-8">
+          <p className="font-mono text-xs text-accent-jargon-hi">from Teo’s work chat</p>
+          <h2 id="sample-term" className="mt-3 text-[clamp(2.25rem,5vw,4rem)] font-semibold leading-tight tracking-tight">
+            {TERM.term}
+          </h2>
+          <p className="font-mono text-sm text-text-secondary">/ {TERM.pronunciation} /</p>
+          <p className="mt-6 text-base leading-relaxed">{TERM.oneLine}</p>
+          <div className="mt-6 border-t border-border-default pt-4">
+            <h3 className="font-mono text-xs text-accent-jargon-hi">press the elevator call button</h3>
+            <p className="mt-2 text-base leading-relaxed text-text-secondary">{DRAFT_TWO.means[1]}</p>
+          </div>
+        </article>
       </main>
-
-      <footer className="px-4 py-4 text-center">
-        <p className="text-xs text-text-muted">
-          a <span className="lowercase">side reaction</span> by kevin madden
-        </p>
+      <footer className="mx-auto w-full max-w-6xl px-6 py-4 font-mono text-xs text-text-muted md:px-12">
+        a <span className="lowercase">side reaction</span> by kevin madden
       </footer>
     </div>
-  );
-}
-
-interface PillarProps {
-  n: string;
-  title: string;
-  body: string;
-}
-
-function Pillar({ n, title, body }: PillarProps) {
-  return (
-    <li className="bg-surface-card border border-border-default rounded-lg p-4 flex gap-3">
-      <span
-        aria-hidden="true"
-        className="text-2xs uppercase tracking-wider text-accent-jargon-hi font-mono leading-tight pt-0.5 shrink-0 tabular-nums"
-      >
-        {n}
-      </span>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-text-primary leading-snug">{title}</p>
-        {/* BUG FIX (B+1.10): bumped from text-xs (12px) → text-sm (14px) per
-            the documented body-text minimum in CLAUDE.md. */}
-        <p className="text-sm text-text-secondary leading-relaxed mt-1 text-pretty">{body}</p>
-      </div>
-    </li>
   );
 }

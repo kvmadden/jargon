@@ -66,7 +66,7 @@ export function Wordmark({
   return (
     <div
       role="img"
-      aria-label="jargon"
+      aria-label="Jargon: Tech Terms Coach"
       className={`inline-flex items-center gap-2 text-text-primary ${className}`}
     >
       <span

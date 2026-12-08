@@ -248,6 +248,7 @@ function SplashContent() {
         {/* Brand v0.1: large signature mark + locked tagline. The wordmark renders
             as `// jargon` in IBM Plex Mono Medium at 64px (brand-sheet hero spec). */}
         <Wordmark size={64} className="mb-6 text-accent-jargon" />
+        <p className="mb-2 text-sm text-text-secondary text-center">Tech Terms Coach</p>
         <h1 className="text-2xl font-light italic text-text-primary text-center tracking-tight leading-tight">
           Speak the room.
         </h1>
@@ -257,7 +258,7 @@ function SplashContent() {
             <div className="bg-surface-card border border-border-default rounded-lg p-4 text-center">
               <h2 className="text-base font-semibold text-text-primary">invite-only</h2>
               <p className="text-sm text-text-secondary mt-2">
-                jargon is invite-only for now. ask kevin if you want in — or check
+                Jargon is invite-only for now. ask kevin if you want in — or check
                 your inbox for a gift invite from someone in your life.
               </p>
               <button

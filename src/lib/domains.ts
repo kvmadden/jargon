@@ -244,6 +244,8 @@ Goal B: Talk to coding-masters family members — drop tool call, embedding, spr
       'ai-evaluation',
       'ai-policy',
       'ai-agentic-era',
+      'cert-copilot-studio',
+      'cert-pl300',
     ],
     // ph:brain — line-art weight, recognizable AI signifier without
     // the rainbow ✨ cliché or the cartoon-robot trope.

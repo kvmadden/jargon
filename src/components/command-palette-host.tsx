@@ -28,7 +28,7 @@ const ROUTES: Command[] = [
   { id: '/spotted', kind: 'route', name: 'spotted in the wild', subtitle: 'paste a transcript, see what you know', keywords: ['paste', 'transcript', 'scan'], target: '/spotted' },
   { id: '/mastered', kind: 'route', name: 'mastered terms', subtitle: 'every term you\'ve internalized, printable', keywords: ['gallery', 'print', 'pdf'], target: '/mastered' },
   { id: '/whats-new', kind: 'route', name: "what's new", subtitle: 'newly ingested terms', keywords: ['new'], target: '/whats-new' },
-  { id: '/gift/send', kind: 'route', name: 'gift jargon', subtitle: 'set up a profile for someone you love', keywords: ['share', 'invite'], target: '/gift/send' },
+  { id: '/gift/send', kind: 'route', name: 'gift Jargon', subtitle: 'set up a profile for someone you love', keywords: ['share', 'invite'], target: '/gift/send' },
   { id: '/program/agentic-era-operator', kind: 'route', name: 'agentic era course', subtitle: 'eight guided modules on working with AI agents', keywords: ['second sword', 'agents'], target: '/program/agentic-era-operator' },
   { id: '/atlas', kind: 'route', name: 'concept atlas', subtitle: 'standalone concept-atlas reference page', keywords: ['atlas', 'reference', 'concepts'], target: '/atlas' },
 ];

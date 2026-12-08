@@ -567,7 +567,7 @@ function OverflowSheet({ onClose, onSettings, onSignOut }: OverflowSheetProps) {
           </button>
         </div>
         <p className="text-xs text-text-muted text-center mt-4">
-          jargon · v{APP_VERSION}
+          Jargon · v{APP_VERSION}
         </p>
       </div>
     </div>

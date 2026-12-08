@@ -34,7 +34,10 @@ export type PathId =
   | 'ai-products'
   | 'ai-evaluation'
   | 'ai-policy'
-  | 'ai-agentic-era';
+  | 'ai-agentic-era'
+  // certification prep programs (ai domain)
+  | 'cert-copilot-studio'
+  | 'cert-pl300';
 
 // Stage B+1.5 — multi-domain readiness.
 // B+1.9 — AI domain registered (paths/registry/groups; no content yet).
@@ -647,6 +650,16 @@ export const PATH_META: Record<
     label: 'agentic era',
     short: 'age',
     subtitle: 'how ai moved from rules to agents that can act',
+  },
+  'cert-copilot-studio': {
+    label: 'copilot studio lab',
+    short: 'cps',
+    subtitle: 'the click paths and settings behind the copilot studio lab',
+  },
+  'cert-pl300': {
+    label: 'pl-300 power bi',
+    short: 'pl3',
+    subtitle: 'the four exam areas and the traps that cost points',
   },
 };
 

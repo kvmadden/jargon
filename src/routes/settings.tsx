@@ -422,7 +422,7 @@ function SettingsContent() {
               </p>
               <p className="text-xs text-text-secondary mt-1 leading-snug">
                 drop in a claude code session, slack thread, or anything
-                with dev vocabulary. jargon highlights every term it knows.
+                with dev vocabulary. Jargon highlights every term it knows.
               </p>
             </div>
             <span aria-hidden="true" className="text-accent-jargon-hi text-base shrink-0">›</span>
@@ -435,7 +435,7 @@ function SettingsContent() {
             for someone you love", not "personalize your own translator". */}
         <section>
           <h2 className="text-xs uppercase tracking-wider text-text-muted px-1 mb-3">
-            share jargon
+            share Jargon
           </h2>
           <div className="flex flex-col gap-2">
             <button
@@ -567,7 +567,7 @@ function SettingsContent() {
         {profile && (
           <section>
             <h2 className="text-xs uppercase tracking-wider text-text-muted px-1 mb-3">
-              your jargon badge
+              your Jargon badge
             </h2>
             <LivedIconPanel
               url={profile.lived_icon_url}
