@@ -4,6 +4,8 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "rewrites": [
+    {"source": "/demos/jargon", "destination": "https://kvmadden.com/api/demo?product=jargon&path="},
+    {"source": "/demos/jargon/:path*", "destination": "https://kvmadden.com/api/demo?product=jargon&path=:path*"},
     {
       "source": "/((?!api/).*)",
       "destination": "/index.html"

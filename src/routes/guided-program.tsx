@@ -334,13 +334,13 @@ function GuidedProgramContent() {
           <div className="mb-3 flex items-end justify-between gap-3 px-1">
             <div>
               <p className="font-mono text-2xs uppercase tracking-wider text-text-muted">
-                masters pairing
+                {program.modules.length} modules
               </p>
               <h2
                 id="course-map-title"
                 className="mt-1 text-xl font-semibold lowercase text-text-primary"
               >
-                eight-module course map
+                course map
               </h2>
             </div>
             <p className="font-mono text-xs text-text-muted">5 min / day</p>

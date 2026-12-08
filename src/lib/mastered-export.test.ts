@@ -65,7 +65,7 @@ describe('buildMasteredMarkdown', () => {
       { exportedAt: new Date('2026-05-24T12:00:00Z') },
     );
 
-    expect(out).toContain('# jargon mastered terms');
+    expect(out).toContain('# Jargon mastered terms');
     expect(out).toContain('1 term - exported 2026-05-24');
     expect(out).toContain('## commit');
     expect(out).toContain('- path: git + cli');
@@ -98,7 +98,7 @@ describe('masteredMarkdownFilename', () => {
     expect(masteredMarkdownFilename(invalidDate)).toMatch(/jargon-mastered-\d{4}-\d{2}-\d{2}\.md/);
     
     const out = buildMasteredMarkdown([], { exportedAt: invalidDate });
-    expect(out).toContain('# jargon mastered terms');
+    expect(out).toContain('# Jargon mastered terms');
     expect(out).toContain('0 terms - exported');
   });
 

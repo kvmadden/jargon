@@ -902,7 +902,7 @@ function StepWhy({
   return (
     <>
       <StepHeading
-        title="what do you think brings them to jargon?"
+        title="what do you think brings them to Jargon?"
         helper="say it however it lives in your head — the real reason. you can also tap any of the common ones below."
       />
       <textarea
@@ -1699,7 +1699,7 @@ function StepPreview({ answers }: StepPreviewProps) {
             SplashView so the preview stays faithful. */}
         <div className="bg-bg-base border border-border-default rounded-lg p-3">
           <p className="text-2xs uppercase tracking-wider text-accent-jargon-hi font-semibold">
-            what's jargon
+            what's Jargon
           </p>
           <p className="text-sm text-text-primary mt-2 leading-relaxed">
             a 5-minute-a-day vocabulary game for the words your people drop
@@ -1901,7 +1901,7 @@ function ComposeView({
       return;
     }
     setBusy(true);
-    const senderName = user.email?.split('@')[0] ?? 'jargon user';
+    const senderName = user.email?.split('@')[0] ?? 'Jargon user';
     const response = await composeGiftProfile({
       recipient_name: answers.recipient_name.trim(),
       recipient_email: answers.recipient_email.trim().toLowerCase(),
@@ -1954,7 +1954,7 @@ function ComposeView({
       <main className="flex-1 px-4 max-w-md mx-auto w-full flex flex-col gap-6">
         <div>
           <h1 className="text-2xl font-semibold text-text-primary lowercase leading-snug mb-2">
-            set up jargon for someone you love
+            set up Jargon for someone you love
           </h1>
           <p className="text-sm text-text-secondary leading-relaxed">
             tell us about them — opus drafts the whole thing, you edit and send.
@@ -2357,7 +2357,7 @@ function ReviewView({
                 patch('goals_freeform', e.target.value);
               }
             }}
-            placeholder="what brings them to jargon"
+            placeholder="what brings them to Jargon"
             rows={3}
             disabled={busy}
             className="w-full bg-surface-card border border-border-default rounded-lg px-3 py-3 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-jargon resize-none disabled:opacity-60"
@@ -2480,7 +2480,7 @@ function GuidedProgramChoice({
             disabled={disabled}
             className="min-h-[44px] text-xs lowercase text-text-secondary underline underline-offset-2 disabled:opacity-60"
           >
-            use normal jargon instead
+            use normal Jargon instead
           </button>
         }
       />
@@ -2490,7 +2490,7 @@ function GuidedProgramChoice({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm leading-relaxed text-text-secondary">
-        normal jargon opens the full domain. attach a course when you want a
+        normal Jargon opens the full domain. attach a course when you want a
         smaller, facilitator-led starting point.
       </p>
       <button

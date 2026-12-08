@@ -57,17 +57,18 @@ describe('Splash route', () => {
     );
 
     expect(screen.getByText(/speak the room/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /let.*s go/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /see a sample lesson/i })).toHaveAttribute('href', '/showcase');
+    expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
   });
 
-  it('transitions to sign-in form when clicking let\'s go', () => {
+  it('opens the member sign-in form from the public landing', () => {
     render(
       <MemoryRouter>
         <Splash />
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /let.*s go/i }));
+    fireEvent.click(screen.getByRole('button', { name: /sign in/i }));
     const emailInput = screen.getByRole('textbox', { name: 'your email' });
     expect(emailInput).toBeInTheDocument();
     expect(emailInput).toHaveFocus();

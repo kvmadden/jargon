@@ -72,8 +72,8 @@ describe('unknown app routes', () => {
 
     expect(await screen.findByRole('heading', { name: 'page not found' })).toBeInTheDocument();
     expect(screen.getByText('404')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'jargon' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'jargon home' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('img', { name: 'Jargon: Tech Terms Coach' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Jargon home' })).toHaveAttribute('href', '/');
   });
 });
 

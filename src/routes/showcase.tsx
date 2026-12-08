@@ -83,7 +83,7 @@ function ShowcaseContent() {
           <Link
             to="/"
             className="inline-flex min-h-[44px] shrink-0 items-center rounded-md text-accent-jargon focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
-            aria-label="jargon home"
+            aria-label="Jargon home"
           >
             <Wordmark size={22} showDot />
           </Link>
@@ -252,7 +252,7 @@ function Bullets({ items, size = 'base' }: { items: string[]; size?: 'base' | 'b
 function MeetStep() {
   return (
     <>
-      <StepHead eyebrow="one word, one person" title="Watch jargon teach one word to one person." />
+      <StepHead eyebrow="one word, one person" title="Watch Jargon teach one word to one person." />
       <div className="grid min-h-0 w-full flex-1 gap-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-6">
         <Focal label="the learner" className="justify-center gap-3 md:gap-8">
           <div className="flex items-center gap-3 md:gap-4">

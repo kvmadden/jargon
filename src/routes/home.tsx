@@ -950,7 +950,7 @@ function HomeContent() {
             onClick={() => navigate('/gift/send')}
             className="text-xs text-text-muted underline underline-offset-2 min-h-[44px] px-4 active:text-text-secondary transition-colors"
           >
-            share jargon →
+            share Jargon →
           </button>
         </div>
       </main>

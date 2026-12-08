@@ -1,7 +1,11 @@
 import type { Domain, PathId } from './database.types';
 import { pathsForDomain } from './domains';
 
-export const GUIDED_PROGRAM_IDS = ['agentic-era-operator'] as const;
+export const GUIDED_PROGRAM_IDS = [
+  'agentic-era-operator',
+  'copilot-studio-lab',
+  'pl300-power-bi',
+] as const;
 
 export type GuidedProgramId = (typeof GUIDED_PROGRAM_IDS)[number];
 
@@ -130,6 +134,122 @@ const AGENTIC_ERA_MODULES = [
   },
 ] as const satisfies readonly GuidedProgramModule[];
 
+const COPILOT_STUDIO_MODULES = [
+  {
+    id: 'build-the-agent',
+    number: 1,
+    title: 'build the agent',
+    theme: 'setup',
+    summary: 'Create the agent in the new harness and set what locks after the first save.',
+    termIds: [
+      'cps-copilot-harness',
+      'cps-agent-instructions',
+      'cps-suggested-prompts',
+      'cps-primary-language-solution',
+      'cps-moderation-level',
+    ],
+  },
+  {
+    id: 'knowledge-and-skills',
+    number: 2,
+    title: 'knowledge and skills',
+    theme: 'grounding',
+    summary: 'Pick a model, add knowledge, turn off web search and manage skills.',
+    termIds: [
+      'cps-model-selection',
+      'cps-knowledge-source',
+      'cps-public-website-search',
+      'cps-skill',
+      'cps-skill-description',
+    ],
+  },
+  {
+    id: 'agent-workflows',
+    number: 3,
+    title: 'agent workflows',
+    theme: 'workflows',
+    summary: 'Build a workflow with its required cards, inputs and a human handoff.',
+    termIds: [
+      'cps-agent-workflow',
+      'cps-workflow-trigger-response',
+      'cps-workflow-input',
+      'cps-human-handoff',
+    ],
+  },
+  {
+    id: 'tools-and-publish',
+    number: 4,
+    title: 'tools and publish',
+    theme: 'release',
+    summary: 'Add tools, fill their inputs, then publish and share the agent.',
+    termIds: [
+      'cps-tool',
+      'cps-tool-input-fill',
+      'cps-publish',
+      'cps-share',
+    ],
+  },
+] as const satisfies readonly GuidedProgramModule[];
+
+const PL300_MODULES = [
+  {
+    id: 'prepare-the-data',
+    number: 1,
+    title: 'prepare the data',
+    theme: 'power query',
+    summary: 'Connect, profile, clean, shape and load data in Power Query.',
+    termIds: [
+      'pl300-storage-mode',
+      'pl300-column-profiling',
+      'pl300-merge-append',
+      'pl300-reference-duplicate',
+      'pl300-unpivot',
+    ],
+  },
+  {
+    id: 'model-the-data',
+    number: 2,
+    title: 'model the data',
+    theme: 'dax',
+    summary: 'Star schema, relationships, the date table and DAX measures.',
+    termIds: [
+      'pl300-star-schema',
+      'pl300-role-playing-dimension',
+      'pl300-measure-vs-column',
+      'pl300-calculate',
+      'pl300-marked-date-table',
+      'pl300-semi-additive',
+    ],
+  },
+  {
+    id: 'visualize-and-analyze',
+    number: 3,
+    title: 'visualize and analyze',
+    theme: 'reports',
+    summary: 'Interactions, drillthrough, AI visuals, paginated reports and forecasts.',
+    termIds: [
+      'pl300-edit-interactions',
+      'pl300-drillthrough',
+      'pl300-key-influencers',
+      'pl300-paginated-report',
+      'pl300-forecast',
+    ],
+  },
+  {
+    id: 'manage-and-secure',
+    number: 4,
+    title: 'manage and secure',
+    theme: 'service',
+    summary: 'Workspace roles, row-level security, gateways and endorsement.',
+    termIds: [
+      'pl300-workspace-roles',
+      'pl300-row-level-security',
+      'pl300-gateway',
+      'pl300-endorsement',
+    ],
+  },
+] as const satisfies readonly GuidedProgramModule[];
+
 export const GUIDED_PROGRAMS: Record<GuidedProgramId, GuidedProgram> = {
   'agentic-era-operator': {
     id: 'agentic-era-operator',
@@ -140,6 +260,26 @@ export const GUIDED_PROGRAMS: Record<GuidedProgramId, GuidedProgram> = {
     pathId: 'ai-agentic-era',
     duration: '8 modules · 30 terms',
     modules: AGENTIC_ERA_MODULES,
+  },
+  'copilot-studio-lab': {
+    id: 'copilot-studio-lab',
+    title: 'Copilot Studio lab',
+    eyebrow: 'certification prep',
+    subtitle: 'Four guided modules that follow the Copilot Studio lab tasks.',
+    domain: 'ai',
+    pathId: 'cert-copilot-studio',
+    duration: '4 modules · 18 terms',
+    modules: COPILOT_STUDIO_MODULES,
+  },
+  'pl300-power-bi': {
+    id: 'pl300-power-bi',
+    title: 'PL-300 Power BI',
+    eyebrow: 'certification prep',
+    subtitle: 'Four guided modules that follow the four PL-300 exam areas.',
+    domain: 'ai',
+    pathId: 'cert-pl300',
+    duration: '4 modules · 20 terms',
+    modules: PL300_MODULES,
   },
 };
 

@@ -159,12 +159,18 @@ describe('B+1.9 — AI domain registration (registry-only, no content)', () => {
     expect(DOMAIN_META.ai.groupId).toBe('knowledge-work');
   });
 
-  it("AI domain has 7 paths, all `ai-*`-prefixed for cross-domain uniqueness", () => {
+  it("AI domain has 7 `ai-*` paths plus the 2 `cert-*` certification prep paths", () => {
     const aiPaths = DOMAIN_META.ai.paths;
-    expect(aiPaths).toHaveLength(7);
+    expect(aiPaths).toHaveLength(9);
+    // Both prefixes are unique to the ai domain, which keeps the global
+    // terms.path constraint unambiguous.
     for (const p of aiPaths) {
-      expect(p.startsWith('ai-')).toBe(true);
+      expect(p.startsWith('ai-') || p.startsWith('cert-')).toBe(true);
     }
+    expect(aiPaths.filter((p) => p.startsWith('cert-'))).toEqual([
+      'cert-copilot-studio',
+      'cert-pl300',
+    ]);
   });
 
   it("AI paths don't collide with any coding path", () => {

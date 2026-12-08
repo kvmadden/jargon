@@ -207,7 +207,7 @@ function stepLabel(stepId: StepId): string {
   switch (stepId) {
     case 'domain':         return 'starting domain';
     case 'display_name':   return 'what to call you';
-    case 'why':            return 'why jargon';
+    case 'why':            return 'why Jargon';
     case 'job':            return 'your work';
     case 'encounter':      return 'where you run into these terms';
     case 'interests':      return 'what you’re into';
@@ -795,7 +795,7 @@ function StepWhyFreeform({ value, onChange }: StepWhyFreeformProps) {
   return (
     <>
       <StepHeading
-        title="what brings you to jargon?"
+        title="what brings you to Jargon?"
         helper="say it however it lives in your head. the real reason."
       />
       <textarea

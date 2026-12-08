@@ -34,7 +34,7 @@ export function buildMasteredMarkdown(
 
   const countLabel = `${validRows.length} ${validRows.length === 1 ? 'term' : 'terms'}`;
   const parts = [
-    '# jargon mastered terms',
+    '# Jargon mastered terms',
     '',
     `${countLabel} - exported ${date}`,
     '',

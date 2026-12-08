@@ -511,11 +511,11 @@ export function ProfileForm({
         </Field>
 
         {/* 0.5. Goals freeform (B+1.10) — replaces the chip multi-select. */}
-        <Field label="what brings you to jargon?" htmlFor="profile-goals">
+        <Field label="what brings you to Jargon?" htmlFor="profile-goals">
           <textarea
             id="profile-goals"
             value={goalsFreeform}
-            aria-label="what brings you to jargon? goals"
+            aria-label="what brings you to Jargon? goals"
             onChange={(e) => {
               if (e.target.value.length <= MAX_GOALS_FREEFORM_CHARS) {
                 setGoalsFreeform(e.target.value);

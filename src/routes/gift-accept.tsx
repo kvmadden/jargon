@@ -218,7 +218,7 @@ function GiftAcceptContent() {
       pushToast(
         result.alreadyResolved
           ? `welcome back, ${greetingName}`
-          : `welcome to jargon, ${greetingName}`,
+          : `welcome to Jargon, ${greetingName}`,
         'success',
       );
       navigate(
@@ -322,7 +322,7 @@ function GiftAcceptContent() {
               pushToast(
                 result.alreadyResolved
                   ? `welcome back, ${greetingName}`
-                  : `welcome to jargon, ${greetingName}`,
+                  : `welcome to Jargon, ${greetingName}`,
                 'success',
               );
               navigate(
@@ -463,7 +463,7 @@ function SplashView({ preview, onAcceptAsIs, onOpenWizard, onDecline }: SplashVi
     },
     goalsFreeform.length > 0 && {
       key: 'goals_freeform',
-      label: 'why jargon',
+      label: 'why Jargon',
       render: () => <span className="whitespace-pre-wrap">{goalsFreeform}</span>,
     },
     background.length > 0 && {
@@ -521,7 +521,7 @@ function SplashView({ preview, onAcceptAsIs, onOpenWizard, onDecline }: SplashVi
         {/* "what's jargon" — sharper, more personal copy */}
         <div className="mt-6 bg-surface-card border border-border-default rounded-lg p-4">
           <p className="text-xs uppercase tracking-wider text-accent-jargon-hi font-semibold">
-            what's jargon
+            what's Jargon
           </p>
           <p className="text-sm text-text-primary mt-2 leading-relaxed">
             a 5-minute-a-day vocabulary game for the words your people drop
@@ -607,7 +607,7 @@ function SplashView({ preview, onAcceptAsIs, onOpenWizard, onDecline }: SplashVi
             </p>
             {activeDomain.length > 0 && (
               <p className="text-xs text-text-secondary leading-relaxed mt-3 px-1">
-                jargon will translate every term through{' '}
+                Jargon will translate every term through{' '}
                 <span className="text-text-primary font-medium">your world</span> —
                 grounded in what you actually know.
               </p>
@@ -925,7 +925,7 @@ const STEP_CONFIG: Record<StepIndex, { title: string; confirmHelper: string; edi
     editHelper: 'whatever you want greetings + welcome notes to use. capitalization stays exactly as you type it.',
   },
   2: {
-    title: 'what brings you to jargon?',
+    title: 'what brings you to Jargon?',
     confirmHelper: 'they took a guess at why you might be here.',
     editHelper: 'say it however it lives in your head — or tap any of the common ones below.',
   },
