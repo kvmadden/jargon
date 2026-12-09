@@ -29,7 +29,9 @@ export type LessonQuestionCardMode =
   | 'sentence'
   | 'xworld'
   | 'scenario'
-  | 'transcript';
+  | 'transcript'
+  | 'visual'
+  | 'crossword';
 
 export interface LessonQuestionContext {
   lessonId: string;
