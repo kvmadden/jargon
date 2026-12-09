@@ -1,9 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
+import { LOCAL_E2E_SUPABASE_URL } from './tests/e2e/supabase-local';
 
 // 5182 is this app's dev port (override with JARGON_E2E_PORT).
 const E2E_PORT = Number(process.env.JARGON_E2E_PORT ?? '5182');
 const E2E_ORIGIN = `http://127.0.0.1:${E2E_PORT}`;
-const LOCAL_E2E_SUPABASE_URL = 'http://jargon-local.localhost:54321';
 
 export default defineConfig({
   testDir: './tests/e2e',

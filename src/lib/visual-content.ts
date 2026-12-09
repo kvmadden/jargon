@@ -171,6 +171,558 @@ export const VISUALS: readonly VisualSpec[] = [
     ],
     interaction: 'tap-node',
   },
+
+  // ── agent evals ──────────────────────────────────────────────────────────
+
+  // The experiment loop: run the agent over a fixed dataset of examples, let
+  // evaluators score each output, compare with earlier runs to see whether a
+  // change helped or caused a regression, then change the agent and rerun.
+  // The eval set stays fixed, so it is where each run happens, not a step.
+  // Source: https://arize.com/docs/phoenix/datasets-and-experiments/overview-datasets
+  {
+    id: 'eval-experiment-loop',
+    kind: 'cycle',
+    title: 'the eval loop',
+    caption:
+      'the eval set stays the same each time around, so any change in the scores comes from the change you made.',
+    termIds: ['eva-eval-set', 'eva-experiment', 'eva-regression'],
+    nodes: [
+      { id: 'run', label: 'run on the eval set' },
+      { id: 'score', label: 'score outputs' },
+      { id: 'compare', label: 'compare with last run' },
+      { id: 'change', label: 'change the agent' },
+    ],
+    interaction: 'order',
+  },
+
+  // Building a judge you can trust: define the labels, have people label a
+  // small set, run the judge on that set, then check where it disagrees with
+  // the people before relying on it.
+  // Source: https://arize.com/llm-as-a-judge/
+  {
+    id: 'llm-judge-build',
+    kind: 'flow',
+    title: 'building a judge you can trust',
+    caption:
+      'people label a small set first. the judge earns trust only once its labels agree with theirs on examples it has not seen.',
+    termIds: ['eva-label-design', 'eva-human-annotation', 'eva-llm-as-judge', 'eva-judge-validation'],
+    nodes: [
+      { id: 'labels', label: 'design the labels' },
+      { id: 'annotate', label: 'people label examples' },
+      { id: 'judge', label: 'run the LLM judge' },
+      { id: 'validate', label: 'compare with people' },
+    ],
+    interaction: 'order',
+  },
+
+  // A trace is built from spans. The root span covers the whole operation and
+  // child spans cover the steps inside it.
+  // Source: https://opentelemetry.io/docs/concepts/signals/traces/
+  {
+    id: 'trace-and-spans',
+    kind: 'hierarchy',
+    title: 'what a trace is made of',
+    caption: 'read down. one trace holds a root span for the whole run, and child spans for each step inside it.',
+    termIds: ['eva-trace', 'eva-span'],
+    nodes: [
+      {
+        id: 'trace',
+        label: 'trace',
+        termId: 'eva-trace',
+        clue: 'The full record of one request as it moves through the agent.',
+      },
+      { id: 'root', label: 'root span', clue: 'The span that covers the whole run, start to finish.' },
+      {
+        id: 'llm',
+        label: 'model call span',
+        termId: 'eva-span',
+        clue: 'One timed step inside a trace, such as a single model call.',
+      },
+      { id: 'tool', label: 'tool call span', clue: 'A child step where the agent runs a function or calls an outside service.' },
+    ],
+    edges: [
+      { from: 'trace', to: 'root' },
+      { from: 'root', to: 'llm' },
+      { from: 'root', to: 'tool' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // Three places to evaluate an agent: did the router pick the right skill,
+  // did the skill do its job well, and was the overall path efficient.
+  // Convergence is the standard path metric.
+  // Source: https://arize.com/docs/ax/concepts/evaluators/evaluating-agents
+  {
+    id: 'agent-eval-parts',
+    kind: 'hierarchy',
+    title: 'where to evaluate an agent',
+    caption: 'check the choice, the work and the route. convergence scores the route by comparing it with the shortest one.',
+    termIds: ['eva-router-eval', 'eva-skill-eval', 'eva-trajectory-eval', 'eva-convergence-score'],
+    nodes: [
+      { id: 'agent', label: 'agent evaluation' },
+      {
+        id: 'router',
+        label: 'router evaluation',
+        termId: 'eva-router-eval',
+        clue: 'Checks whether the agent picked the right skill and passed it the right inputs.',
+      },
+      {
+        id: 'skill',
+        label: 'skill evaluation',
+        termId: 'eva-skill-eval',
+        clue: 'Checks whether a skill did good work once it was called.',
+      },
+      {
+        id: 'path',
+        label: 'trajectory evaluation',
+        termId: 'eva-trajectory-eval',
+        clue: 'Checks the whole series of steps the agent took, including loops and detours.',
+      },
+      {
+        id: 'convergence',
+        label: 'convergence score',
+        termId: 'eva-convergence-score',
+        clue: 'The shortest path length divided by the actual path length for similar requests.',
+      },
+    ],
+    edges: [
+      { from: 'agent', to: 'router' },
+      { from: 'agent', to: 'skill' },
+      { from: 'agent', to: 'path' },
+      { from: 'path', to: 'convergence' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // ── payer and PBM ────────────────────────────────────────────────────────
+
+  // A retail pharmacy claim. The card's BIN names the processor and the PCN
+  // the benefit, so the claim reaches the right PBM. The PBM adjudicates it
+  // against the plan's benefit in real time and answers paid or rejected with
+  // the copay to collect. The plan pays the PBM later, on its own billing
+  // cycle, so that step is in the caption, not in the graded order.
+  // Source: https://www.drugchannels.net/2025/09/cracking-code-of-binpcngroup-data-for.html (BIN, PCN)
+  // Source: https://www.law.cornell.edu/cfr/text/45/162.1102 (NCPDP Telecommunication Standard for retail pharmacy claims)
+  // Source: https://masshpc.gov/publications/datapoints-series/issue-12-cracking-open-black-box-pharmacy-benefit-managers (the PBM charges the payer and reimburses the pharmacy)
+  {
+    id: 'pharmacy-claim-flow',
+    kind: 'flow',
+    title: 'how a pharmacy claim moves',
+    caption:
+      'the round trip to the PBM takes seconds at the counter. the plan pays the PBM for the claim later, on its own billing cycle.',
+    termIds: ['pbm-ncpdp-telecom', 'pbm-bin-pcn'],
+    nodes: [
+      { id: 'send', label: 'pharmacy sends claim' },
+      { id: 'route', label: 'routed by BIN and PCN' },
+      { id: 'adjudicate', label: 'PBM checks plan rules' },
+      { id: 'reply', label: 'paid or rejected reply' },
+      { id: 'copay', label: 'pharmacy collects copay' },
+    ],
+    interaction: 'order',
+  },
+
+  // Four things a formulary decides about a drug. A covered drug sits on a
+  // tier. Prior authorization and step therapy are rules a plan can attach to
+  // a single covered drug. An excluded drug is off the list.
+  // Source: https://www.cms.gov/medicare/prescription-drug-coverage/prescriptiondrugcovcontra/downloads/part-d-benefits-manual-chapter-6.pdf
+  {
+    id: 'formulary-rules',
+    kind: 'hierarchy',
+    title: 'how a formulary treats a drug',
+    caption: 'the plan drug list sets a tier for each covered drug, can add rules to one drug, and can leave a drug off.',
+    termIds: ['pbm-formulary-tier', 'pbm-prior-authorization', 'pbm-step-therapy', 'pbm-formulary-exclusion'],
+    nodes: [
+      { id: 'formulary', label: 'formulary' },
+      {
+        id: 'tier',
+        label: 'formulary tier',
+        termId: 'pbm-formulary-tier',
+        clue: 'A level on the drug list that sets what the member pays.',
+      },
+      {
+        id: 'pa',
+        label: 'prior authorization',
+        termId: 'pbm-prior-authorization',
+        clue: 'Plan approval needed before one drug is covered.',
+      },
+      {
+        id: 'step',
+        label: 'step therapy',
+        termId: 'pbm-step-therapy',
+        clue: 'The member tries a preferred drug before this one is covered.',
+      },
+      {
+        id: 'exclusion',
+        label: 'formulary exclusion',
+        termId: 'pbm-formulary-exclusion',
+        clue: 'The drug is left off the list and not covered.',
+      },
+    ],
+    edges: [
+      { from: 'formulary', to: 'tier' },
+      { from: 'formulary', to: 'pa' },
+      { from: 'formulary', to: 'step' },
+      { from: 'formulary', to: 'exclusion' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // The Part D standard benefit after the Inflation Reduction Act. For 2026:
+  // a $615 deductible, then 25% coinsurance in initial coverage until $2,100
+  // out of pocket, then no cost sharing in catastrophic. No coverage gap.
+  // The dollar amounts change every year, so the caption leaves them out.
+  // Source: https://www.cms.gov/newsroom/fact-sheets/final-cy-2026-part-d-redesign-program-instructions
+  {
+    id: 'part-d-phases',
+    kind: 'flow',
+    title: 'the Part D year after the IRA',
+    caption:
+      'the member pays the full cost until the deductible is met, then a share until a yearly out of pocket cap, then nothing more that year. the old coverage gap is gone.',
+    termIds: ['pbm-ira-part-d-redesign'],
+    nodes: [
+      { id: 'deductible', label: 'deductible' },
+      { id: 'initial', label: 'initial coverage' },
+      { id: 'catastrophic', label: 'catastrophic coverage' },
+    ],
+    interaction: 'order',
+  },
+
+  // Two ways a PBM gets paid for claims. Spread pricing keeps the difference
+  // between what the plan pays and what the pharmacy gets. Pass-through
+  // passes the pharmacy price on and charges an admin fee.
+  // Source: https://masshpc.gov/publications/datapoints-series/issue-12-cracking-open-black-box-pharmacy-benefit-managers
+  {
+    id: 'pbm-pricing-models',
+    kind: 'hierarchy',
+    title: 'two ways a PBM prices claims',
+    caption: 'the difference is who keeps the gap between what the plan pays and what the pharmacy gets.',
+    termIds: ['pbm-spread-pricing', 'pbm-pass-through'],
+    nodes: [
+      { id: 'model', label: 'PBM pricing model' },
+      {
+        id: 'spread',
+        label: 'spread pricing',
+        termId: 'pbm-spread-pricing',
+        clue: 'The PBM charges the plan more than it pays the pharmacy and keeps the difference.',
+      },
+      {
+        id: 'pass',
+        label: 'pass-through pricing',
+        termId: 'pbm-pass-through',
+        clue: 'The plan pays what the pharmacy was paid, and the PBM earns a separate fee.',
+      },
+    ],
+    edges: [
+      { from: 'model', to: 'spread' },
+      { from: 'model', to: 'pass' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // ── pharma channel ───────────────────────────────────────────────────────
+
+  // List price to net price, in the order money moves. The maker invoices the
+  // wholesaler at WAC. When the wholesaler sells to a customer with a lower
+  // contract price, it charges the difference back to the maker. Rebates go to
+  // payers after the drug is dispensed. What is left is the net price.
+  // Source: https://www.law.cornell.edu/uscode/text/42/1395w-3a (WAC, (c)(6)(B), chargebacks and rebates as concessions, (c)(3))
+  // Source: https://www.sec.gov/Archives/edgar/data/0001723128/000119312518153798/d414240ds1.htm (chargeback is the invoice price less the contract price)
+  {
+    id: 'list-to-net-price',
+    kind: 'flow',
+    title: 'from list price to net price',
+    caption:
+      'the maker bills at WAC. a chargeback covers a lower contract price at the wholesaler. a rebate goes to the payer after the drug is dispensed. what is left is net.',
+    termIds: ['phc-wac'],
+    nodes: [
+      { id: 'wac', label: 'WAC list price' },
+      { id: 'chargeback', label: 'chargeback' },
+      { id: 'rebate', label: 'rebate' },
+      { id: 'net', label: 'net price' },
+    ],
+    interaction: 'order',
+  },
+
+  // What sits between gross sales and net revenue. Chargebacks, payer rebates
+  // and patient copay assistance are all gross-to-net deductions.
+  // Source: https://kpmg.com/kpmg-us/content/dam/kpmg/pdf/2024/life-sciences-gross-to-net-getting-it-right.pdf
+  // Source: https://www.sec.gov/Archives/edgar/data/0001723128/000119312518153798/d414240ds1.htm
+  {
+    id: 'gross-to-net-deductions',
+    kind: 'hierarchy',
+    title: 'what gross-to-net takes out',
+    caption: 'each one comes off list-price sales before the maker sees net revenue.',
+    termIds: ['phc-gross-to-net', 'phc-chargeback', 'phc-copay-card'],
+    nodes: [
+      {
+        id: 'gtn',
+        label: 'gross-to-net',
+        termId: 'phc-gross-to-net',
+        clue: 'The gap between list-price sales and the revenue the maker keeps.',
+      },
+      {
+        id: 'chargeback',
+        label: 'chargeback',
+        termId: 'phc-chargeback',
+        clue: 'Paid back to a wholesaler that sold below WAC at a contract price.',
+      },
+      {
+        id: 'rebate',
+        label: 'manufacturer rebate',
+        clue: 'Paid to a PBM or plan after the sale, often for formulary placement.',
+      },
+      {
+        id: 'copay',
+        label: 'copay card',
+        termId: 'phc-copay-card',
+        clue: 'Lowers what a commercially insured patient pays at the counter.',
+      },
+    ],
+    edges: [
+      { from: 'gtn', to: 'chargeback' },
+      { from: 'gtn', to: 'rebate' },
+      { from: 'gtn', to: 'copay' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // The Medicaid basic rebate for a brand drug is the greater of 23.1% of AMP
+  // or AMP minus best price, per unit, before the inflation add-on.
+  // Source: https://www.medicaid.gov/medicaid/prescription-drugs/medicaid-drug-rebate-program/unit-rebate-amount-calculation
+  {
+    id: 'medicaid-basic-rebate',
+    kind: 'hierarchy',
+    title: 'the two prices behind a Medicaid rebate',
+    caption:
+      'for a brand drug the basic rebate is the larger of 23.1% of AMP or AMP minus best price, per unit. an inflation add-on can raise it.',
+    termIds: ['phc-amp', 'phc-best-price'],
+    nodes: [
+      { id: 'rebate', label: 'Medicaid basic rebate' },
+      {
+        id: 'amp',
+        label: 'AMP',
+        termId: 'phc-amp',
+        clue: 'The average price wholesalers and retail pharmacies pay the maker.',
+      },
+      {
+        id: 'best',
+        label: 'best price',
+        termId: 'phc-best-price',
+        clue: 'The lowest price the maker gives any US buyer, with listed exceptions.',
+      },
+    ],
+    edges: [
+      { from: 'rebate', to: 'amp' },
+      { from: 'rebate', to: 'best' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // The retail path of a drug, with the wholesaler data that flows back to the
+  // maker: the 867 reports each onward sale, the 852 reports stock and sales.
+  // Source: https://www.tracelink.com/orchestration-integration-transactions/transform-your-supply-chain-seamless-edi-integration/edi-ansi-x12-867-product-transfer-resale
+  // Source: https://www.spscommerce.com/edi-document/edi-852-product-activity/
+  {
+    id: 'drug-channel-flow',
+    kind: 'flow',
+    title: 'how a drug reaches the counter',
+    caption:
+      'the wholesaler reports back to the maker. the 867 lists who it sold to, and the 852 shows stock and sales by site.',
+    termIds: ['phc-wholesalers'],
+    nodes: [
+      { id: 'maker', label: 'manufacturer' },
+      { id: 'wholesaler', label: 'big three wholesaler' },
+      { id: 'pharmacy', label: 'pharmacy' },
+      { id: 'patient', label: 'patient' },
+    ],
+    interaction: 'order',
+  },
+
+  // ── Copilot Studio ───────────────────────────────────────────────────────
+
+  // An agent follows its instructions, draws on the knowledge sources you
+  // connect and uses tools to act. An agent flow can be attached as a tool.
+  // Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio
+  {
+    id: 'copilot-agent-parts',
+    kind: 'hierarchy',
+    title: 'what a Copilot Studio agent is built from',
+    caption: 'instructions say what to do, knowledge says what it knows, and tools let it act. a workflow can be one of its tools.',
+    termIds: ['cps-agent-instructions', 'cps-knowledge-source', 'cps-tool', 'cps-agent-workflow'],
+    nodes: [
+      { id: 'agent', label: 'agent' },
+      {
+        id: 'instructions',
+        label: 'instructions',
+        termId: 'cps-agent-instructions',
+        clue: "Written guidance on the agent's job, its limits and when to use its tools.",
+      },
+      {
+        id: 'knowledge',
+        label: 'knowledge source',
+        termId: 'cps-knowledge-source',
+        clue: 'A file, website or data connection the agent draws on to answer.',
+      },
+      {
+        id: 'tool',
+        label: 'tool',
+        termId: 'cps-tool',
+        clue: 'An action the agent can call, such as a connector or an MCP server.',
+      },
+      {
+        id: 'workflow',
+        label: 'agent workflow',
+        termId: 'cps-agent-workflow',
+        clue: 'A flow of steps the agent calls as one unit of work.',
+      },
+    ],
+    edges: [
+      { from: 'agent', to: 'instructions' },
+      { from: 'agent', to: 'knowledge' },
+      { from: 'agent', to: 'tool' },
+      { from: 'tool', to: 'workflow' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // A workflow used as an agent tool starts at the agent trigger, which holds
+  // its inputs, runs its steps, and ends by responding to the agent.
+  // Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/advanced-flow-create
+  // Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/advanced-flow-input-output
+  {
+    id: 'copilot-workflow-run',
+    kind: 'flow',
+    title: 'one call to an agent workflow',
+    caption: 'the trigger card takes the inputs the agent passes in. the response card hands the result back.',
+    termIds: ['cps-workflow-trigger-response', 'cps-workflow-input'],
+    nodes: [
+      { id: 'trigger', label: 'trigger takes inputs' },
+      { id: 'steps', label: 'workflow steps run' },
+      { id: 'respond', label: 'respond to the agent' },
+    ],
+    interaction: 'order',
+  },
+
+  // Build the agent, test it, then publish it to the channels where people
+  // will use it.
+  // Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/fundamentals-what-is-copilot-studio
+  // Source: https://learn.microsoft.com/en-us/microsoft-copilot-studio/publication-fundamentals-publish-channels
+  {
+    id: 'copilot-build-to-publish',
+    kind: 'flow',
+    title: 'from draft agent to live agent',
+    caption: 'test before you publish. publishing makes the saved agent live on the channels you pick.',
+    termIds: ['cps-publish'],
+    nodes: [
+      { id: 'build', label: 'build the agent' },
+      { id: 'test', label: 'test it' },
+      { id: 'publish', label: 'publish to channels' },
+    ],
+    interaction: 'order',
+  },
+
+  // ── PL-300 Power BI ──────────────────────────────────────────────────────
+
+  // The Power BI Desktop path in the order the overview gives it: connect,
+  // shape in Power Query, create relationships, add DAX calculations, build
+  // the report, publish to the service and share.
+  // Source: https://learn.microsoft.com/en-us/power-bi/fundamentals/power-bi-overview
+  {
+    id: 'power-bi-source-to-report',
+    kind: 'flow',
+    title: 'from source data to a shared report',
+    caption: 'shape the data in Power Query, relate the tables, add DAX measures, then build and publish the report.',
+    termIds: [
+      'pl300-column-profiling',
+      'pl300-merge-append',
+      'pl300-unpivot',
+      'pl300-reference-duplicate',
+      'pl300-measure-vs-column',
+      'pl300-calculate',
+    ],
+    nodes: [
+      { id: 'source', label: 'data source' },
+      { id: 'pq', label: 'Power Query' },
+      { id: 'model', label: 'relationships' },
+      { id: 'dax', label: 'DAX measures' },
+      { id: 'report', label: 'report' },
+      { id: 'publish', label: 'publish and share' },
+    ],
+    interaction: 'order',
+  },
+
+  // A star schema sorts tables into facts and dimensions. The date table is
+  // the most common dimension, and one dimension related to a fact table more
+  // than once plays several roles.
+  // Source: https://learn.microsoft.com/en-us/power-bi/guidance/star-schema
+  // Source: https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-date-tables
+  {
+    id: 'power-bi-star-schema',
+    kind: 'hierarchy',
+    title: 'the tables in a star schema',
+    caption: 'facts hold the events to add up. dimensions hold the things to filter and group by.',
+    termIds: ['pl300-star-schema', 'pl300-marked-date-table', 'pl300-role-playing-dimension'],
+    nodes: [
+      {
+        id: 'star',
+        label: 'star schema',
+        termId: 'pl300-star-schema',
+        clue: 'A model with fact tables in the middle and dimension tables around them.',
+      },
+      { id: 'fact', label: 'fact table', clue: 'Stores events such as sales orders, with numbers to summarize.' },
+      { id: 'dim', label: 'dimension table', clue: 'Describes the things you filter and group by, such as products.' },
+      {
+        id: 'date',
+        label: 'marked date table',
+        termId: 'pl300-marked-date-table',
+        clue: 'A date table flagged so time intelligence functions work.',
+      },
+      {
+        id: 'role',
+        label: 'role-playing dimension',
+        termId: 'pl300-role-playing-dimension',
+        clue: 'One dimension related to a fact more than once, such as order date and ship date.',
+      },
+    ],
+    edges: [
+      { from: 'star', to: 'fact' },
+      { from: 'star', to: 'dim' },
+      { from: 'dim', to: 'date' },
+      { from: 'dim', to: 'role' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // How a table gets its data. Import stores a copy, DirectQuery asks the
+  // source when visuals load, Dual can do either, and Direct Lake reads
+  // OneLake delta tables.
+  // Source: https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-storage-mode
+  {
+    id: 'power-bi-storage-modes',
+    kind: 'hierarchy',
+    title: 'where a table gets its data',
+    caption: 'the storage mode decides whether Power BI keeps a copy of the data or asks the source each time.',
+    termIds: ['pl300-storage-mode'],
+    nodes: [
+      {
+        id: 'mode',
+        label: 'storage mode',
+        termId: 'pl300-storage-mode',
+        clue: 'The table setting that decides how Power BI gets its data.',
+      },
+      { id: 'import', label: 'Import', clue: 'A copy of the data is stored in the model and updated on refresh.' },
+      { id: 'dq', label: 'DirectQuery', clue: 'The source is queried each time a visual loads.' },
+      { id: 'dual', label: 'Dual', clue: 'Acts as a stored copy or a live query, whichever the query needs.' },
+      { id: 'lake', label: 'Direct Lake', clue: 'Reads delta tables in Microsoft OneLake.' },
+    ],
+    edges: [
+      { from: 'mode', to: 'import' },
+      { from: 'mode', to: 'dq' },
+      { from: 'mode', to: 'dual' },
+      { from: 'mode', to: 'lake' },
+    ],
+    interaction: 'tap-node',
+  },
 ];
 
 /** The edges of a spec. Flow and cycle derive them from node order. */

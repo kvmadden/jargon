@@ -32,6 +32,29 @@ describe('visual specs', () => {
     expect(eligibleVisualTermIds.has('no-such-term')).toBe(false);
   });
 
+  // The lesson finds a diagram by term, first spec wins. A term listed in two
+  // specs would hide the second one for that term, and a spec whose terms all
+  // belong to earlier specs would never be shown at all.
+  it('gives every term one diagram and every diagram a term of its own', () => {
+    const owner = new Map<string, string>();
+    const clashes: string[] = [];
+    for (const spec of VISUALS) {
+      for (const termId of spec.termIds) {
+        if (owner.has(termId)) clashes.push(`${termId} is in ${owner.get(termId)} and ${spec.id}`);
+        else owner.set(termId, spec.id);
+      }
+    }
+    expect(clashes).toEqual([]);
+    const unreachable = VISUALS.filter((spec) => !spec.termIds.some((id) => visualForTermId(id)?.id === spec.id));
+    expect(unreachable.map((s) => s.id)).toEqual([]);
+  });
+
+  // Learners read every title, caption, label and clue.
+  it.each(VISUALS.map((s) => [s.id, s] as const))('%s has no semicolons, em dashes or en dashes in learner text', (_id, spec) => {
+    const text = [spec.title, spec.caption, ...spec.nodes.flatMap((n) => [n.label, n.clue ?? ''])];
+    expect(text.filter((t) => t.includes(';') || t.includes('\u2014') || t.includes('\u2013'))).toEqual([]);
+  });
+
   it('derives flow and cycle edges from node order', () => {
     const flow = VISUALS.find((s) => s.kind === 'flow')!;
     expect(visualEdges(flow)).toHaveLength(flow.nodes.length - 1);

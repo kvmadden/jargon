@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
 
 // ─── Streak E2E spec ──────────────────────────────────────────────────────────
 //
@@ -6,6 +7,17 @@ import { test, expect, type Page } from './test';
 // sheet popup behavior on home page load.
 
 const ALLOWED_EMAIL = 'owner@example.com';
+
+// The app keys streak days by the learner's local calendar date (todayLocalDate
+// in src/lib/streak-engine.ts). The browser runs in this machine's time zone,
+// so build fixture dates the same way. toISOString() gives the UTC date, which
+// is already tomorrow on a Pacific evening and shifted every gap by a day.
+function localDateDaysAgo(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
 async function loginUser(page: Page) {
   // Mock token and user endpoints
@@ -38,7 +50,7 @@ async function loginUser(page: Page) {
     });
   });
 
-  await page.addInitScript(() => {
+  await page.addInitScript((authKey) => {
     const session = {
       access_token: 'fake-token',
       token_type: 'bearer',
@@ -61,11 +73,11 @@ async function loginUser(page: Page) {
       },
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     };
-    localStorage.setItem('sb-jargon-local-auth-token', JSON.stringify(session));
+    localStorage.setItem(authKey, JSON.stringify(session));
     localStorage.setItem('jargon-seen-landing', '1');
     localStorage.setItem('jargon:onboarding-step-seen:goals:user-owner', '1');
     localStorage.setItem('jargon:onboarding-step-seen:profile:user-owner', '1');
-  });
+  }, AUTH_STORAGE_KEY);
 }
 
 async function mockSupabaseWithStreakData(
@@ -178,13 +190,8 @@ test.describe('profile: streak counter', () => {
   test('shows current streak count from streak_log', async ({ page }) => {
     await loginUser(page);
     // Mock a 5-day streak ending yesterday
-    const today = new Date();
     const days: string[] = [];
-    for (let i = 5; i >= 1; i--) {
-      const d = new Date(today);
-      d.setDate(today.getDate() - i);
-      days.push(d.toISOString().slice(0, 10));
-    }
+    for (let i = 5; i >= 1; i--) days.push(localDateDaysAgo(i));
 
     await mockSupabaseWithStreakData(page, days, 2);
     await page.goto('/profile');
@@ -210,10 +217,7 @@ test.describe('streak freeze sheet', () => {
     await loginUser(page);
     
     // Simulate last lesson was 3 days ago (gap = 3, missed = 2 days, 2 freezes available)
-    const today = new Date();
-    const lastDate = new Date(today);
-    lastDate.setDate(today.getDate() - 3);
-    const dateStr = lastDate.toISOString().slice(0, 10);
+    const dateStr = localDateDaysAgo(3);
 
     await mockSupabaseWithStreakData(page, [dateStr], 2);
     await page.goto('/home');
@@ -234,10 +238,7 @@ test.describe('streak freeze sheet', () => {
     await loginUser(page);
     
     // Simulate last lesson was 2 days ago (gap = 2, missed = 1 day, 2 freezes available)
-    const today = new Date();
-    const lastDate = new Date(today);
-    lastDate.setDate(today.getDate() - 2);
-    const dateStr = lastDate.toISOString().slice(0, 10);
+    const dateStr = localDateDaysAgo(2);
 
     await mockSupabaseWithStreakData(page, [dateStr], 2);
     await page.goto('/home');
