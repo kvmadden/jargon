@@ -216,9 +216,9 @@ function GuidedProgramContent() {
         aria-label="loading guided program"
       >
         <div className="mx-auto flex max-w-2xl flex-col gap-4">
-          <div className="h-8 w-28 animate-pulse rounded bg-surface-card motion-reduce:animate-none" />
-          <div className="h-56 animate-pulse rounded-xl border border-border-default bg-surface-card motion-reduce:animate-none" />
-          <div className="h-40 animate-pulse rounded-xl border border-border-default bg-surface-card motion-reduce:animate-none" />
+          <div className="h-8 w-[112px] animate-pulse rounded bg-surface-card motion-reduce:animate-none" />
+          <div className="h-[224px] animate-pulse rounded-xl border border-border-default bg-surface-card motion-reduce:animate-none" />
+          <div className="h-[160px] animate-pulse rounded-xl border border-border-default bg-surface-card motion-reduce:animate-none" />
         </div>
       </div>
     );
@@ -240,7 +240,7 @@ function GuidedProgramContent() {
       </header>
 
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-4">
-        <section className="rounded-xl border border-accent-jargon/40 bg-accent-jargon/[0.08] p-5">
+        <section className="rounded-xl border border-accent-jargon/40 bg-accent-jargon/[0.08] p-6">
           <p className="font-mono text-2xs uppercase tracking-wider text-accent-jargon-hi">
             {program.eyebrow}
           </p>
@@ -251,7 +251,7 @@ function GuidedProgramContent() {
             {program.subtitle}
           </p>
 
-          <div className="mt-5">
+          <div className="mt-6">
             <div className="mb-2 flex items-end justify-between gap-3">
               <p className="text-sm font-medium text-text-primary">
                 {totalMastered} of {totalTerms} terms mastered
@@ -270,7 +270,7 @@ function GuidedProgramContent() {
             <button
               type="button"
               onClick={() => beginModule(nextModule)}
-              className="mt-5 min-h-[56px] w-full rounded-lg bg-accent-jargon px-4 font-semibold lowercase text-text-primary transition-colors active:bg-accent-jargon-lo"
+              className="mt-6 min-h-[56px] w-full rounded-lg bg-accent-jargon px-4 font-semibold lowercase text-text-primary transition-colors active:bg-accent-jargon-lo"
             >
               {overallPercent === 100
                 ? 'review the course'
@@ -431,7 +431,7 @@ function GuidedProgramContent() {
           <h2 className="mt-1 text-lg font-semibold lowercase text-text-primary">
             ask the same five questions twice
           </h2>
-          <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-text-secondary">
+          <ol className="mt-3 list-decimal space-y-2 pl-6 text-sm leading-relaxed text-text-secondary">
             <li>What is AI?</li>
             <li>How are a model, an assistant, and an agent different?</li>
             <li>What would you trust AI to draft?</li>

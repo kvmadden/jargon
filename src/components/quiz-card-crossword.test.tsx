@@ -103,6 +103,58 @@ describe('QuizCardCrossword', () => {
     expect(results.find((r) => r.termId === missedWord.termId)!.outcome).toBe('partial');
   });
 
+  it('does not call a word correct when revealing a crossing word finished it', () => {
+    const p = puzzle();
+    const onComplete = vi.fn();
+    render(<QuizCardCrossword puzzle={p} onComplete={onComplete} />);
+    const grid = screen.getByLabelText('crossword grid');
+    const key = ([r, c]: readonly [number, number]) => `${r},${c}`;
+    const cellAt = ([r, c]: readonly [number, number]) => grid.querySelector(`[aria-label^="row ${r + 1}, column ${c + 1},"]`)!;
+    const clueNow = () => screen.getByTestId('crossword-clue').textContent ?? '';
+
+    // Two words that share one cell.
+    let helper: (typeof p.words)[number] | undefined;
+    let finished: (typeof p.words)[number] | undefined;
+    for (const a of p.words) {
+      for (const b of p.words) {
+        if (a === b) continue;
+        const aCells = new Set(crosswordWordCells(a).map(key));
+        if (crosswordWordCells(b).filter((cell) => aCells.has(key(cell))).length === 1) {
+          helper = a;
+          finished = b;
+        }
+      }
+    }
+    expect(helper && finished).toBeTruthy();
+    const helperCells = new Set(crosswordWordCells(helper!).map(key));
+    const allCells = new Map<string, number>();
+    for (const w of p.words) for (const cell of crosswordWordCells(w)) allCells.set(key(cell), (allCells.get(key(cell)) ?? 0) + 1);
+
+    // Type every letter of one word except the one it shares.
+    crosswordWordCells(finished!).forEach((cell, i) => {
+      if (helperCells.has(key(cell))) return;
+      fireEvent.click(cellAt(cell));
+      if (!clueNow().includes(finished!.clue)) fireEvent.click(cellAt(cell));
+      fireEvent.click(screen.getByRole('button', { name: `letter ${finished!.answer[i]}` }));
+    });
+    expect(clueNow()).toContain(finished!.clue);
+
+    // Reveal the crossing word. Its shared letter completes the first word.
+    const own = crosswordWordCells(helper!).find((cell) => allCells.get(key(cell)) === 1) ?? crosswordWordCells(helper!)[0]!;
+    fireEvent.click(cellAt(own));
+    if (!clueNow().includes(helper!.clue)) fireEvent.click(cellAt(own));
+    expect(clueNow()).toContain(helper!.clue);
+    fireEvent.click(screen.getByRole('button', { name: 'reveal this word' }));
+
+    for (let i = 0; i < p.words.length && !screen.queryByText('// solved'); i++) solveActive(p);
+    expect(screen.getByText('// solved')).toBeInTheDocument();
+    expect(screen.getByText(`${p.words.length - 2} of ${p.words.length} words without help.`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /continue/ }));
+    const results: Array<{ termId: string; outcome: string }> = onComplete.mock.calls[0]![0];
+    expect(results.find((r) => r.termId === helper!.termId)!.outcome).toBe('wrong');
+    expect(results.find((r) => r.termId === finished!.termId)!.outcome).toBe('partial');
+  });
+
   it('takes letters from a hardware keyboard', () => {
     const p = puzzle();
     render(<QuizCardCrossword puzzle={p} onComplete={() => {}} />);

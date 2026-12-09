@@ -8,6 +8,8 @@ import { Wordmark } from '../components/wordmark';
 import { Landing } from '../components/landing';
 import { ErrorBoundary } from './error-boundary';
 
+import { forgetInvite, inviteRemembered, recheckInvite, rememberInvite, takeInviteDenied } from '../lib/invite-cache';
+import { readPastedSignIn } from '../lib/sign-in-link';
 
 const SEEN_LANDING_KEY = 'jargon-seen-landing';
 const GOOGLE_AUTH_ENABLED = import.meta.env.VITE_GOOGLE_AUTH_ENABLED === 'true';
@@ -35,6 +37,9 @@ function SplashContent() {
   // allowlist check instead of ever showing landing or the form.
   const [mode, setMode] = useState<Mode>(() => {
     if (typeof window === 'undefined') return 'idle';
+    // A background invite check turned this account away after it had been
+    // let straight in. Say so once.
+    if (takeInviteDenied()) return 'denied';
     return window.localStorage.getItem(SEEN_LANDING_KEY) ? 'idle' : 'landing';
   });
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +53,10 @@ function SplashContent() {
   // "try again" needs a state bump to actually re-issue the check + re-arm the
   // timeout.
   const [retryToken, setRetryToken] = useState(0);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasted, setPasted] = useState('');
+  const [pasteBusy, setPasteBusy] = useState(false);
+  const [pasteError, setPasteError] = useState<string | null>(null);
 
   // Cooldown countdown effect for magic link resend.
   useEffect(() => {
@@ -102,6 +111,16 @@ function SplashContent() {
       return;
     }
     if (checkedRef.current === user.id) return;
+    // This device already saw this account pass the invite check: go straight
+    // in and check again behind the scenes. A "not invited" answer there signs
+    // the session out, the same as below. The database's own allowlist rule on
+    // the user tables stays the real boundary either way.
+    if (inviteRemembered(user.id)) {
+      checkedRef.current = user.id;
+      navigate('/home', { replace: true });
+      void recheckInvite(user.id);
+      return;
+    }
     checkedRef.current = user.id;
     setMode('checking');
 
@@ -118,18 +137,23 @@ function SplashContent() {
         clearTimeout(timeoutTimer);
         if (!active) return;
         if (result.allowed) {
+          rememberInvite(user.id);
           navigate('/home', { replace: true });
         } else {
+          forgetInvite();
           // Showing the "invite-only" card is NOT enough on its own. Without
           // this sign-out the denied account keeps a live, auto-refreshing
           // Supabase session — a renewing JWT that outlives the screen it was
           // refused on. The DB-side allowlist predicate on the user tables is
           // the real boundary; revoking the credential here is what stops a
           // refused account from holding one at all.
-          await supabase.auth.signOut();
-          if (!active) return;
+          //
+          // The card goes up before the sign-out. Signing out clears the user,
+          // which cancels this attempt, and anything set after it would be
+          // dropped and leave the screen on "checking your invite" for good.
           checkedRef.current = null;
           setMode('denied');
+          await supabase.auth.signOut();
         }
       } catch (err) {
         clearTimeout(timeoutTimer);
@@ -202,6 +226,31 @@ function SplashContent() {
    * 3. In Supabase Dashboard -> Authentication -> Providers -> Google:
    *    Enable Google provider, paste Client ID + Client Secret, and save.
    */
+  async function finishPastedSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    if (pasteBusy) return;
+    const read = readPastedSignIn(pasted);
+    if (!read) {
+      setPasteError("that doesn't look like the link or the code from the email.");
+      return;
+    }
+    setPasteBusy(true);
+    setPasteError(null);
+    try {
+      const { error: err } =
+        read.kind === 'session'
+          ? await supabase.auth.setSession({ access_token: read.accessToken, refresh_token: read.refreshToken })
+          : read.kind === 'code'
+            ? await supabase.auth.verifyOtp({ email, token: read.code, type: 'email' })
+            : await supabase.auth.verifyOtp({ token_hash: read.tokenHash, type: read.type });
+      if (err) setPasteError('that link or code did not work. it may have been used already. send a new one.');
+    } catch {
+      setPasteError('that link or code did not work. check your connection and try again.');
+    } finally {
+      setPasteBusy(false);
+    }
+  }
+
   async function handleGoogleSignIn() {
     if (mode === 'sending' || signingInWithGoogle) return;
     setSigningInWithGoogle(true);
@@ -243,22 +292,26 @@ function SplashContent() {
     // Switched to flex with header padding so the hero rides higher, matching
     // the landing page's vertical rhythm. CTA + input still reach the visual
     // upper-middle on iPhone 16 Pro Max instead of the dead-center.
-    <div className="min-h-screen flex flex-col items-center px-6 bg-bg-base safe-top safe-bottom pt-16">
-      <div className="w-full max-w-sm flex flex-col items-center">
-        {/* Brand v0.1: large signature mark + locked tagline. The wordmark renders
-            as `// jargon` in IBM Plex Mono Medium at 64px (brand-sheet hero spec). */}
-        <Wordmark size={64} className="mb-6 text-accent-jargon" />
-        <p className="mb-2 text-sm text-text-secondary text-center">Tech Terms Coach</p>
-        <h1 className="text-2xl font-light italic text-text-primary text-center tracking-tight leading-tight">
-          Speak the room.
-        </h1>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4 py-12 bg-bg-base safe-top safe-bottom">
+      {/* One panel (2026-12-08): the mark, the promise and the form together.
+          Side by side on a wide screen, stacked on a phone. */}
+      <div className="w-full max-w-sm rounded-xl border border-border-default bg-surface-card p-6 lg:grid lg:max-w-4xl lg:grid-cols-2 lg:items-center lg:gap-12 lg:p-12">
+        <div>
+          <Wordmark size={24} showDot />
+          <h1 className="mt-6 text-3xl font-semibold leading-tight tracking-tight text-text-primary lg:text-display">
+            speak the room.
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-text-secondary lg:text-base">
+            learn technical words through things you already know.
+          </p>
+        </div>
 
-        <div className="w-full mt-12">
+        <div className="mt-8 w-full lg:mt-0">
           {mode === 'denied' ? (
-            <div className="bg-surface-card border border-border-default rounded-lg p-4 text-center">
+            <div className="text-center">
               <h2 className="text-base font-semibold text-text-primary">invite-only</h2>
               <p className="text-sm text-text-secondary mt-2">
-                Jargon is invite-only for now. ask kevin if you want in — or check
+                jargon is invite-only for now. ask kevin if you want in, or check
                 your inbox for a gift invite from someone in your life.
               </p>
               <button
@@ -278,7 +331,7 @@ function SplashContent() {
               </button>
             </div>
           ) : mode === 'sent' ? (
-            <div className="bg-surface-card border border-border-default rounded-lg p-4 text-center">
+            <div className="text-center">
               <h2 className="text-base font-semibold text-text-primary">check your email</h2>
               <p className="text-sm text-text-secondary mt-2">
                 we sent a magic link to <span className="font-mono">{email}</span>.
@@ -300,7 +353,7 @@ function SplashContent() {
                   type="button"
                   onClick={resendLink}
                   disabled={resendCooldown > 0}
-                  className="w-full bg-accent-jargon text-text-primary font-semibold rounded-lg py-2.5 min-h-[44px] active:bg-accent-jargon-lo transition-colors text-sm disabled:opacity-40"
+                  className="w-full bg-accent-jargon text-text-primary font-semibold rounded-lg py-2 min-h-[44px] active:bg-accent-jargon-lo transition-colors text-sm disabled:opacity-40"
                 >
                   {resendCooldown > 0
                     ? `resend link (${resendCooldown}s)`
@@ -317,9 +370,55 @@ function SplashContent() {
                   use a different email
                 </button>
               </div>
+              {/* The installed app and Safari do not share a sign-in, so a link
+                  that opens in Safari leaves the app signed out. Pasting the
+                  link here finishes the sign-in in the app. */}
+              <div className="mt-3 border-t border-border-default pt-3">
+                {!pasteOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setPasteOpen(true)}
+                    className="inline-flex min-h-[44px] items-center justify-center px-2 text-xs text-accent-jargon-hi underline underline-offset-2"
+                  >
+                    using the home screen app?
+                  </button>
+                ) : (
+                  <form onSubmit={finishPastedSignIn} className="flex flex-col gap-2 text-left">
+                    <label htmlFor="pasted-sign-in" className="text-xs text-text-secondary">
+                      the email link opens in safari, not here. press and hold the link in the email, copy it without opening it, and paste it below. a link you already opened will not work twice, so send a new one first if you did.
+                    </label>
+                    <input
+                      id="pasted-sign-in"
+                      type="text"
+                      value={pasted}
+                      onChange={(e) => {
+                        setPasted(e.target.value);
+                        setPasteError(null);
+                      }}
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      placeholder="the link or the code"
+                      className="min-h-[44px] w-full rounded-lg border border-border-default bg-bg-base px-3 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-jargon focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={pasteBusy || !pasted.trim()}
+                      className="min-h-[44px] w-full rounded-lg border border-accent-jargon/60 text-sm font-semibold text-accent-jargon-hi disabled:opacity-40"
+                    >
+                      {pasteBusy ? 'signing in' : 'sign in with it'}
+                    </button>
+                    {pasteError && (
+                      <p role="alert" className="text-xs text-accent-triage">
+                        {pasteError}
+                      </p>
+                    )}
+                  </form>
+                )}
+              </div>
             </div>
           ) : (mode === 'check_timed_out' || mode === 'check_failed') ? (
-            <div className="bg-surface-card border border-border-default rounded-lg p-4 text-center">
+            <div className="text-center">
               <h2 className="text-base font-semibold text-text-primary">
                 {mode === 'check_failed' ? "couldn't check your invite" : 'taking longer than expected'}
               </h2>
@@ -335,7 +434,7 @@ function SplashContent() {
                     checkedRef.current = null;
                     setRetryToken((t) => t + 1);
                   }}
-                  className="w-full bg-accent-jargon text-text-primary font-semibold rounded-lg py-2.5 min-h-[44px] active:bg-accent-jargon-lo transition-colors text-sm"
+                  className="w-full bg-accent-jargon text-text-primary font-semibold rounded-lg py-2 min-h-[44px] active:bg-accent-jargon-lo transition-colors text-sm"
                 >
                   try again
                 </button>
@@ -354,7 +453,7 @@ function SplashContent() {
               </div>
             </div>
           ) : mode === 'checking' ? (
-            <div className="bg-surface-card border border-border-default rounded-lg p-4 text-center">
+            <div className="text-center">
               {/* POLISH FIX (B+1.10 designer P10): added inline spinner so
                   the user sees motion + brand-color confirmation that work
                   is happening. Static text alone reads as frozen. */}
@@ -372,6 +471,7 @@ function SplashContent() {
             </div>
           ) : (
             <div className="flex flex-col gap-3">
+              <p className="font-mono text-xs text-text-secondary">// member sign in</p>
               <form onSubmit={sendLink} className="flex flex-col gap-3">
                 <input
                   type="email"
@@ -387,7 +487,7 @@ function SplashContent() {
                   // bar used everywhere else in the app (landing, gift,
                   // onboarding). Prior 44pt sizing read as a downgrade after
                   // tapping "let's go" on the 56pt landing CTA.
-                  className="w-full bg-surface-card border border-border-default rounded-lg px-4 py-4 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-jargon min-h-[56px]"
+                  className="w-full bg-bg-base border border-border-default rounded-lg px-4 py-4 text-base text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-jargon min-h-[56px]"
                   required
                 />
                 {/* CTA renders white-on-signature per brand sheet §05 (.practice-button).
@@ -399,6 +499,7 @@ function SplashContent() {
                 >
                   {mode === 'sending' && !signingInWithGoogle ? 'sending…' : 'send magic link'}
                 </button>
+                <p className="text-xs text-text-secondary">we email you a link. no password to remember.</p>
               </form>
 
               {GOOGLE_AUTH_ENABLED && (
@@ -433,11 +534,9 @@ function SplashContent() {
         </div>
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 safe-bottom p-4 text-center">
-        <p className="text-xs text-text-muted">
-          a <span className="lowercase">side reaction</span> by kevin madden
-        </p>
-      </div>
+      <p className="text-center text-xs text-text-muted">
+        a <span className="lowercase">side reaction</span> by kevin madden
+      </p>
     </div>
   );
 }

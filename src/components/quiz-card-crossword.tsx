@@ -222,11 +222,19 @@ export function QuizCardCrossword({ puzzle, sourceLabel, onComplete }: Props) {
     setRevealed((prev) => new Set([...prev, activeWord]));
     // Revealing one word can finish a crossing word too. Settle every cell.
     const nextSolved = new Set(solved);
+    // A crossing word the reveal finishes got its last letter for free, so it
+    // is not a clean solve. It counts as solved with help (partial), not as
+    // correct and not as revealed.
+    const finishedByReveal: number[] = [];
     words.forEach((w, wi) => {
       if (nextSolved.has(wi)) return;
       const right = cellsByWord[wi]!.every(([r, c], i) => next[cellKey(r, c)] === w.answer[i]);
-      if (right) nextSolved.add(wi);
+      if (right) {
+        nextSolved.add(wi);
+        if (wi !== activeWord) finishedByReveal.push(wi);
+      }
     });
+    if (finishedByReveal.length > 0) setMissed((prev) => new Set([...prev, ...finishedByReveal]));
     setSolved(nextSolved);
     if (nextSolved.size < words.length) {
       for (let i = 1; i <= words.length; i++) {
@@ -309,7 +317,7 @@ export function QuizCardCrossword({ puzzle, sourceLabel, onComplete }: Props) {
       </div>
 
       {/* The grid. Cell size comes from the viewport: an 8-column puzzle on a
-          390pt phone still gets 44pt cells (12pt side padding, 1pt gaps), and it never grows past 48pt. A
+          390pt phone still gets 44pt cells (12pt side padding, no gaps), and it never grows past 48pt. A
           puzzle taller than the space above the clue panel scrolls here, and
           the auto margins center a short one without clipping a tall one. */}
       <div className="flex-1 flex px-3 py-4 min-h-0 overflow-y-auto">
@@ -317,9 +325,9 @@ export function QuizCardCrossword({ puzzle, sourceLabel, onComplete }: Props) {
           ref={gridRef}
           role="group"
           aria-label="crossword grid"
-          className="grid gap-px m-auto"
+          className="grid gap-0 m-auto"
           style={{
-            ['--cell' as string]: `min(48px, calc((100vw - 24px - ${cols - 1}px) / ${cols}))`,
+            ['--cell' as string]: `min(48px, calc((100vw - 24px) / ${cols}))`,
             gridTemplateColumns: `repeat(${cols}, var(--cell))`,
             gridAutoRows: 'var(--cell)',
           }}
@@ -356,7 +364,7 @@ export function QuizCardCrossword({ puzzle, sourceLabel, onComplete }: Props) {
                 className={`relative flex items-center justify-center border rounded-sm font-mono text-xl font-medium uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${cls} ${shaking ? 'animate-shake-wrong motion-reduce:animate-none' : ''}`}
               >
                 {num !== undefined && (
-                  <span className="absolute top-px left-1 text-2xs font-mono leading-none text-text-muted" aria-hidden="true">
+                  <span className="absolute top-1 left-1 text-2xs font-mono leading-none text-text-muted" aria-hidden="true">
                     {num}
                   </span>
                 )}

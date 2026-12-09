@@ -193,7 +193,7 @@ function ProfileContent() {
   return (
     <div className="min-h-screen flex flex-col bg-bg-base safe-top safe-bottom pb-12">
       <header className="sticky top-0 z-20 bg-bg-base/95 backdrop-blur px-4 py-3">
-        {/* P3: profile is a primary destination from the BottomRail — no back-stack
+        {/* P3: profile is a primary destination from the tab bar, so no back-stack
             chevron. Title sits left, direct settings link + labeled overflow menu right.
             Inner wrapper matches main's responsive max-w so the title +
             controls align to the content column on tablet/desktop. */}

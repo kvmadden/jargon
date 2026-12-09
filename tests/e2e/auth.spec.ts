@@ -128,7 +128,7 @@ test.describe('allowlist enforcement', () => {
     await goToSplash(page);
 
     await expect(page.getByRole('heading', { name: 'invite-only', exact: true })).toBeVisible();
-    await expect(page.getByText('Jargon is invite-only for now')).toBeVisible();
+    await expect(page.getByText('jargon is invite-only for now')).toBeVisible();
   });
 
   test('invite-only screen has a "go back" link that resets to idle', async ({ page }) => {

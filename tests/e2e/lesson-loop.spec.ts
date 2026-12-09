@@ -306,24 +306,22 @@ test.beforeEach(async ({ page }) => {
 
 // ─── Home screen ─────────────────────────────────────────────────────────────
 
-test.describe('home → path detail navigation', () => {
-  test('renders active path cards on home screen', async ({ page }) => {
+test.describe('words → path detail navigation', () => {
+  test('lists every active path on the words screen', async ({ page }) => {
     await loginUser(page);
     await mockTermsApi(page);
-    await page.goto('/home');
+    await page.goto('/words');
 
-    // Expected 23 paths for coding domain (1 featured + 22 grid)
-    const featured = page.locator('button:has(h2)');
-    const grid = page.locator('button:has(h3)');
-    await expect(featured).toBeVisible();
-    await expect(grid).toHaveCount(22);
+    // Expected 23 paths for the coding domain. The path grid moved from home
+    // to words in the 2026-12-08 redesign.
+    await expect(page.locator('a[href^="/path/"]')).toHaveCount(23);
   });
 
   test('tapping a path card navigates to path detail', async ({ page }) => {
     await loginUser(page);
     await mockTermsApi(page);
-    await page.goto('/home');
-    await page.locator('text=git + cli').first().click();
+    await page.goto('/words');
+    await page.locator('a[href="/path/git-cli"]').click();
     await expect(page).toHaveURL(/\/path\/git-cli/);
   });
 
@@ -353,9 +351,9 @@ test.describe('home → path detail navigation', () => {
       });
     });
 
-    await page.goto('/home');
+    await page.goto('/words');
     await expect(page.getByText('agentic era', { exact: true })).toBeVisible();
-    await expect(page.locator('button:has(h3)')).toHaveCount(6);
+    await expect(page.locator('a[href^="/path/"]')).toHaveCount(7);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);

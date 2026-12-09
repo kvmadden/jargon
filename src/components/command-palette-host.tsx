@@ -20,8 +20,10 @@ import type { Command } from '../lib/command-palette';
 import { CommandPalette } from './command-palette';
 
 const ROUTES: Command[] = [
-  { id: '/home', kind: 'route', name: 'home', subtitle: 'path map + next-up', target: '/home' },
-  { id: '/profile', kind: 'route', name: 'profile', subtitle: 'streak + xp + path mastery', target: '/profile' },
+  { id: '/home', kind: 'route', name: 'today', subtitle: 'what is due and how long it takes', keywords: ['home', 'continue', 'due'], target: '/home' },
+  { id: '/plan', kind: 'route', name: 'plan', subtitle: 'your goals, their dates and the daily pace', keywords: ['goal', 'date', 'pace', 'exam', 'cert'], target: '/plan' },
+  { id: '/words', kind: 'route', name: 'words', subtitle: 'courses, every path and the side doors', keywords: ['paths', 'courses', 'browse', 'library'], target: '/words' },
+  { id: '/profile', kind: 'route', name: 'you', subtitle: 'streak, mastery and your profile', keywords: ['profile'], target: '/profile' },
   { id: '/settings', kind: 'route', name: 'settings', subtitle: 'all preferences + diagnostic', target: '/settings' },
   { id: '/questions', kind: 'route', name: 'lesson questions', subtitle: 'saved lesson questions and answers', keywords: ['questions', 'ask', 'inbox'], target: '/questions' },
   { id: '/feedback', kind: 'route', name: 'feedback loop', subtitle: 'your notes, replies, check-ins, and shipped changes', keywords: ['feedback', 'reply', 'check-in', 'inbox'], target: '/feedback' },

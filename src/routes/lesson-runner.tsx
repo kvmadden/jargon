@@ -56,6 +56,12 @@ function LessonRunnerContent() {
   const answerer = useMemo(() => createLessonQuestionAnswerer(supabase), []);
 
   const [confirmExit, setConfirmExit] = useState(false);
+  // The card this screen opened on, when it opened part way through a lesson.
+  // The store reads its saved state before the first render, so a value above
+  // zero here means the lesson really was interrupted and picked up again. The
+  // "resumed" banner shows on that card only. It used to show on every card
+  // after the first, in lessons that were never interrupted.
+  const [resumedAtIndex] = useState<number | null>(() => (lesson.active && lesson.currentIndex > 0 ? lesson.currentIndex : null));
   const [progress, setProgress] = useState<Record<string, UserProgressRow>>({});
   // Flips once, when the first progress fetch lands. The format picker reads
   // progress but must not re-run on every answer, so it keys on this instead.
@@ -693,8 +699,8 @@ function LessonRunnerContent() {
 
       {/* U9 Resumed Session Affordance: when an interrupted session rehydrates mid-lesson,
           surface a quiet notification banner with a "start fresh" exit option. */}
-      {lesson.currentIndex > 0 && (
-        <div className="bg-accent-jargon/[0.12] border-b border-accent-jargon/30 px-4 py-2 flex items-center justify-between text-xs font-mono text-accent-jargon-hi">
+      {resumedAtIndex !== null && lesson.currentIndex === resumedAtIndex && (
+        <div data-testid="resumed-banner" className="bg-accent-jargon/[0.12] border-b border-accent-jargon/30 px-4 py-2 flex items-center justify-between text-xs font-mono text-accent-jargon-hi">
           <span>// resumed where you left off (card {cardNumber} of {totalCards})</span>
           <button
             type="button"

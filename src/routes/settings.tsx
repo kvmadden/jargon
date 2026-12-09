@@ -749,7 +749,7 @@ function SettingsContent() {
               <p className="text-sm font-medium text-text-primary">daily review reminder</p>
               <p className="text-xs text-text-secondary mt-1 leading-relaxed">
                 {reminder.support === 'needs-home-screen'
-                  ? 'on an iPhone this works from the Home Screen app. tap share, then add to Home Screen, open jargon from there and come back to this switch.'
+                  ? 'on an iPhone this works from the home screen app. tap share, then add to home screen, open jargon from there and come back to this switch.'
                   : reminder.support === 'blocked'
                     ? 'notifications are turned off for jargon on this device. turn them on in the device settings, then come back to this switch.'
                     : 'this browser cannot receive the reminder.'}

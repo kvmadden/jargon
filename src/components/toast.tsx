@@ -40,7 +40,7 @@ export function ToastHost() {
   const toasts = useToastStore((s) => s.toasts);
   return (
     <div
-      className="fixed left-0 right-0 bottom-16 z-50 pointer-events-none flex flex-col items-center gap-2 px-4 safe-bottom"
+      className="fixed left-0 right-0 bottom-[96px] lg:bottom-16 z-50 pointer-events-none flex flex-col items-center gap-2 px-4 safe-bottom"
     >
       {toasts.map((t) => (
         <ToastItem key={t.id} toast={t} />

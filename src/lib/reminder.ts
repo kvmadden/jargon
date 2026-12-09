@@ -11,7 +11,7 @@ export const REMINDER_MINUTES_PER_TERM = 0.4;
 
 /** When the daily job runs. 13:00 UTC is 8 AM Eastern in winter, 9 AM in summer. */
 export const REMINDER_CRON = '0 13 * * *';
-export const REMINDER_TIME_LABEL = 'about 8 AM Eastern';
+export const REMINDER_TIME_LABEL = 'about 8 am eastern';
 
 export interface ReminderProgressRow {
   mastery_score: number | null;
