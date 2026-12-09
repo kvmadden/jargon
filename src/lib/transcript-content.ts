@@ -1906,6 +1906,260 @@ const TRANSCRIPTS: Transcript[] = [
     options: ["part d", "part b", "part a", "medicaid"],
     correctIndex: 0,
   },
+
+  // ─── PMP exam drill ───
+  // Each snippet follows the term row in 20261208220000_add_pmp_drill.sql,
+  // which names the public source for every term.
+  {
+    termId: "pmp-servant-leadership",
+    contextLabel: "pmp study group",
+    snippet:
+      "ana: question 12 says the team is blocked by a tooling problem\n" +
+      "raj: pick the answer where the pm clears the blocker\n" +
+      "ana: right, ___ over command and control",
+    options: ["servant leadership", "transactional leadership", "laissez faire", "micromanagement"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-team-charter",
+    contextLabel: "district project channel",
+    snippet:
+      "pm: we keep fighting about meeting times and who decides\n" +
+      "lead: let's write our ground rules down together\n" +
+      "pm: good, that goes in the ___",
+    options: ["team charter", "project charter", "risk register", "issue log"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-stakeholder-register",
+    contextLabel: "rollout planning",
+    snippet:
+      "kim: facilities says nobody told them about the installs\n" +
+      "pm: they were never listed with their interests or how to reach them\n" +
+      "pm: adding them to the ___ today",
+    options: ["stakeholder register", "issue log", "work breakdown structure", "product backlog"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-power-interest-grid",
+    contextLabel: "pmp study group",
+    snippet:
+      "sam: high power, low interest goes where?\n" +
+      "lee: keep satisfied\n" +
+      "sam: and the store teams are high interest, low power on the ___",
+    options: ["power interest grid", "raci chart", "risk matrix", "burndown chart"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-raci-chart",
+    contextLabel: "vendor approval thread",
+    snippet:
+      "ops: three of us thought someone else was signing\n" +
+      "pm: let's mark who does it, who owns it, who weighs in and who just hears\n" +
+      "pm: one a per row on the ___",
+    options: ["raci chart", "gantt chart", "power interest grid", "control chart"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-wbs",
+    contextLabel: "remodel planning",
+    snippet:
+      "lead: fixtures, technology, signage, staffing\n" +
+      "lead: then each of those down to work packages\n" +
+      "pm: perfect, that is our ___",
+    options: ["work breakdown structure", "product backlog", "risk register", "network diagram"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-critical-path",
+    contextLabel: "go-live status",
+    snippet:
+      "pm: signage is late but it has ten days of float\n" +
+      "pm: the install slip is the real problem\n" +
+      "pm: install is on the ___",
+    options: ["critical path", "product backlog", "issue log", "scope baseline"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-total-float",
+    contextLabel: "schedule review",
+    snippet:
+      "sched: early start day 10, late start day 16\n" +
+      "pm: so a four day slip does not touch the finish\n" +
+      "sched: right, six days of ___",
+    options: ["total float", "lag", "lead time", "velocity"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-schedule-compression",
+    contextLabel: "steering call notes",
+    snippet:
+      "sponsor: two weeks earlier, same scope\n" +
+      "pm: we can overlap training with install and pay for a second crew\n" +
+      "pm: that is ___, with more cost and more risk",
+    options: ["schedule compression", "scope creep", "resource leveling", "rolling wave planning"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-management-reserve",
+    contextLabel: "budget thread",
+    snippet:
+      "pm: the warehouse flood was never on our risk list\n" +
+      "pm: so contingency does not cover it\n" +
+      "pm: asking the sponsor to release ___",
+    options: ["management reserve", "planned value", "earned value", "sprint budget"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-planned-value",
+    contextLabel: "month two status",
+    snippet:
+      "fin: baseline says ten conversions done by now at 10k each\n" +
+      "fin: so ___ is 100k\n" +
+      "pm: and we finished eight",
+    options: ["planned value", "earned value", "actual cost", "budget at completion"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-earned-value",
+    contextLabel: "month two status",
+    snippet:
+      "fin: eight conversions finished, budgeted at 10k each\n" +
+      "fin: ___ is 80k no matter what we spent\n" +
+      "pm: and actual cost is 100k",
+    options: ["earned value", "planned value", "actual cost", "estimate at completion"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-cpi",
+    contextLabel: "pmp study group",
+    snippet:
+      "ana: ev 80k, ac 100k\n" +
+      "raj: ev over ac is 0.8\n" +
+      "ana: so ___ is 0.8, over budget",
+    options: ["cpi", "spi", "tcpi", "eac"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-spi",
+    contextLabel: "pmp study group",
+    snippet:
+      "ana: ev 80k, pv 100k\n" +
+      "raj: ev over pv is 0.8\n" +
+      "ana: so ___ is 0.8, behind plan",
+    options: ["spi", "cpi", "bac", "vac"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-eac",
+    contextLabel: "forecast email",
+    snippet:
+      "fin: budget at completion is 190k and the index is 0.8\n" +
+      "fin: if the overrun keeps going, 190 divided by 0.8\n" +
+      "fin: ___ is 237.5k",
+    options: ["eac", "bac", "pv", "etc"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-product-owner",
+    contextLabel: "dashboard team chat",
+    snippet:
+      "dev: two store leaders want their feature first\n" +
+      "sm: not our call\n" +
+      "sm: the ___ orders the backlog",
+    options: ["product owner", "scrum master", "sponsor", "project coordinator"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-product-backlog",
+    contextLabel: "dashboard team chat",
+    snippet:
+      "dev: a store leader just emailed a new chart idea\n" +
+      "sm: don't pull it into this sprint\n" +
+      "sm: add it to the ___ and the po will order it",
+    options: ["product backlog", "issue log", "change log", "sprint review"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-sprint",
+    contextLabel: "dashboard team chat",
+    snippet:
+      "po: the refill report is the goal for this one\n" +
+      "dev: two weeks, demo on friday\n" +
+      "po: anything new waits for the next ___",
+    options: ["sprint", "phase gate", "milestone", "release train"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-velocity",
+    contextLabel: "forecast thread",
+    snippet:
+      "sm: we finished 28, 31 and 30 points the last three sprints\n" +
+      "sm: 120 points left in the backlog\n" +
+      "sm: at this ___ that is about four sprints",
+    options: ["velocity", "burn rate", "cycle time", "lead time"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-hybrid-approach",
+    contextLabel: "kickoff notes",
+    snippet:
+      "pm: installs run on a fixed plan with dates\n" +
+      "pm: the dashboard runs in two week sprints\n" +
+      "pm: so this is a ___",
+    options: ["hybrid approach", "waterfall approach", "kanban approach", "phase gate approach"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-change-control-board",
+    contextLabel: "change request thread",
+    snippet:
+      "sponsor: can we add one more store to the rollout?\n" +
+      "pm: writing up the cost and schedule impact now\n" +
+      "pm: the ___ reviews it thursday",
+    options: ["change control board", "scrum team", "product owner", "pmo audit"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-risk-register",
+    contextLabel: "vendor thread",
+    snippet:
+      "vendor: shipping might run late next month\n" +
+      "pm: nothing has slipped yet\n" +
+      "pm: adding it to the ___ with an owner and a backup supplier",
+    options: ["risk register", "issue log", "change log", "lessons learned register"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-threat-responses",
+    contextLabel: "pmp study group",
+    snippet:
+      "lee: avoid, transfer, mitigate, accept\n" +
+      "sam: plus escalate when it is above the project\n" +
+      "lee: those are the ___",
+    options: ["threat responses", "opportunity responses", "conflict modes", "quality tools"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-opportunity-responses",
+    contextLabel: "pmp study group",
+    snippet:
+      "lee: exploit, enhance, share, accept\n" +
+      "sam: each mirrors one on the threat side\n" +
+      "lee: those are the ___",
+    options: ["opportunity responses", "threat responses", "contract types", "estimating methods"],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-issue-log",
+    contextLabel: "install day",
+    snippet:
+      "lead: the truck did not show\n" +
+      "pm: that risk just happened, running the backup plan\n" +
+      "pm: moving it to the ___ with an owner and a date",
+    options: ["issue log", "risk register", "product backlog", "stakeholder register"],
+    correctIndex: 0,
+  },
 ];
 
 // ─── lookup helpers ──────────────────────────────────────────────────────────

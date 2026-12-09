@@ -31,11 +31,11 @@ import type { PathId } from './database.types';
 // ────────────────────────────────────────────────────────────
 // Domain enum — extend this when adding a new domain
 // ────────────────────────────────────────────────────────────
-export type Domain = 'coding' | 'ai' | 'pharmacy-business';
+export type Domain = 'coding' | 'ai' | 'pharmacy-business' | 'project-management';
 
 export const DEFAULT_DOMAIN: Domain = 'coding';
 
-export const ALL_DOMAINS: Domain[] = ['coding', 'ai', 'pharmacy-business'];
+export const ALL_DOMAINS: Domain[] = ['coding', 'ai', 'pharmacy-business', 'project-management'];
 
 // ────────────────────────────────────────────────────────────
 // DomainGroup — meta-grouping of related domains (B+1.8)
@@ -55,7 +55,7 @@ export const ALL_DOMAINS: Domain[] = ['coding', 'ai', 'pharmacy-business'];
 // Each group has its own tagline; the brand umbrella ("the technology
 // vocabulary translator") sits ABOVE all groups.
 
-export type DomainGroupId = 'knowledge-work' | 'health-business';
+export type DomainGroupId = 'knowledge-work' | 'health-business' | 'project-delivery';
 
 export interface DomainGroupMeta {
   /** Display label shown in cross-domain navigation. */
@@ -81,6 +81,13 @@ export const DOMAIN_GROUPS: Record<DomainGroupId, DomainGroupMeta> = {
     label: 'health business',
     tagline: 'how drugs get covered, paid for and sold',
     domains: ['pharmacy-business'],
+  },
+  // Leading projects and teams. Kept out of knowledge-work for the same
+  // reason: that tagline is about technology, and the PMP is not.
+  'project-delivery': {
+    label: 'project delivery',
+    tagline: 'plan the work, lead the people, deliver the value',
+    domains: ['project-management'],
   },
 };
 
@@ -284,6 +291,19 @@ Goal B: Talk shop in a payer, PBM or manufacturer interview, using formulary tie
     // the manufacturer side.
     recommendedFirstPath: 'payer-pbm',
   },
+  'project-management': {
+    label: 'project management',
+    tagline: 'plans, people and delivery',
+    // The audience is a manager getting ready for the PMP exam. Same
+    // prompt-template suffix appends " vocabulary".
+    vocabularyDescription: 'project management and PMP exam',
+    paths: ['pmp-exam'],
+    icon: { set: 'ph', name: 'kanban' },
+    groupId: 'project-delivery',
+    goalDescription: `Goal A: Pass the PMP exam, reading critical path, float, earned value, CPI, SPI and risk responses in a scenario question without stopping to decode them
+Goal B: Talk shop with project and program leaders, using WBS, RACI, stakeholder register, change control board, backlog and servant leadership naturally`,
+    recommendedFirstPath: 'pmp-exam',
+  },
 };
 
 // ────────────────────────────────────────────────────────────
@@ -437,6 +457,13 @@ export const ONBOARDING_DOMAIN_OPTIONS: OnboardingDomainOption[] = [
     label: 'pharmacy business',
     tagline: 'payers, pbms and the drug channel',
     icon: { set: 'ph', name: 'pill' },
+    status: 'live',
+  },
+  {
+    id: 'project-management',
+    label: 'project management',
+    tagline: 'plans, people and delivery',
+    icon: { set: 'ph', name: 'kanban' },
     status: 'live',
   },
   // Coming soon — visible in the picker as disabled cards so first-time

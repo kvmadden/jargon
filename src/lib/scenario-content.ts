@@ -2050,6 +2050,312 @@ export const SCENARIOS: Scenario[] = [
     ],
     correctIndex: 0,
   },
+
+  // ─── PMP exam drill ───
+  // Applied cards for the pmp-exam terms. Each right answer follows the term
+  // row in 20261208220000_add_pmp_drill.sql, which names the public source,
+  // and the PMI PMP Examination Content Outline (July 2026):
+  // https://www.pmi.org/-/media/pmi/documents/public/pdf/certifications/new-pmp-examination-content-outline-2026.pdf
+  {
+    termId: "pmp-servant-leadership",
+    prompt:
+      "your agile team says a login problem with the test system has blocked them for two days. as a servant leader, what do you do first?",
+    options: [
+      "work to get the access problem fixed so the team can get back to work",
+      "tell the team to work longer hours until they catch up",
+      "report the team to the sponsor for missing the sprint goal",
+      "reassign the work to a different team",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-team-charter",
+    prompt:
+      "two team members keep arguing about whether decisions need everyone to agree. the team never wrote down how it decides. what helps most?",
+    options: [
+      "have the team agree its decision rules and ground rules and write them in a team charter",
+      "update the project charter so the sponsor decides every question",
+      "add the argument to the risk register as a new risk",
+      "move one of the two people to another project",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-stakeholder-register",
+    prompt:
+      "halfway through a district rollout, the facilities team complains it was never told about the install dates. what should the project manager check and update first?",
+    options: [
+      "the stakeholder register, so facilities is listed with its interests and how to engage it",
+      "the work breakdown structure, so the install has more work packages",
+      "the issue log, so the complaint is closed",
+      "the team charter, so the team works longer hours",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-power-interest-grid",
+    prompt:
+      "a senior leader can stop the project but rarely asks about it. where does this person sit on a power interest grid, and how do you engage them?",
+    options: [
+      "high power, low interest, so keep them satisfied with short, focused updates",
+      "high power, high interest, so manage them closely with daily meetings",
+      "low power, high interest, so keep them informed with every detail",
+      "low power, low interest, so only monitor them",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-raci-chart",
+    prompt:
+      "three managers each think the other approves the vendor contract, so nobody signs it. what tool fixes this?",
+    options: [
+      "a RACI chart that names one person accountable for the vendor approval",
+      "a power interest grid that ranks the three managers",
+      "a risk register entry for the unsigned contract",
+      "a sprint review where the team shows its work",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-wbs",
+    prompt:
+      "a sponsor asks how you know nothing is missing from a remodel plan for every pharmacy in the district. what do you point to?",
+    options: [
+      "the work breakdown structure, which breaks all the scope down to work packages",
+      "the risk register, which lists everything that could go wrong",
+      "the product backlog, which the product owner keeps in order",
+      "the issue log, which tracks current problems",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-critical-path",
+    prompt:
+      "hardware delivery, install and staff training run in a chain that is longer than any other path. the signage path has ten days of float. the install slips three days. what happens to the go-live date?",
+    options: [
+      "it moves by three days unless the time is made up, because the install is on the critical path",
+      "it stays the same, because the signage has ten days of float",
+      "it moves by ten days, because float is used up first",
+      "it stays the same, because only cost changes when an activity slips",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-total-float",
+    prompt:
+      "an activity has an early start of day 10 and a late start of day 16. it is delayed by four days. what happens to the project finish date?",
+    options: [
+      "nothing, because the activity has six days of total float",
+      "it slips by four days",
+      "it slips by six days",
+      "it slips by ten days",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-schedule-compression",
+    prompt:
+      "the board moves the go-live up by two weeks and scope cannot change. you plan to start training while install is still running. which technique is that, and what does it add?",
+    options: [
+      "fast tracking, which adds risk of rework more than cost",
+      "crashing, which adds cost but no risk",
+      "resource leveling, which lengthens the schedule",
+      "cutting scope, which removes work",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-management-reserve",
+    prompt:
+      "a flood closes the warehouse that holds your fixtures. nobody had listed this risk. which money pays for the fix, and who releases it?",
+    options: [
+      "management reserve, released by management because the risk was never identified",
+      "contingency reserve, which the project manager spends on any problem",
+      "the budget for the next sprint",
+      "planned value from work not yet started",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-planned-value",
+    prompt:
+      "each of 19 conversions is budgeted at 10,000 dollars. the baseline says 10 should be done by today. what is the planned value today?",
+    options: [
+      "100,000 dollars",
+      "190,000 dollars",
+      "10,000 dollars",
+      "80,000 dollars",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-earned-value",
+    prompt:
+      "each conversion is budgeted at 10,000 dollars. eight are finished and the team has spent 100,000 dollars. what is the earned value?",
+    options: [
+      "80,000 dollars, the budget for the eight finished conversions",
+      "100,000 dollars, the money spent so far",
+      "190,000 dollars, the full budget",
+      "20,000 dollars, the gap between spend and plan",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-cpi",
+    prompt:
+      "earned value is 80,000 dollars and actual cost is 100,000 dollars. what is the CPI and what does it say?",
+    options: [
+      "0.8, so the project is over budget",
+      "1.25, so the project is under budget",
+      "0.8, so the project is ahead of schedule",
+      "20,000, so the project is on budget",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-spi",
+    prompt:
+      "earned value is 80,000 dollars and planned value is 100,000 dollars. what is the SPI and what does it say?",
+    options: [
+      "0.8, so less work is done than planned",
+      "1.25, so more work is done than planned",
+      "0.8, so the project is over budget",
+      "it cannot be found without actual cost",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-eac",
+    prompt:
+      "the budget at completion is 190,000 dollars and the CPI is 0.8. the sponsor expects costs to keep running the same way. what is the estimate at completion?",
+    options: [
+      "237,500 dollars",
+      "152,000 dollars",
+      "190,000 dollars",
+      "210,000 dollars",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-product-owner",
+    prompt:
+      "two store leaders each ask the agile team to build their feature first. who decides the order?",
+    options: [
+      "the product owner, who orders the product backlog",
+      "the team member who heard the request first",
+      "the store leader with the bigger store",
+      "the project manager, by putting both in the current sprint",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-product-backlog",
+    prompt:
+      "in the middle of a sprint, a stakeholder emails the team a new feature idea. where should the idea go?",
+    options: [
+      "onto the product backlog, for the product owner to order",
+      "straight into the current sprint, since stakeholders come first",
+      "to the change control board before anyone reads it",
+      "into the issue log as a current problem",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-sprint",
+    prompt:
+      "a team works in fixed two week cycles and shows a usable piece of the dashboard at the end of each one. a new request would put the current goal at risk. what should happen?",
+    options: [
+      "keep the current sprint goal and plan the request for a later sprint",
+      "stretch the current sprint until the request is done",
+      "cancel the review so the team has more time",
+      "drop the goal and start the request today",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-velocity",
+    prompt:
+      "team a averages 30 points a sprint and team b averages 45. a director wants to rank the teams by velocity. what is the best answer?",
+    options: [
+      "velocity forecasts each team's own work, and points are relative, so it should not rank teams",
+      "team b is 50 percent more productive and should coach team a",
+      "team a should raise its estimates to match team b",
+      "velocity should be measured in hours so the teams can be compared",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-hybrid-approach",
+    prompt:
+      "a rollout needs fixed hardware installs with set dates and a new store dashboard that users will shape as they try it. which development approach fits?",
+    options: [
+      "hybrid, a fixed plan for the installs and sprints for the dashboard",
+      "predictive for everything, with all dashboard screens designed up front",
+      "adaptive for everything, with install dates set sprint by sprint",
+      "no approach until the sponsor picks one",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-change-control-board",
+    prompt:
+      "the sponsor asks to add one more store to a rollout with an approved baseline. what is the next step?",
+    options: [
+      "assess the impact on scope, schedule and cost, then submit the change to the change control board",
+      "add the store now and tell the board later",
+      "refuse the request because the baseline is approved",
+      "add the store to the next sprint without telling anyone",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-risk-register",
+    prompt:
+      "a vendor warns that shipping might run late next month. nothing has slipped yet. what do you do first?",
+    options: [
+      "add it to the risk register with an owner and a planned response",
+      "log it in the issue log as a current problem",
+      "ask the change control board to move the go-live date",
+      "spend management reserve on a second vendor",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-threat-responses",
+    prompt:
+      "to lower the chance of an outage at go-live, the team tests the backup system first. which threat response is this?",
+    options: [
+      "mitigate",
+      "transfer",
+      "avoid",
+      "exploit",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-opportunity-responses",
+    prompt:
+      "a vendor offers a guaranteed early delivery slot. you book it so the early finish is locked in. which opportunity response is this?",
+    options: [
+      "exploit",
+      "mitigate",
+      "share",
+      "transfer",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pmp-issue-log",
+    prompt:
+      "a delivery delay was in the risk register. today the truck did not arrive. what do you do?",
+    options: [
+      "carry out the planned response and track the delay in the issue log with an owner",
+      "leave it in the risk register, since it was already listed",
+      "add a new row to the stakeholder register",
+      "wait to see if the truck comes tomorrow before recording anything",
+    ],
+    correctIndex: 0,
+  },
 ];
 
 // Lookup map — O(1) access by term id. Built once at module load.

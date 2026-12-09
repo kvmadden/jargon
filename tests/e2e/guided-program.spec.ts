@@ -212,7 +212,7 @@ test('course continuation opens a lesson from the first module', async ({
   ).toBeVisible();
 });
 
-for (const id of ['ai-agent-evals', 'payer-pbm', 'pharma-channel'] as const) {
+for (const id of ['ai-agent-evals', 'payer-pbm', 'pharma-channel', 'pmp-exam'] as const) {
   const course = GUIDED_PROGRAMS[id];
   const total = course.modules.reduce((n, m) => n + m.termIds.length, 0);
 
