@@ -19,8 +19,10 @@ export interface PlanGoal {
   targetDate: string | null;
   /** YYYY-MM-DD the goal was added. Pace is measured from here. */
   startedOn: string;
-  /** Terms already mastered when the goal was added. */
+  /** Terms already mastered when the goal was added. Kept for goals saved before 2026-12-08. */
   startMastered: number;
+  /** Terms already started (met at least once) when the goal was added. Pace is measured from here. */
+  startStarted: number;
   source: 'you' | 'ascent';
 }
 
@@ -32,10 +34,14 @@ export interface GoalStatus {
   total: number;
   mastered: number;
   remaining: number;
+  /** Terms met at least once, mastered ones included. The base for pace and the daily share. */
+  started: number;
+  /** Terms not met yet. */
+  toStart: number;
   percent: number;
   /** Whole days from today to the date. Null with no date. 0 is today. */
   daysLeft: number | null;
-  /** New terms a day that finishes on time. Null when done or undated. */
+  /** New terms to start each day to have met every term by the date. Null when done or undated. 0 once every term is started. */
   perDay: number | null;
   state: GoalState;
 }
@@ -80,13 +86,18 @@ function sanitizeGoal(raw: unknown): PlanGoal | null {
   const programId = asGuidedProgramId(typeof r.programId === 'string' ? r.programId : null);
   if (!programId || typeof r.id !== 'string' || !r.id) return null;
   const name = typeof r.name === 'string' && r.name.trim() ? r.name.trim().slice(0, 60) : null;
+  const count = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
+  const startMastered = count(r.startMastered) ?? 0;
   return {
     id: r.id,
     programId,
     name,
     targetDate: isDateKey(r.targetDate) ? r.targetDate : null,
     startedOn: isDateKey(r.startedOn) ? r.startedOn : dayKey(),
-    startMastered: typeof r.startMastered === 'number' && Number.isFinite(r.startMastered) && r.startMastered >= 0 ? Math.floor(r.startMastered) : 0,
+    startMastered,
+    // Goals saved before pace moved to terms started only know the mastered
+    // count. Every mastered term is a started term, so it is a safe floor.
+    startStarted: Math.max(startMastered, count(r.startStarted) ?? 0),
     source: r.source === 'ascent' ? 'ascent' : 'you',
   };
 }
@@ -133,17 +144,21 @@ export function makeGoal(input: {
   name?: string | null;
   targetDate?: string | null;
   mastered: number;
+  /** Terms of the course already met. Defaults to the mastered count. */
+  started?: number;
   today?: string;
   source?: 'you' | 'ascent';
 }): PlanGoal {
   const today = input.today ?? dayKey();
+  const startMastered = Math.max(0, Math.floor(input.mastered));
   return {
     id: `${input.programId}:${today}:${Math.random().toString(36).slice(2, 8)}`,
     programId: input.programId,
     name: input.name?.trim() ? input.name.trim().slice(0, 60) : null,
     targetDate: isDateKey(input.targetDate) ? input.targetDate : null,
     startedOn: today,
-    startMastered: Math.max(0, Math.floor(input.mastered)),
+    startMastered,
+    startStarted: Math.max(startMastered, Math.floor(input.started ?? 0)),
     source: input.source ?? 'you',
   };
 }
@@ -153,6 +168,8 @@ export function goalStatus(
   masteredTermIds: ReadonlySet<string>,
   today: string = dayKey(),
   startedTermIds: ReadonlySet<string> = masteredTermIds,
+  /** Course terms met for the first time today. Keeps the day's ask steady. */
+  startedToday = 0,
 ): GoalStatus {
   const ids = programTermIds(goal.programId);
   const total = ids.length;
@@ -160,7 +177,23 @@ export function goalStatus(
   const remaining = Math.max(0, total - mastered);
   const percent = total > 0 ? Math.round((mastered / total) * 100) : 0;
   const title = goal.name ?? GUIDED_PROGRAMS[goal.programId].title;
-  const base = { goal, title, total, mastered, remaining, percent };
+  // One base for the plan (Kevin, 2026-12-08): terms STARTED, meaning met at
+  // least once. The pace chip and the daily share both read it.
+  //
+  // Why started and not mastered: mastery takes correct answers on several
+  // different days, so it always trails. Measured on mastery, a learner who
+  // does every daily share is called behind for the whole first week, and the
+  // share ("3 new terms a day") would keep counting terms that are already in
+  // review. Started is the one thing a day of study moves right away. Later
+  // lessons and reviews carry started terms to mastered, and the progress bar
+  // still shows mastered, because that is the finish line.
+  //
+  // Before this, the share divided unmastered terms while pace counted
+  // started terms, so the two could disagree: on pace, yet with a share that
+  // never shrank.
+  const started = ids.reduce((n, id) => n + (masteredTermIds.has(id) || startedTermIds.has(id) ? 1 : 0), 0);
+  const toStart = Math.max(0, total - started);
+  const base = { goal, title, total, mastered, remaining, started, toStart, percent };
 
   if (total > 0 && remaining === 0) {
     return { ...base, daysLeft: goal.targetDate ? daysBetween(today, goal.targetDate) : null, perDay: null, state: 'done' };
@@ -170,22 +203,22 @@ export function goalStatus(
   }
   const daysLeft = daysBetween(today, goal.targetDate);
   if (daysLeft < 0) {
-    return { ...base, daysLeft, perDay: remaining, state: 'overdue' };
+    return { ...base, daysLeft, perDay: toStart + Math.max(0, startedToday), state: 'overdue' };
   }
   // Today counts as a study day, so a goal due today still has one day.
   const studyDays = daysLeft + 1;
-  const perDay = Math.ceil(remaining / studyDays);
+  // The ask is worked out from the count as the day began. Divided by what
+  // is left right now, it would shrink with every term started, and a due
+  // day with 6 to go would call itself done after 3.
+  const perDay = Math.ceil((toStart + Math.max(0, startedToday)) / studyDays);
 
   // On pace means the terms started have kept up with a straight line from
-  // the day the goal was added to its date. It counts started, not mastered,
-  // because mastery takes correct answers on several different days and would
-  // call a learner who does the daily share behind in the first week. One
-  // lesson of slack keeps a single missed day from flipping it.
-  const started = ids.reduce((n, id) => n + (masteredTermIds.has(id) || startedTermIds.has(id) ? 1 : 0), 0);
+  // the day the goal was added to its date. One lesson of slack keeps a
+  // single missed day from flipping it.
   const span = Math.max(1, daysBetween(goal.startedOn, goal.targetDate) + 1);
   const elapsed = Math.min(span, Math.max(0, daysBetween(goal.startedOn, today)));
-  const toLearn = Math.max(0, total - goal.startMastered);
-  const expected = goal.startMastered + (toLearn * elapsed) / span;
+  const startStarted = Math.min(total, Math.max(goal.startMastered || 0, goal.startStarted || 0));
+  const expected = startStarted + ((total - startStarted) * elapsed) / span;
   const state: GoalState = started + LESSON_SIZE >= expected ? 'on-pace' : 'behind';
   return { ...base, daysLeft, perDay, state };
 }

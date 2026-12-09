@@ -27,9 +27,6 @@ export function ResultCardSentence({ result, onContinue }: Props) {
           </div>
         </div>
         <p className="text-sm text-text-primary leading-snug mb-4">{result.feedback}</p>
-        {result.isFallback && (
-          <p className="text-xs text-text-muted mb-3">(grader fallback)</p>
-        )}
         <button
           type="button"
           onClick={onContinue}

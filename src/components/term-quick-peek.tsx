@@ -164,7 +164,7 @@ export function TermQuickPeek({ termId, onClose, onSeeFull }: Props) {
         {error && !loading && (
           <div className="text-center py-6">
             <p role="alert" aria-live="assertive" className="text-sm text-text-secondary">
-              couldn't load that term: {error}
+              {error === 'term not found' ? "that term isn't here any more." : "couldn't load that term. check your connection and try again."}
             </p>
             <div className="mt-4 flex flex-col gap-2">
               <button

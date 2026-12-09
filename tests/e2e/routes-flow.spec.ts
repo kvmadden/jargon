@@ -218,7 +218,7 @@ test.describe('vocabulary deep links and detail views', () => {
     await page.goto('/term/non-existent-term-999');
 
     await expect(page.getByText('term not found')).toBeVisible();
-    await expect(page.getByText('it may have been removed in a recent ingestion cycle.')).toBeVisible();
+    await expect(page.getByText('it may have been retired from the dictionary.')).toBeVisible();
     const backBtn = page.getByRole('button', { name: 'back', exact: true });
     await expect(backBtn).toBeVisible();
     await backBtn.click();

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { visualForTermId } from '../lib/visual-content';
 import { VisualDiagram, type VisualNodeState } from '../components/visual-diagram';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import {
   fetchAllTerms,
@@ -489,9 +489,15 @@ function TermDetailContent() {
         <main className="flex-1 flex items-center justify-center px-4 text-center">
           <div>
             <p className="text-base text-text-primary">term not found</p>
-            <p className="text-sm text-text-muted mt-2">
-              it may have been removed in a recent ingestion cycle.
+            <p className="text-sm text-text-secondary mt-2">
+              it may have been retired from the dictionary.
             </p>
+            <Link
+              to="/words"
+              className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-accent-jargon/60 px-4 text-sm font-semibold text-accent-jargon-hi"
+            >
+              browse words →
+            </Link>
           </div>
         </main>
       </div>

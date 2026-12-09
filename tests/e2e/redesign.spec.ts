@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from './test';
+import { contentClearsTabBar } from './tab-bar-clearance';
 // @ts-expect-error plain .mjs module without type declarations
 import { parseTermInserts, uniqueById } from '../../scripts/lib/seed-terms.mjs';
 
@@ -106,6 +107,101 @@ test.describe('redesign', () => {
     await expect(page).toHaveURL(/\/lesson$/);
     await expect(page.locator('[data-tab-bar]')).toHaveCount(0);
     await expect(page.locator('[data-top-nav]')).toHaveCount(0);
+  });
+
+  test('today: start is a filled button, full width on a phone and at least 44px tall', async ({ page }) => {
+    await world(page);
+    await page.goto('/home');
+    const card = page.getByRole('link', { name: /^continue:/ });
+    const start = page.getByTestId('continue-action');
+    await expect(start).toHaveText(/start/);
+    const fill = await start.evaluate((el) => getComputedStyle(el).backgroundColor);
+    // The violet accent, solid. A plain text link has a clear background.
+    expect(fill).toBe('rgb(124, 92, 255)');
+    const box = (await start.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    if (isPhone(page)) {
+      const inner = await card.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      });
+      expect(Math.round(box.width)).toBe(Math.round(inner));
+    }
+  });
+
+  test('search: plain words, and no keyboard hints on a phone', async ({ page }) => {
+    await world(page);
+    await page.goto('/home');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.getByRole('button', { name: 'search terms' }).click();
+    const list = page.getByRole('listbox', { name: 'commands' });
+    // Control: the search opened and lists a regular place.
+    await expect(list.getByRole('option', { name: /plan/ }).first()).toBeVisible();
+    // The test server is a development build, which still lists the developer
+    // pages. The unit tests cover a shipped build. Here: no developer wording.
+    await expect(list).not.toContainText(/diagnostic|ingest|standalone|reference page/i);
+    const hints = page.getByTestId('search-key-hints');
+    if (isPhone(page)) await expect(hints).toBeHidden();
+    else await expect(hints).toBeVisible();
+  });
+
+  test('you: profile and settings use two columns on a wide screen and one on a phone', async ({ page }) => {
+    // These two pages read a few more tables than today does. Registered
+    // first, so the routes in world() still win where they overlap.
+    await page.route('**/rest/v1/**', (r) => r.fulfill(json([])));
+    await world(page);
+    for (const route of ['/profile', '/settings']) {
+      await page.goto(route);
+      const layout = page.locator('[data-wide-layout]');
+      await expect(layout).toBeVisible();
+      const boxes = await layout.evaluate((el) =>
+        [...el.querySelectorAll(':scope > section, :scope > div > section')]
+          .map((section) => section.getBoundingClientRect())
+          .filter((b) => b.width > 0 && b.height > 0)
+          .map((b) => ({ left: Math.round(b.left), right: Math.round(b.right) })),
+      );
+      // Control: the page has real sections to lay out.
+      expect(boxes.length).toBeGreaterThan(3);
+      const lefts = [...new Set(boxes.map((b) => b.left))];
+      if (isPhone(page)) {
+        expect(lefts.length).toBe(1);
+      } else {
+        expect(lefts.length).toBe(2);
+        const span = Math.max(...boxes.map((b) => b.right)) - Math.min(...lefts);
+        expect(span).toBeGreaterThan(800);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+  });
+
+  test('the end of every main page scrolls clear of the tab bar', async ({ page }) => {
+    await page.route('**/rest/v1/**', (r) => r.fulfill(json([])));
+    await world(page);
+    for (const route of ['/home', '/plan', '/words', '/profile', '/settings', '/term/git-clone']) {
+      await page.goto(route);
+      await expect(page.locator('[data-app-bar]')).toBeVisible();
+      await expect(page.getByText('loading…')).toHaveCount(0);
+      const clear = await contentClearsTabBar(page);
+      if (!isPhone(page)) {
+        expect(clear, `${route}: no tab bar on a wide screen`).toBeNull();
+        continue;
+      }
+      expect(clear, `${route}: a phone shows the tab bar`).not.toBeNull();
+      expect(clear!.gap, `${route}: last content ends under the tab bar: ${clear!.last}`).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  test('a page that fails to load shows a calm card with a retry, never the raw error', async ({ page }) => {
+    await world(page);
+    await page.route('**/rest/v1/terms**', (r) => r.fulfill(json({ message: 'boom: relation "terms" does not exist' }, 500)));
+    await page.goto('/home');
+    await expect(page.getByRole('heading', { name: /couldn't load/ })).toBeVisible();
+    await expect(page.getByText(/boom|relation|does not exist/)).toHaveCount(0);
+    // Retry works once the service answers again.
+    await page.unroute('**/rest/v1/terms**');
+    await page.route('**/rest/v1/terms**', (r) => r.fulfill(json(rows)));
+    await page.getByRole('button', { name: 'try again' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^\d+ due, about \d+ min$/);
   });
 
   test('the study button starts the same session', async ({ page }) => {

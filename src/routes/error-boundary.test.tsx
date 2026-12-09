@@ -30,8 +30,12 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByText('something went wrong')).toBeInTheDocument();
-    expect(screen.getByText('Test rendering crash')).toBeInTheDocument();
+    // A calm card with a way forward. The raw error stays in the console.
+    expect(screen.getByRole('heading', { name: "that didn't load" })).toBeInTheDocument();
+    expect(screen.queryByText(/Test rendering crash/)).not.toBeInTheDocument();
+    expect(document.querySelector('pre')).toBeNull();
+    expect(screen.getByRole('link', { name: 'back to today' })).toHaveAttribute('href', '/home');
+    expect(spy).toHaveBeenCalled();
 
     // Rerender with normal state and tap try again to recover
     rerender(
@@ -56,7 +60,7 @@ describe('ErrorBoundary', () => {
     );
 
     expect(screen.getByText('Custom fallback message')).toBeInTheDocument();
-    expect(screen.queryByText('something went wrong')).not.toBeInTheDocument();
+    expect(screen.queryByText("that didn't load")).not.toBeInTheDocument();
 
     spy.mockRestore();
   });

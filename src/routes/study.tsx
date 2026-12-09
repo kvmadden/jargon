@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLessonStore } from '../stores/lesson-store';
+import { ErrorCard } from '../components/error-card';
 import { useStudyData } from '../lib/use-study-data';
 
 // The study action. It never shows a choice: it opens the lesson already in
@@ -44,19 +45,7 @@ export default function Study() {
   }, [data.status, data.picture, more, navigate, startLesson]);
 
   if (data.status === 'error') {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-6 text-center">
-        <h1 className="text-base font-semibold text-text-primary">couldn't load your next session</h1>
-        <p className="text-sm text-text-secondary">check your connection and try again.</p>
-        <button
-          type="button"
-          onClick={data.reload}
-          className="min-h-[44px] rounded-lg border border-accent-jargon/60 px-6 text-sm font-semibold text-accent-jargon-hi"
-        >
-          try again
-        </button>
-      </div>
-    );
+    return <ErrorCard title="couldn't load your next session" onRetry={data.reload} />;
   }
   return (
     <div className="flex min-h-[60vh] items-center justify-center px-6" role="status" aria-live="polite">

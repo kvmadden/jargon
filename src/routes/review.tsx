@@ -171,7 +171,7 @@ function ReviewContent() {
               onClick={() => navigate('/home')}
               className="inline-flex items-center gap-1 text-sm text-accent-jargon-hi font-medium min-h-[44px] active:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon transition-colors"
             >
-              back to home
+              back to today
               <span aria-hidden="true">→</span>
             </button>
             <button

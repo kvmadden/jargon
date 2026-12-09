@@ -151,7 +151,7 @@ export function CommandPalette({ open, onClose, commands, onSelectAction }: Prop
               setActiveIndex(0);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="type a term, route, or action…"
+            placeholder="search terms and places"
             className="w-full bg-transparent py-4 pr-2 text-base text-text-primary placeholder:text-text-muted focus:outline-none"
             autoComplete="off"
             spellCheck={false}
@@ -178,7 +178,7 @@ export function CommandPalette({ open, onClose, commands, onSelectAction }: Prop
         >
           {results.length === 0 ? (
             <p className="text-sm text-text-muted text-center px-4 py-6">
-              nothing matches. try a term name, route, or "sign out".
+              nothing matches. try a term, or a place like "plan".
             </p>
           ) : (
             results.map((r, i) => (
@@ -194,10 +194,13 @@ export function CommandPalette({ open, onClose, commands, onSelectAction }: Prop
           )}
         </div>
 
-        {/* Hint footer — tells users the keyboard contract without
-            requiring discovery via trial & error. */}
-        <div className="border-t border-border-default px-4 py-2 flex items-center justify-between text-2xs font-mono uppercase tracking-wider text-text-muted">
-          <span>↑ ↓ navigate · ⏎ select · esc close</span>
+        {/* Keyboard hints. Hidden on a phone, where the search fills the
+            screen and there are no arrow keys or escape key to press. */}
+        <div
+          data-testid="search-key-hints"
+          className="hidden border-t border-border-default px-4 py-2 items-center justify-between text-2xs font-mono uppercase tracking-wider text-text-muted sm:flex"
+        >
+          <span>↑ ↓ move · ⏎ open · esc close</span>
           <span>{results.length} {results.length === 1 ? 'result' : 'results'}</span>
         </div>
       </div>

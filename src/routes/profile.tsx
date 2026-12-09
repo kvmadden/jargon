@@ -192,12 +192,12 @@ function ProfileContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-bg-base safe-top safe-bottom pb-12">
-      <header className="sticky top-0 z-20 bg-bg-base/95 backdrop-blur px-4 py-3">
+      <header className="sticky top-0 z-20 bg-bg-base/95 backdrop-blur py-3">
         {/* P3: profile is a primary destination from the tab bar, so no back-stack
             chevron. Title sits left, direct settings link + labeled overflow menu right.
             Inner wrapper matches main's responsive max-w so the title +
             controls align to the content column on tablet/desktop. */}
-        <div className="max-w-md md:max-w-2xl mx-auto flex items-center justify-between">
+        <div className="max-w-md md:max-w-2xl lg:max-w-6xl mx-auto flex items-center justify-between px-4 lg:px-8">
           <h1 className="text-base font-semibold text-text-primary lowercase">
             profile
           </h1>
@@ -228,7 +228,16 @@ function ProfileContent() {
         </div>
       </header>
 
-      <main className="px-4 py-4 max-w-md md:max-w-2xl mx-auto flex flex-col gap-6 w-full flex-1">
+      {/* Wide screens (2026-12-08): two columns. How you are doing on the
+          left (streak, the last 28 days, spotted, mastered), what you are
+          working through on the right (the course and every path). A phone
+          keeps one column, left then right. The 28 days moved up from the
+          bottom of the page on every size, so it sits with the streak. */}
+      <main
+        data-wide-layout=""
+        className="px-4 py-4 max-w-md md:max-w-2xl lg:max-w-6xl lg:px-8 mx-auto flex flex-col gap-6 w-full flex-1 lg:grid lg:grid-cols-[5fr_4fr] lg:items-start lg:gap-x-8"
+      >
+        <div className="flex flex-col gap-6">
         {/* B+1.18: mission-aligned triple-stat hero — STREAK / MASTERED / SPOTTED.
             Replaces the legacy STREAK / LEVEL / TOTAL XP hero. Every stat traces
             to real progress (not abstract XP fluff): days kept, terms internalized,
@@ -251,6 +260,30 @@ function ProfileContent() {
             {streakVoice(streakDays)}
           </p>
         )}
+
+        {/* 28-day activity heatmap */}
+        <section>
+          <h2 className="text-xs uppercase tracking-wider text-text-muted px-1 mb-2">
+            activity
+          </h2>
+          <div
+            className="flex items-center gap-1 px-1 lg:justify-between"
+            aria-label={`${ACTIVITY_DAYS}-day activity heatmap`}
+          >
+            {activityCells.map((bin, i) => (
+              <span
+                key={i}
+                // 6×6 heatmap cells on a phone (same sub-scale rationale as the
+                // path-mastery cells), 12×12 where the column is wide.
+                className={`block h-[6px] w-[6px] rounded-sm lg:h-3 lg:w-3 ${ACTIVITY_INTENSITY_BG[bin]}`}
+              />
+            ))}
+          </div>
+          <div className="flex items-center justify-between text-xs text-text-muted mt-2 px-1">
+            <span>{ACTIVITY_DAYS} days</span>
+            <span>today →</span>
+          </div>
+        </section>
 
         {/* B+1.18 — "spotted in the wild" recognition counter. Sits below
             the hero so the user's first downward glance after seeing their
@@ -276,7 +309,7 @@ function ProfileContent() {
                 mastered terms
               </p>
               <p className="text-xs text-text-secondary mt-1 leading-snug">
-                every term you've internalized — browse, search, or save as PDF.
+                every term you know cold. browse, search, or save as PDF.
               </p>
             </div>
             <span
@@ -288,6 +321,9 @@ function ProfileContent() {
           </button>
         </section>
 
+        </div>
+
+        <div className="flex flex-col gap-6">
         {/* Guided Course section */}
         <section className="rounded-xl border border-border-default bg-surface-card p-4">
           <div className="flex items-start justify-between gap-3">
@@ -369,29 +405,7 @@ function ProfileContent() {
           </div>
         </section>
 
-        {/* 28-day activity heatmap */}
-        <section>
-          <h2 className="text-xs uppercase tracking-wider text-text-muted px-1 mb-2">
-            activity
-          </h2>
-          <div
-            className="flex items-center gap-1 px-1"
-            aria-label={`${ACTIVITY_DAYS}-day activity heatmap`}
-          >
-            {activityCells.map((bin, i) => (
-              <span
-                key={i}
-                className={`block rounded-sm ${ACTIVITY_INTENSITY_BG[bin]}`}
-                // 6×6 heatmap cells. Same sub-scale rationale as path-mastery cells.
-                style={{ width: '6px', height: '6px' }}
-              />
-            ))}
-          </div>
-          <div className="flex items-center justify-between text-xs text-text-muted mt-2 px-1">
-            <span>{ACTIVITY_DAYS} days</span>
-            <span>today →</span>
-          </div>
-        </section>
+        </div>
       </main>
 
       {overflowOpen && (
@@ -514,7 +528,9 @@ interface StatCardProps {
  */
 function StatCard({ label, value }: StatCardProps) {
   return (
-    <div className="bg-surface-card border border-border-default rounded-lg p-3 min-[360px]:p-4 flex flex-col">
+    // justify-between pins the number to the bottom, so the three numbers
+    // share a baseline when one label wraps to two lines.
+    <div className="bg-surface-card border border-border-default rounded-lg p-3 min-[360px]:p-4 flex h-full flex-col justify-between">
       <p className="text-xs uppercase tracking-normal min-[360px]:tracking-wider text-text-muted">{label}</p>
       <p
         className="font-mono font-semibold tabular-nums leading-none mt-2 text-3xl bg-clip-text text-transparent"

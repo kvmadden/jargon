@@ -362,11 +362,11 @@ function SettingsContent() {
         throw new Error(`ingest-terms ${res.status}: ${text}`);
       }
       await updateSettings(user.id, { last_manual_pull_at: new Date().toISOString() });
-      pushToast('ingestion cycle started — check what’s new in a minute', 'success');
+      pushToast('looking for new terms. check what’s new in a minute', 'success');
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[settings] pull now failed', err);
-      pushToast('couldn’t kick off ingestion — see console', 'error');
+      pushToast('couldn’t start that. try again in a bit', 'error');
     } finally {
       setPulling(false);
     }
@@ -421,9 +421,9 @@ function SettingsContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-bg-base safe-top safe-bottom pb-12">
-      <header className="sticky top-0 z-20 bg-bg-base/95 backdrop-blur px-4 py-3">
+      <header className="sticky top-0 z-20 bg-bg-base/95 backdrop-blur py-3">
         {/* Settings chrome anchored to body's max-w column. */}
-        <div className="max-w-md mx-auto flex items-center gap-3">
+        <div className="max-w-md md:max-w-2xl lg:max-w-6xl mx-auto flex items-center gap-3 px-4 lg:px-8">
           <button
             type="button"
             onClick={() => {
@@ -439,7 +439,13 @@ function SettingsContent() {
         </div>
       </header>
 
-      <main className="flex-1 px-4 py-4 max-w-md mx-auto w-full flex flex-col gap-8">
+      {/* Wide screens (2026-12-08): the sections flow into two balanced
+          columns, in the same order, and no section splits across them. A
+          phone keeps the single column. */}
+      <main
+        data-wide-layout=""
+        className="flex-1 px-4 py-4 max-w-md md:max-w-2xl lg:max-w-6xl lg:px-8 mx-auto w-full flex flex-col gap-8 lg:block lg:columns-2 lg:gap-x-8 lg:[&>section]:mb-8 lg:[&>section]:break-inside-avoid"
+      >
         {/* Section: spotted in the wild (B+1.6 Batch 2).
             Lives at the top because it's the surface that most directly
             reflects Kevin's stated Goal A — follow Claude Code in real
@@ -585,7 +591,7 @@ function SettingsContent() {
                 </p>
                 <p className="text-xs text-text-secondary mt-1 leading-snug truncate">
                   {profile
-                    ? `v${profile.profile_version} · ${profile.interests.length} interests`
+                    ? `v${profile.profile_version} · ${(profile.interests ?? []).length} interests`
                     : 'fill out your translator'}
                 </p>
               </div>
@@ -638,7 +644,7 @@ function SettingsContent() {
         {/* Section: ingestion cadence */}
         <section>
           <h2 className="text-xs uppercase tracking-wider text-text-muted px-1 mb-3">
-            ingestion cadence
+            how often new terms arrive
           </h2>
           <div className="flex flex-col gap-2">
             {CADENCE_OPTIONS.map((opt) => {
@@ -681,11 +687,11 @@ function SettingsContent() {
             {pulling
               ? 'starting…'
               : canPull
-              ? 'pull now'
-              : `wait ${hoursLeft}h to pull again`}
+              ? 'check for new terms'
+              : `wait ${hoursLeft}h to check again`}
           </button>
           <p className="text-xs text-text-muted mt-2 px-1">
-            kicks off an ingestion cycle right now. limited to one per 24 hours.
+            looks for new terms right now. once a day at most.
           </p>
         </section>
 
@@ -803,7 +809,7 @@ function SettingsContent() {
           </button>
         </section>
         {/* The build version lives here, not floating over every page (Kevin, 2026-11-03). */}
-        <section aria-label="about this build" className="mt-6">
+        <section aria-label="about this build" className="mt-6 lg:mt-0">
           <VersionPill inline />
         </section>
       </main>

@@ -98,6 +98,6 @@ export function withPinnedCourse(goals: PlanGoal[], pinned: string | null | unde
   if (!programId || goals.some((g) => g.programId === programId)) return goals;
   return [
     ...goals,
-    { id: PINNED_GOAL_PREFIX + programId, programId, name: null, targetDate: null, startedOn: dayKey(), startMastered: 0, source: 'you' },
+    { id: PINNED_GOAL_PREFIX + programId, programId, name: null, targetDate: null, startedOn: dayKey(), startMastered: 0, startStarted: 0, source: 'you' },
   ];
 }

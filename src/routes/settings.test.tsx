@@ -71,7 +71,7 @@ describe('Settings route', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'settings' })).toBeInTheDocument();
       expect(screen.getByText('personalize my translator')).toBeInTheDocument();
-      expect(screen.getByText('ingestion cadence')).toBeInTheDocument();
+      expect(screen.getByText('how often new terms arrive')).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'streak freezes' })).toBeInTheDocument();
       expect(screen.getByText(/2 freezes available/i)).toBeInTheDocument();
       expect(screen.getByText(/refills monthly \(up to 2\)/i)).toBeInTheDocument();

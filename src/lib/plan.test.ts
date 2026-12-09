@@ -7,7 +7,7 @@ import { readAscentPlan, ascentReadMessage } from './ascent-plan';
 
 const ids = programTermIds('pl300-power-bi');
 function goal(over: Partial<PlanGoal> = {}): PlanGoal {
-  return { id: 'g1', programId: 'pl300-power-bi', name: null, targetDate: '2026-12-20', startedOn: '2026-12-01', startMastered: 0, source: 'you', ...over };
+  return { id: 'g1', programId: 'pl300-power-bi', name: null, targetDate: '2026-12-20', startedOn: '2026-12-01', startMastered: 0, startStarted: 0, source: 'you', ...over };
 }
 
 describe('plan dates', () => {
@@ -40,7 +40,7 @@ describe('goalStatus', () => {
     expect(s.daysLeft).toBe(9);
     expect(s.perDay).toBe(Math.ceil((ids.length - 4) / 10));
   });
-  it('is behind when mastery trails the straight line by more than one lesson', () => {
+  it('is behind when the terms started trail the straight line by more than one lesson', () => {
     const s = goalStatus(goal({ startedOn: '2026-11-01', targetDate: '2026-12-10' }), new Set(), '2026-12-08');
     expect(s.state).toBe('behind');
   });
@@ -158,10 +158,54 @@ describe('readAscentPlan', () => {
 describe('pace counts terms started, not only mastered', () => {
   it('keeps a learner who does the daily share on pace before mastery catches up', () => {
     const ids = programTermIds('pl300-power-bi');
-    const g = { id: 'g', programId: 'pl300-power-bi' as const, name: null, targetDate: '2026-12-20', startedOn: '2026-12-01', startMastered: 0, source: 'you' as const };
+    const g = { id: 'g', programId: 'pl300-power-bi' as const, name: null, targetDate: '2026-12-20', startedOn: '2026-12-01', startMastered: 0, startStarted: 0, source: 'you' as const };
     const started = new Set(ids.slice(0, Math.ceil(ids.length * 0.5)));
     // Day 10 of 20, half the terms started, none mastered yet.
     expect(goalStatus(g, new Set(), '2026-12-11', started).state).toBe('on-pace');
     expect(goalStatus(g, new Set(), '2026-12-11', new Set()).state).toBe('behind');
+  });
+
+  it('reads the daily share and the pace chip off the same count', () => {
+    const ids = programTermIds('pl300-power-bi');
+    const g = goal({ targetDate: '2026-12-10' });
+    // 3 study days left. Six terms are started and only one of them is mastered.
+    const started = new Set(ids.slice(0, 6));
+    const s = goalStatus(g, new Set(ids.slice(0, 1)), '2026-12-08', started);
+    expect(s.started).toBe(6);
+    expect(s.toStart).toBe(ids.length - 6);
+    // The share divides what is left to START, not what is left to master.
+    expect(s.perDay).toBe(Math.ceil((ids.length - 6) / 3));
+    expect(s.perDay).not.toBe(Math.ceil((ids.length - 1) / 3));
+    // Mastered still drives the progress bar.
+    expect(s.mastered).toBe(1);
+    expect(s.remaining).toBe(ids.length - 1);
+  });
+
+  it('asks for no new terms once every term is started, and is on pace with none mastered', () => {
+    const ids = programTermIds('pl300-power-bi');
+    const s = goalStatus(goal({ targetDate: '2026-12-17' }), new Set(), '2026-12-16', new Set(ids));
+    expect(s.perDay).toBe(0);
+    expect(s.state).toBe('on-pace');
+    expect(s.remaining).toBe(ids.length);
+  });
+
+  it('measures the line from the terms already started when the goal was added', () => {
+    const ids = programTermIds('pl300-power-bi');
+    // Added with 10 started, 12 days into 20, still 10 started: the line asks for more.
+    const lazy = goal({ startedOn: '2026-12-01', targetDate: '2026-12-20', startStarted: 10 });
+    const started = new Set(ids.slice(0, 10));
+    expect(10 + ((ids.length - 10) * 12) / 20).toBeGreaterThan(10 + 5);
+    expect(goalStatus(lazy, new Set(), '2026-12-13', started).state).toBe('behind');
+    // Control: the same count is on pace for a goal that began from nothing.
+    const fresh = goal({ startedOn: '2026-12-01', targetDate: '2026-12-20', startStarted: 0 });
+    expect(goalStatus(fresh, new Set(), '2026-12-13', started).state).toBe('on-pace');
+  });
+
+  it('reads a goal saved before the change and keeps its start count', () => {
+    const [old] = parseGoals(JSON.stringify({ version: 1, goals: [{ id: 'a', programId: 'pl300-power-bi', targetDate: '2026-12-20', startedOn: '2026-12-01', startMastered: 4 }] }));
+    expect(old!.startStarted).toBe(4);
+    const g = makeGoal({ programId: 'payer-pbm', mastered: 2, started: 7, today: '2026-12-08' });
+    expect(g.startStarted).toBe(7);
+    expect(makeGoal({ programId: 'payer-pbm', mastered: 3, today: '2026-12-08' }).startStarted).toBe(3);
   });
 });
