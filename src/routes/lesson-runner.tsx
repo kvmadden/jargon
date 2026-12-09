@@ -932,8 +932,8 @@ function LessonRunnerContent() {
             </h3>
             <p className="text-sm text-text-secondary text-center mt-2">
               {isReview
-                ? "your progress in this review won't count."
-                : "your progress in this lesson won't count."}
+                ? 'your answers so far are saved. the review itself starts over next time.'
+                : 'your answers so far are saved. the lesson itself starts over next time.'}
             </p>
             <div className="flex flex-col gap-2 mt-4">
               <button

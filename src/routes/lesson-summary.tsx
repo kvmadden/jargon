@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLessonStore } from '../stores/lesson-store';
 import { useUserStore } from '../stores/user-store';
 import {
@@ -16,6 +16,8 @@ import { asDomain } from '../lib/domains';
 import { pathsForLearningContext } from '../lib/guided-programs';
 import { computeCurrentStreak } from '../lib/streak-engine';
 import { XP, levelFromXp } from '../lib/xp';
+import { planLine } from '../lib/study-picture';
+import { useStudyData } from '../lib/use-study-data';
 import { streakVoice } from '../lib/streak-voice';
 import { ALL_PATHS, PATH_META } from '../lib/database.types';
 import type { PathId, TermRow, UserProgressRow } from '../lib/database.types';
@@ -49,6 +51,7 @@ function LessonSummaryContent() {
   const user = useUserStore((s) => s.user);
   const lesson = useLessonStore();
   const totals = lesson.totals();
+  const study = useStudyData();
 
   const [streakDays, setStreakDays] = useState<number | null>(null);
   const [bonusXp, setBonusXp] = useState(0);
@@ -282,11 +285,18 @@ function LessonSummaryContent() {
     navigate('/home');
   }
 
+  // The plan line: where today stands against the top goal, whatever course
+  // this lesson came from. Read after the lesson's answers are saved, so a
+  // lesson from the goal's course is already counted.
+  const plan = study.picture ? planLine(study.picture) : null;
+  const share = study.picture?.share ?? null;
+
   const avgSec = totals.avgTimeMs > 0 ? `${(totals.avgTimeMs / 1000).toFixed(1)}s` : '—';
 
   return (
-    // h-screen + flex-col so the Continue CTA can mt-auto into the thumb zone.
-    <div className="min-h-screen flex flex-col bg-bg-base safe-top safe-bottom">
+    // One screen tall less the app bar above it (4rem plus its 1px rule), so the
+    // Continue CTA can mt-auto into the thumb zone and still sit in view.
+    <div className="min-h-[calc(100dvh-4rem-1px)] flex flex-col bg-bg-base safe-top safe-bottom">
       <header className="px-4 py-3 flex items-center gap-3 bg-bg-base/95 backdrop-blur">
         <button
           type="button"
@@ -353,6 +363,25 @@ function LessonSummaryContent() {
               'linear-gradient(90deg, transparent, var(--accent-jargon-hi-20), transparent)',
           }}
         />
+
+        {/* The plan line (2026-12-08): one sentence on where today stands
+            against the goal, with the day's share as a bar. It opens the plan. */}
+        {plan && share && (
+          <Link
+            to="/plan"
+            data-testid="plan-line"
+            className="mt-6 block rounded-lg border border-accent-jargon/60 bg-surface-card px-4 py-3 transition-colors hover:border-accent-jargon focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon-hi"
+          >
+            <p className="font-mono text-xs text-accent-jargon-hi">// your plan</p>
+            <p className="mt-1 text-sm font-semibold text-text-primary">{plan}</p>
+            <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-border-default" aria-hidden="true">
+              <div
+                className="h-full rounded-full bg-accent-jargon"
+                style={{ width: `${Math.min(100, Math.round((share.done / Math.max(1, share.target)) * 100))}%` }}
+              />
+            </div>
+          </Link>
+        )}
 
         {/* 4-stat grid: XP / Accuracy / Time / Streak */}
         <div className="grid grid-cols-2 gap-3 mt-6">

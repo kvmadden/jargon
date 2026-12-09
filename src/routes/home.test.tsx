@@ -101,6 +101,27 @@ describe('Home route', () => {
     expect(screen.getByRole('link', { name: /set a goal/i })).toHaveAttribute('href', '/plan');
   });
 
+  it('makes start a filled button and previews the next session by name only', async () => {
+    vi.mocked(fetchAllTerms).mockResolvedValue(MOCK_TERMS as any);
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+
+    const action = await screen.findByTestId('continue-action');
+    expect(action).toHaveTextContent('start');
+    // Filled at every size: the fill class carries no breakpoint prefix.
+    expect(action.className).toMatch(/(^|\s)bg-accent-jargon(\s|$)/);
+    expect(action.className).toMatch(/(^|\s)w-full(\s|$)/);
+    expect(action.className).toMatch(/min-h-\[48px\]/);
+
+    const next = screen.getByTestId('next-up');
+    expect(next).toHaveTextContent('Git CLI');
+    // The definition is the answer to the quiz, so it stays out of the preview.
+    expect(next).not.toHaveTextContent('CLI tool for Git');
+  });
+
   it('treats the course pinned to the profile as the goal today comes from', async () => {
     vi.mocked(fetchUserProfile).mockResolvedValue({
       user_id: 'learner',
@@ -148,7 +169,7 @@ describe('Home route', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /couldn't load dictionary/i })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /couldn't load today/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
     });
   });

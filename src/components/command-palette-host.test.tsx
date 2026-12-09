@@ -21,6 +21,8 @@ function openPalette() {
 
 describe('CommandPaletteHost', () => {
   beforeEach(() => {
+    // Tests run as a shipped build would: no development-only places.
+    vi.stubEnv('DEV', false);
     useUserStore.setState({
       user: { id: 'user-1', email: 'kevin@example.com' } as User,
       session: null,
@@ -29,6 +31,7 @@ describe('CommandPaletteHost', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     useUserStore.setState({ user: null, session: null, loading: false });
   });
 
@@ -53,7 +56,7 @@ describe('CommandPaletteHost', () => {
     expect(screen.getByText('agentic era course')).toBeInTheDocument();
   });
 
-  it('registers the concept atlas route in the command palette', async () => {
+  it('lists places a learner uses and leaves the developer pages out', async () => {
     render(
       <MemoryRouter>
         <CommandPaletteHost />
@@ -62,7 +65,29 @@ describe('CommandPaletteHost', () => {
 
     openPalette();
 
+    // Control: the search is open and a regular place is listed.
     expect(await screen.findByText('concept atlas')).toBeInTheDocument();
+    expect(screen.queryByText('knowledge substrate')).not.toBeInTheDocument();
+    const list = screen.getByRole('listbox');
+    expect(list.textContent).not.toMatch(/substrate|diagnostic|ingest|standalone|reference page|route/i);
+    expect(screen.getByRole('combobox')).toHaveAttribute('placeholder', 'search terms and places');
+  });
+
+  it('shows the keyboard hints only where there is a keyboard', async () => {
+    render(
+      <MemoryRouter>
+        <CommandPaletteHost />
+      </MemoryRouter>,
+    );
+
+    openPalette();
+
+    await screen.findByText('concept atlas');
+    const hints = screen.getByTestId('search-key-hints');
+    expect(hints).toHaveTextContent('esc close');
+    // Hidden below the sm breakpoint, where the search fills a phone screen.
+    expect(hints.className).toMatch(/(^|\s)hidden(\s|$)/);
+    expect(hints.className).toMatch(/(^|\s)sm:flex(\s|$)/);
   });
 
   it('opens the palette from the app bar search button, with nothing floating over the page', async () => {

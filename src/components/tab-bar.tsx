@@ -47,8 +47,9 @@ export function TabBar() {
   const [first, second, third, fourth] = PLACES;
   return (
     <>
-      {/* Keeps the last of any page clear of the bar. */}
-      <div aria-hidden="true" data-tab-bar-spacer="" className="h-16 lg:hidden" style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }} />
+      {/* Keeps the last of any page clear of the bar: its 64px, plus a 16px
+          margin for the study button and its ring, which rise above it. */}
+      <div aria-hidden="true" data-tab-bar-spacer="" className="mt-4 h-16 shrink-0 lg:hidden" style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }} />
       <nav
         aria-label="main"
         data-tab-bar=""

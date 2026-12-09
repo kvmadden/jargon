@@ -55,7 +55,7 @@ const rows = seed.map(asRow);
 const term = (id: string) => rows.find((r) => r.id === id)!;
 const json = (body: unknown, status = 200) => ({ status, contentType: 'application/json', body: JSON.stringify(body) });
 
-type Seen = { correct: number; score: number; due?: boolean };
+type Seen = { correct: number; score: number; due?: boolean; today?: boolean };
 const progressRow = (termId: string, s: Seen) => ({
   id: `progress-${termId}`,
   user_id: 'user-owner',
@@ -69,8 +69,9 @@ const progressRow = (termId: string, s: Seen) => ({
   srs_interval_days: 7,
   ease_factor: 2,
   lapse_count: 0,
-  created_at: '2026-07-20T00:00:00Z',
-  updated_at: '2026-12-01T00:00:00Z',
+  // Met for the first time in this sitting, so it counts toward today's share of the plan.
+  created_at: s.today ? new Date().toISOString() : '2026-07-20T00:00:00Z',
+  updated_at: s.today ? new Date().toISOString() : '2026-12-01T00:00:00Z',
 });
 
 interface World {
@@ -99,7 +100,7 @@ async function world(page: Page, w: World = {}) {
     r.fulfill(
       json(
         onboarded
-          ? { user_id: userId, active_domain: 'coding', lived_icons: ['code'], lived_icon_url: null, personalization_enabled: true, profile_version: 1, ...(w.profile ?? {}) }
+          ? { user_id: userId, active_domain: 'coding', lived_icons: ['code'], lived_icon_url: null, personalization_enabled: true, profile_version: 1, interests: [], ...(w.profile ?? {}) }
           : null,
       ),
     ),
@@ -648,7 +649,10 @@ test.describe('inventory: a lesson', () => {
   });
 
   test('results', async ({ page }) => {
-    await world(page, { seen: GIT_SEEN, streakDays: 3 });
+    // A goal on the device and two of its terms met in this sitting, so
+    // the summary has a plan line to show.
+    const today = Object.fromEntries(courseIds('payer-pbm').slice(3, 5).map((id) => [id, { correct: 1, score: 0.3, today: true }]));
+    await world(page, { seen: { ...PLAN_SEEN, ...today }, streakDays: 3, goals: PLAN_GOALS });
     const ids = ['git-clone', 'git-fetch', 'git-stash', 'git-diff', 'git-fork'];
     await seedLesson(page, {
       pathId: 'git-cli',

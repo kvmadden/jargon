@@ -47,7 +47,8 @@ export function LessonQuestionButton({ userId, context, answerer, className = ''
       setResult(submitted);
       setQuestion('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save the question.');
+      console.error('[lesson-question] save failed', err);
+      setError('couldn’t save the question. try again in a bit.');
     } finally {
       setSubmitting(false);
     }

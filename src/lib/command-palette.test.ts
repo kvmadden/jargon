@@ -155,3 +155,18 @@ describe('rankCommands — boundary and edge cases', () => {
     expect(rankCommands('valid', [null as any, { name: 'valid', kind: 'route', id: '1', target: '/1' }])).toHaveLength(1);
   });
 });
+
+describe('SEARCH_PLACES', () => {
+  it('holds only places a learner uses, in plain words', async () => {
+    const { searchPlaces } = await import('./search-places');
+    const places = searchPlaces();
+    // Control: the list is real and the four main places are in it.
+    expect(places.map((p) => p.target)).toEqual(expect.arrayContaining(['/home', '/plan', '/words', '/profile']));
+    for (const place of places) {
+      const text = `${place.name} ${place.subtitle ?? ''}`;
+      expect(text).not.toMatch(/substrate|diagnostic|ingest|standalone|\broute\b/i);
+      expect(text).not.toMatch(/[;\u2014]/);
+    }
+    expect(places.some((p) => p.target === '/substrate')).toBe(false);
+  });
+});

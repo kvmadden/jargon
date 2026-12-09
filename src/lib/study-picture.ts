@@ -8,7 +8,7 @@ import {
   LESSON_SIZE, computeStartingDifficulty, countReviewDue, isMastered,
   selectLessonTerms, selectReviewTerms,
 } from './lesson-engine';
-import { dayKey, goalStatus, programTermIds, rankGoals, todaySession, type GoalStatus, type PlanGoal, type TodaySession } from './plan';
+import { dayKey, goalStatus, programTermIds, rankGoals, stateLabel, todaySession, type GoalStatus, type PlanGoal, type TodaySession } from './plan';
 
 export interface PathStat {
   total: number;
@@ -37,6 +37,10 @@ export interface StudyPicture {
   newFrom: string | null;
   reviewDue: number;
   session: TodaySession;
+  /** Today's share of new terms: how many are done and how many the day asks for. */
+  share: { done: number; target: number };
+  /** Every term of the goal's course is started, so the day is practice, not new terms. */
+  practice: boolean;
   next: NextStep;
   /** One more session past today's count: a lesson, or a review of what is known when nothing is left to learn. */
   more: NextStep;
@@ -44,25 +48,47 @@ export interface StudyPicture {
   nextReviewText: string | null;
 }
 
+/** Places in a course lesson kept for terms already met, once there are any. */
+const PRACTICE_SLOTS = 2;
+
+/**
+ * The next lesson of a course: mostly terms not met yet, in course order, so
+ * a day of study moves the count the plan measures (terms started), plus up
+ * to two terms that are started and not mastered, least practised first.
+ * Reviews only bring back mastered terms, so without those two places a term
+ * met on day one would not be seen again until the whole course was started.
+ * When no new terms are left the lesson is all practice.
+ *
+ * Before 2026-12-08 this stayed inside the first module with an unmastered
+ * term, so a learner doing the daily share could not start new terms fast
+ * enough to stay on pace.
+ */
 export function pickProgramLesson(
   program: GuidedProgram,
   termsById: ReadonlyMap<string, TermRow>,
   progress: Record<string, UserProgressRow>,
 ): TermRow[] {
+  const seen = new Set<string>();
+  const inOrder: TermRow[] = [];
   for (const module of program.modules) {
-    const terms = module.termIds.map((id) => termsById.get(id)).filter((t): t is TermRow => Boolean(t));
-    const unmastered = terms.filter((t) => !isMastered(progress[t.id]));
-    if (unmastered.length === 0) continue;
-    return [...unmastered]
-      .sort((a, b) => {
-        const delta = (progress[a.id]?.correct_count ?? 0) - (progress[b.id]?.correct_count ?? 0);
-        if (delta !== 0) return delta;
-        if (a.difficulty !== b.difficulty) return a.difficulty - b.difficulty;
-        return a.id.localeCompare(b.id);
-      })
-      .slice(0, LESSON_SIZE);
+    for (const id of module.termIds) {
+      const term = termsById.get(id);
+      if (!term || seen.has(id)) continue;
+      seen.add(id);
+      inOrder.push(term);
+    }
   }
-  return [];
+  const practice = inOrder
+    .filter((t) => progress[t.id] && !isMastered(progress[t.id]))
+    .sort((a, b) => {
+      const delta = (progress[a.id]?.correct_count ?? 0) - (progress[b.id]?.correct_count ?? 0);
+      if (delta !== 0) return delta;
+      if (a.difficulty !== b.difficulty) return a.difficulty - b.difficulty;
+      return a.id.localeCompare(b.id);
+    });
+  const kept = Math.min(PRACTICE_SLOTS, practice.length);
+  const fresh = inOrder.filter((t) => !progress[t.id]).slice(0, LESSON_SIZE - kept);
+  return [...fresh, ...practice].slice(0, LESSON_SIZE);
 }
 
 function localDayOf(iso: string | null | undefined): string | null {
@@ -114,7 +140,8 @@ export function buildStudyPicture(input: {
   // Pace is judged on terms started. Mastery needs correct answers spread
   // over several days, so it always trails the daily share.
   const startedIds = new Set(Object.keys(progress));
-  const goals = rankGoals(input.goals.map((g) => goalStatus(g, masteredIds, today, startedIds)));
+  const firstMetToday = (ids: readonly string[]) => ids.reduce((n, id) => n + (progress[id] && localDayOf(progress[id]!.created_at) === today ? 1 : 0), 0);
+  const goals = rankGoals(input.goals.map((g) => goalStatus(g, masteredIds, today, startedIds, firstMetToday(programTermIds(g.programId)))));
   const topGoal = goals.find((g) => g.state !== 'done' && g.total > 0) ?? null;
 
   // Reviews count across the paths on screen and every goal's course, so a
@@ -162,24 +189,33 @@ export function buildStudyPicture(input: {
     newFrom = PATH_META[featuredPath].label;
   }
   if (lessonTerms.length === 0) newAvailable = 0;
-  const lessonLeft = newAvailable;
 
-  // Today's share counts every term of this course studied today, new or
-  // seen before. A term first met last week still takes a turn today, and
-  // counting only brand new rows would leave the day forever unfinished.
-  let newSeenToday = 0;
+  // Course terms touched today, new or seen before.
+  let touchedToday = 0;
   for (const id of sourceIds) {
     const row = progress[id];
     if (!row) continue;
-    if (localDayOf(row.updated_at ?? row.created_at) === today) newSeenToday += 1;
+    if (localDayOf(row.updated_at ?? row.created_at) === today) touchedToday += 1;
   }
 
-  const session = todaySession({
-    reviewDue,
-    perDay: topGoal?.perDay ?? null,
-    newAvailable: lessonLeft,
-    newSeenToday,
-  });
+  // With a goal, the day counts terms met for the FIRST time today, the same
+  // count the pace chip reads. A review of an old term does not start a new
+  // one, so it must not tick the share. Two cases count practice instead:
+  // a course with every term already started, and study with no goal, where
+  // a term first met last week still takes a turn today.
+  const startedToday = topGoal ? firstMetToday(sourceIds) : 0;
+  const practice = !!topGoal && topGoal.toStart === 0 && startedToday === 0;
+  let session: TodaySession;
+  let share: { done: number; target: number };
+  if (topGoal && !practice) {
+    const ask = topGoal.perDay && topGoal.perDay > 0 ? topGoal.perDay : Math.min(LESSON_SIZE, topGoal.toStart + startedToday);
+    session = todaySession({ reviewDue, perDay: ask, newAvailable: lessonTerms.length === 0 ? 0 : topGoal.toStart, newSeenToday: startedToday });
+    share = { done: startedToday, target: ask };
+  } else {
+    session = todaySession({ reviewDue, perDay: null, newAvailable, newSeenToday: touchedToday });
+    // What the day asks for is what is done plus what is still due.
+    share = { done: touchedToday, target: session.newTerms > 0 ? touchedToday + session.newTerms : touchedToday };
+  }
 
   let next: NextStep = { kind: 'none' };
   if (session.first === 'review') {
@@ -224,7 +260,7 @@ export function buildStudyPicture(input: {
 
   return {
     activePaths, pathStats, masteredIds, masteredCount, hasAnyProgress,
-    goals, topGoal, featuredPath, newFrom, reviewDue, session, next, more, nextReviewText,
+    goals, topGoal, featuredPath, newFrom, reviewDue, session, share, practice, next, more, nextReviewText,
   };
 }
 
@@ -235,9 +271,29 @@ export function continueHeadline(session: TodaySession): string {
 }
 
 /** "2 reviews, then 5 new from pl-300 power bi" */
-export function continueDetail(session: TodaySession, newFrom: string | null): string {
+export function continueDetail(session: TodaySession, newFrom: string | null, practice = false): string {
   const reviews = session.reviews > 0 ? `${session.reviews} ${session.reviews === 1 ? 'review' : 'reviews'}` : '';
-  const fresh = session.newTerms > 0 ? `${session.newTerms} new${newFrom ? ` from ${newFrom}` : ''}` : '';
+  const fresh = session.newTerms > 0 ? `${session.newTerms} ${practice ? 'to practise' : 'new'}${newFrom ? ` from ${newFrom}` : ''}` : '';
   if (reviews && fresh) return `${reviews}, then ${fresh}`;
   return reviews || fresh || 'nothing is due. come back tomorrow, or keep going.';
+}
+
+/**
+ * One line for the session summary: how today's share moved the goal.
+ * "interview prep: on pace, 3 of 4 today", then "interview prep: on pace,
+ * today's 4 done". Null when there is nothing to say.
+ */
+export function planLine(picture: Pick<StudyPicture, 'topGoal' | 'newFrom' | 'share'> & { practice?: boolean }): string | null {
+  const { done, target } = picture.share;
+  if (target <= 0) return null;
+  // Past the day's ask the line says so in words. "5 of 2" reads like a bug.
+  const count = done >= target
+    ? picture.practice ? "today's practice done" : `today's ${target} done`
+    : `${done} of ${target} ${picture.practice ? 'practised ' : ''}today`;
+  const goal = picture.topGoal;
+  if (!goal) return picture.newFrom ? `${picture.newFrom}: ${count}` : `today: ${count}`;
+  if (goal.state === 'on-pace' || goal.state === 'behind' || goal.state === 'overdue') {
+    return `${goal.title}: ${stateLabel(goal.state)}, ${count}`;
+  }
+  return `${goal.title}: ${count}`;
 }

@@ -94,7 +94,10 @@ describe('TermQuickPeek', () => {
       <TermQuickPeek termId="term-error" onClose={onClose} onSeeFull={vi.fn()} />,
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("couldn't load that term: upstream unavailable");
+    // Plain words on screen. The service's own message stays out of sight.
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent("couldn't load that term. check your connection and try again.");
+    expect(alert).not.toHaveTextContent(/upstream unavailable/);
     const retry = screen.getByRole('button', { name: 'try again' });
     const dismiss = screen.getByRole('button', { name: 'close preview' });
     expect(retry).toHaveClass('min-h-[44px]');

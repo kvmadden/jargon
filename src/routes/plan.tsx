@@ -1,3 +1,4 @@
+import { ErrorCard } from '../components/error-card';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorBoundary } from './error-boundary';
@@ -77,6 +78,10 @@ function PlanContent() {
     return programTermIds(programId).reduce((n, id) => n + (picture.masteredIds.has(id) ? 1 : 0), 0);
   }
 
+  function startedIn(programId: GuidedProgramId): number {
+    return programTermIds(programId).reduce((n, id) => n + (data.progress[id] ? 1 : 0), 0);
+  }
+
   function save(next: PlanGoal[], done: string) {
     if (data.setGoals(next)) pushToast(done, 'success');
     else pushToast("couldn't save the plan on this device.", 'error');
@@ -89,6 +94,7 @@ function PlanContent() {
       name: opts.name,
       targetDate: opts.targetDate ?? null,
       mastered: masteredIn(programId),
+      started: startedIn(programId),
       source: opts.source,
     });
     save([...data.goals, goal], `added ${goal.name ?? GUIDED_PROGRAMS[programId].title} to your plan.`);
@@ -131,15 +137,7 @@ function PlanContent() {
     );
   }
   if (data.status === 'error' || !picture) {
-    return (
-      <div className={`${PAGE} text-center`}>
-        <h1 className="text-base font-semibold text-text-primary">couldn't load your plan</h1>
-        <p className="mt-2 text-sm text-text-secondary">check your connection and try again.</p>
-        <button type="button" onClick={data.reload} className={`${STRONG_BUTTON} mt-4`}>
-          try again
-        </button>
-      </div>
-    );
+    return <ErrorCard title="couldn't load your plan" onRetry={data.reload} />;
   }
 
   const goals = picture.goals;

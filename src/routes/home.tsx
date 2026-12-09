@@ -10,6 +10,7 @@ import { STUDY_PATH } from '../lib/app-chrome';
 import { dayKey } from '../lib/plan';
 import { continueDetail, continueHeadline } from '../lib/study-picture';
 import { useStudyData } from '../lib/use-study-data';
+import { ErrorCard } from '../components/error-card';
 import { GoalCard } from '../components/goal-card';
 import { LessonQuestionUpdateNotice } from '../components/lesson-question-update-notice';
 import { lessonQuestionSummary } from '../lib/lesson-question-service';
@@ -20,9 +21,14 @@ import { lessonInProgress } from './study';
 // under it in a few lines. The path grid that used to fill this screen lives
 // on the words screen.
 //
-// One filled action a screen: on a phone that is the study button in the tab
-// bar, so the card here is a plain link. On a wide screen there is no tab bar
-// and the card carries the filled button.
+// The card's action is a solid filled button at every size (Kevin,
+// 2026-12-08, second pass): full width on a phone, where it is the biggest
+// target on the screen, and sized to its label on a wide one. The first pass
+// left it a plain text link on a phone and it read as a footnote.
+//
+// A wide screen has room for more than the phone's one column, so it also
+// shows what the next session holds and a few other ways in. Those two cards
+// stay off the phone, which keeps its one idea: continue.
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -52,6 +58,8 @@ export default function Home() {
 
 const PAGE = 'mx-auto w-full max-w-md px-4 py-6 md:max-w-2xl lg:max-w-6xl lg:px-8 lg:py-8';
 const EYEBROW = 'font-mono text-xs text-text-secondary';
+const SIDE_DOOR =
+  'inline-flex min-h-[44px] items-center rounded-full border border-border-default px-4 text-sm text-text-secondary transition-colors hover:border-accent-jargon/60 hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon';
 
 function HomeContent() {
   const navigate = useNavigate();
@@ -132,23 +140,7 @@ function HomeContent() {
   }
 
   if (data.status === 'error' || !picture) {
-    return (
-      <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 py-12 text-center">
-        <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-lg border border-border-default bg-surface-card p-6">
-          <h2 className="text-base font-semibold text-text-primary">couldn't load dictionary</h2>
-          <p className="text-sm leading-relaxed text-text-secondary">
-            couldn't load your dictionary. check your connection and try again.
-          </p>
-          <button
-            type="button"
-            onClick={data.reload}
-            className="min-h-[44px] w-full rounded-lg bg-accent-jargon py-3 font-semibold text-text-primary transition-colors active:bg-accent-jargon-lo"
-          >
-            try again
-          </button>
-        </div>
-      </div>
-    );
+    return <ErrorCard title="couldn't load today" onRetry={data.reload} />;
   }
 
   const resumable = lessonInProgress();
@@ -166,7 +158,7 @@ function HomeContent() {
               ? 'every term here is mastered. a review keeps them sharp.'
               : 'nothing to study here yet.'
         }`
-      : continueDetail(session, picture.newFrom);
+      : continueDetail(session, picture.newFrom, picture.practice);
   const cardTo = caughtUp ? (canKeepGoing ? `${STUDY_PATH}?more=1` : '/words') : STUDY_PATH;
   const cardAction = resumable
     ? 'pick it up'
@@ -177,8 +169,15 @@ function HomeContent() {
           ? 'review anyway'
           : 'browse words'
       : 'start';
-  const shownGoals = picture.goals.filter((g) => g.state !== 'done').slice(0, 2);
   const dots = weekDots(data.streakRows.map((r) => r.local_date), now);
+  // Two goals on a phone, up to four where there is room.
+  const shownGoals = picture.goals.filter((g) => g.state !== 'done').slice(0, 4);
+  const upcoming = resumable ? null : picture.next.kind !== 'none' ? picture.next : picture.more.kind !== 'none' ? picture.more : null;
+  const crosswordPath = picture.hasAnyProgress ? picture.featuredPath ?? picture.activePaths[0] ?? null : null;
+  const weekLetters = dots.map((_, i) => {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - i));
+    return WEEKDAYS[day.getDay()]!.charAt(0);
+  });
   const studiedThisWeek = dots.filter(Boolean).length;
 
   return (
@@ -195,8 +194,8 @@ function HomeContent() {
         )}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[5fr_4fr] lg:gap-x-8">
-        <div className="flex flex-col gap-4 lg:col-start-1">
+      <div className="grid gap-4 lg:grid-cols-[5fr_4fr] lg:items-start lg:gap-x-8">
+        <div className="flex flex-col gap-4">
           <Link
             to={cardTo}
             aria-label={`${resumable ? 'continue the lesson' : 'continue'}: ${headline}. ${cardAction}`}
@@ -206,7 +205,10 @@ function HomeContent() {
             <p className="font-mono text-xs text-accent-jargon-hi">{caughtUp ? 'today' : 'continue'}</p>
             <h1 className="mt-2 text-2xl font-semibold text-text-primary lg:text-display">{headline}</h1>
             <p className="mt-2 text-sm leading-relaxed text-text-primary/80 lg:text-base">{detail}</p>
-            <span className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-accent-jargon-hi lg:mt-6 lg:rounded-lg lg:bg-accent-jargon lg:px-8 lg:text-base lg:text-text-primary lg:group-hover:bg-accent-jargon-hi">
+            <span
+              data-testid="continue-action"
+              className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-accent-jargon px-8 text-base font-semibold text-text-primary transition-colors group-hover:bg-accent-jargon-hi group-active:bg-accent-jargon-lo lg:mt-6 lg:inline-flex lg:w-auto lg:min-w-[192px]"
+            >
               {cardAction}
               <span aria-hidden="true">→</span>
             </span>
@@ -244,9 +246,48 @@ function HomeContent() {
               )}
             </div>
           )}
+
+          {upcoming && (
+            <section aria-label="next up" data-testid="next-up" className="hidden rounded-xl border border-border-default bg-surface-card p-6 lg:block">
+              <h2 className={EYEBROW}>// next up</h2>
+              <p className="mt-2 text-base font-semibold text-text-primary">
+                {upcoming.kind === 'review'
+                  ? `${Math.max(picture.reviewDue, upcoming.terms.length)} to review${picture.reviewDue > upcoming.terms.length ? `, starting with these ${upcoming.terms.length}` : ''}`
+                  : `${upcoming.terms.length} ${upcoming.terms.length === 1 ? 'term' : 'terms'}${picture.newFrom ? ` from ${picture.newFrom}` : ''}`}
+              </p>
+              {/* Names only. A definition here would hand over the answers. */}
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {upcoming.terms.map((t) => (
+                  <li key={t.id} className="rounded-full border border-border-default px-3 py-1 font-mono text-sm text-accent-jargon-hi">
+                    {t.term}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section aria-label="something else" className="hidden rounded-xl border border-border-default bg-surface-card p-6 lg:block">
+            <h2 className="text-sm font-semibold text-text-primary">pick something else</h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {picture.reviewDue > 0 && (
+                <Link to="/review" className={SIDE_DOOR}>
+                  review only
+                </Link>
+              )}
+              {crosswordPath && (
+                <Link to={`/crossword/${crosswordPath}`} className={SIDE_DOOR}>
+                  a crossword
+                </Link>
+              )}
+              <Link to="/words" className={SIDE_DOOR}>
+                browse words
+              </Link>
+            </div>
+          </section>
         </div>
 
-        <section aria-label="your plan" className="flex flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:row-span-3">
+        <div className="flex flex-col gap-4">
+        <section aria-label="your plan" className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <h2 className={EYEBROW}>// your plan</h2>
             {picture.goals.length > 0 && (
@@ -271,27 +312,35 @@ function HomeContent() {
               </Link>
             </div>
           ) : (
-            shownGoals.map((status) => (
-              <Link key={status.goal.id} to="/plan" className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon">
+            shownGoals.map((status, index) => (
+              <Link
+                key={status.goal.id}
+                to="/plan"
+                className={`rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${index >= 2 ? 'hidden lg:block' : 'block'}`}
+              >
                 <GoalCard status={status} lead={picture.topGoal?.goal.id === status.goal.id} />
               </Link>
             ))
           )}
         </section>
 
-        <section aria-label="this week" className="lg:col-start-1 rounded-xl border border-border-default bg-surface-card p-4">
+        <section aria-label="this week" className="rounded-xl border border-border-default bg-surface-card p-4 lg:p-6">
           <h2 className="text-sm font-semibold text-text-primary">this week</h2>
-          <div className="mt-3 flex items-center gap-2" aria-hidden="true">
+          <div className="mt-3 flex items-end gap-2 lg:gap-3" aria-hidden="true">
             {dots.map((on, i) => (
-              <span key={i} className={`h-3 w-3 rounded-full ${on ? 'bg-accent-jargon' : 'bg-border-default'}`} />
+              <span key={i} className="flex flex-col items-center gap-1">
+                <span className={`h-3 w-3 rounded-full lg:h-4 lg:w-4 ${on ? 'bg-accent-jargon' : 'bg-border-default'}`} />
+                <span className={`font-mono text-2xs ${i === 6 ? 'text-text-primary' : 'text-text-secondary'}`}>{weekLetters[i]}</span>
+              </span>
             ))}
           </div>
-          <p className="mt-3 text-xs text-text-secondary">
+          <p className="mt-3 text-xs text-text-secondary lg:text-sm">
             {studiedThisWeek === 0 && picture.masteredCount === 0
               ? 'your first lesson starts the count.'
               : `studied ${studiedThisWeek} of the last 7 days · ${picture.masteredCount} ${picture.masteredCount === 1 ? 'term' : 'terms'} mastered`}
           </p>
         </section>
+        </div>
       </div>
     </div>
   );

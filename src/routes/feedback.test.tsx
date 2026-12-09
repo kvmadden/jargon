@@ -220,7 +220,9 @@ describe('Feedback route', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('feedback temporarily unavailable');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('couldn’t load feedback. check your connection and try again.');
+    expect(alert).not.toHaveTextContent('feedback temporarily unavailable');
     expect(screen.queryByText('no notes yet')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'try again' }));

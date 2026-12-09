@@ -50,6 +50,7 @@ function GuidedProgramContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingEnrollment, setUpdatingEnrollment] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!user || !program) {
@@ -72,11 +73,9 @@ function GuidedProgramContent() {
         setProfile(userProfile);
       } catch (caught) {
         if (cancelled) return;
-        setError(
-          caught instanceof Error
-            ? caught.message
-            : 'the course map could not load.',
-        );
+        // The message is for the console. The screen gets plain words.
+        console.error('[guided-program] load failed', caught);
+        setError('failed');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -84,7 +83,7 @@ function GuidedProgramContent() {
     return () => {
       cancelled = true;
     };
-  }, [program, user]);
+  }, [program, user, reloadKey]);
 
   const termMap = useMemo(
     () => new Map(terms.map((term) => [term.id, term])),
@@ -313,9 +312,16 @@ function GuidedProgramContent() {
         {error && (
           <div
             role="alert"
-            className="rounded-lg border border-border-default bg-surface-card p-4 text-sm text-text-secondary"
+            className="flex flex-col gap-3 rounded-xl border border-border-default bg-surface-card p-4 text-sm text-text-secondary sm:flex-row sm:items-center sm:justify-between"
           >
-            couldn't load the course — {error}
+            <span>couldn't load the course. check your connection and try again.</span>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="min-h-[44px] shrink-0 rounded-lg bg-accent-jargon px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-accent-jargon-hi active:bg-accent-jargon-lo focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon-hi"
+            >
+              try again
+            </button>
           </div>
         )}
 

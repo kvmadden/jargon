@@ -14,6 +14,7 @@
 // Data is synthetic: real seed terms, invented profiles, and for the
 // personalized lesson a real model output from the paid prompt check.
 
+import { contentClearsTabBar } from './tab-bar-clearance';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -179,6 +180,10 @@ async function fixedOverlays(page: Page) {
       .filter((el) => {
         const style = getComputedStyle(el);
         if (style.position !== 'fixed' || style.display === 'none' || style.visibility === 'hidden') return false;
+        // The one fixed element allowed (ruling of 2026-12-08): the phone tab
+        // bar, a navigation landmark. contentClearsTabBar checks that nothing
+        // ends up under it. Everything else fixed is still a failure.
+        if (el.matches('nav[aria-label="main"][data-tab-bar]')) return false;
         const box = el.getBoundingClientRect();
         const hasContent = el.innerText.trim().length > 0 || el.querySelector('svg, img, button, a, input') !== null;
         return box.width > 0 && box.height > 0 && hasContent;
@@ -268,6 +273,11 @@ test.describe('lesson layout', () => {
       const small = await smallestText(page);
       expect(small[0].size, `smallest text: ${JSON.stringify(small)}`).toBeGreaterThanOrEqual(MIN_TEXT_PX);
       expect(await fixedOverlays(page)).toEqual([]);
+      // The tab bar may sit over the page only if the end of the page still
+      // scrolls clear of it.
+      const clear = await contentClearsTabBar(page);
+      if (w < 1024) expect(clear, 'a phone shows the tab bar').not.toBeNull();
+      if (clear) expect(clear.gap, `last content ends under the tab bar: ${clear.last}`).toBeGreaterThanOrEqual(0);
 
       // Search and feedback live in the app bar.
       const bar = page.locator('[data-app-bar]');

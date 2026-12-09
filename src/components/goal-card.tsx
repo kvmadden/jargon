@@ -16,6 +16,7 @@ export function goalPace(status: GoalStatus): string {
   if (status.state === 'no-date') return 'set a date and jargon works out the daily pace.';
   if (status.state === 'overdue') return `${status.remaining} terms still open. move the date or keep going.`;
   const n = status.perDay ?? 0;
+  if (n === 0) return 'every term is started. practice carries them to mastered.';
   return `${n} new ${n === 1 ? 'term' : 'terms'} a day gets you there.`;
 }
 

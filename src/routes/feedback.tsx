@@ -91,7 +91,8 @@ function FeedbackCenter() {
       }
       setError('');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'couldn’t load feedback.');
+      console.error('[feedback] load failed', caught);
+      setError('couldn’t load feedback. check your connection and try again.');
     } finally {
       setLoading(false);
     }

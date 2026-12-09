@@ -17,26 +17,11 @@ import { useUserStore } from '../stores/user-store';
 import { fetchAllTerms } from '../lib/data';
 import type { TermRow } from '../lib/database.types';
 import type { Command } from '../lib/command-palette';
+import { searchPlaces } from '../lib/search-places';
 import { CommandPalette } from './command-palette';
 
-const ROUTES: Command[] = [
-  { id: '/home', kind: 'route', name: 'today', subtitle: 'what is due and how long it takes', keywords: ['home', 'continue', 'due'], target: '/home' },
-  { id: '/plan', kind: 'route', name: 'plan', subtitle: 'your goals, their dates and the daily pace', keywords: ['goal', 'date', 'pace', 'exam', 'cert'], target: '/plan' },
-  { id: '/words', kind: 'route', name: 'words', subtitle: 'courses, every path and the side doors', keywords: ['paths', 'courses', 'browse', 'library'], target: '/words' },
-  { id: '/profile', kind: 'route', name: 'you', subtitle: 'streak, mastery and your profile', keywords: ['profile'], target: '/profile' },
-  { id: '/settings', kind: 'route', name: 'settings', subtitle: 'all preferences + diagnostic', target: '/settings' },
-  { id: '/questions', kind: 'route', name: 'lesson questions', subtitle: 'saved lesson questions and answers', keywords: ['questions', 'ask', 'inbox'], target: '/questions' },
-  { id: '/feedback', kind: 'route', name: 'feedback loop', subtitle: 'your notes, replies, check-ins, and shipped changes', keywords: ['feedback', 'reply', 'check-in', 'inbox'], target: '/feedback' },
-  { id: '/spotted', kind: 'route', name: 'spotted in the wild', subtitle: 'paste a transcript, see what you know', keywords: ['paste', 'transcript', 'scan'], target: '/spotted' },
-  { id: '/mastered', kind: 'route', name: 'mastered terms', subtitle: 'every term you\'ve internalized, printable', keywords: ['gallery', 'print', 'pdf'], target: '/mastered' },
-  { id: '/whats-new', kind: 'route', name: "what's new", subtitle: 'newly ingested terms', keywords: ['new'], target: '/whats-new' },
-  { id: '/gift/send', kind: 'route', name: 'gift Jargon', subtitle: 'set up a profile for someone you love', keywords: ['share', 'invite'], target: '/gift/send' },
-  { id: '/program/agentic-era-operator', kind: 'route', name: 'agentic era course', subtitle: 'eight guided modules on working with AI agents', keywords: ['second sword', 'agents'], target: '/program/agentic-era-operator' },
-  { id: '/atlas', kind: 'route', name: 'concept atlas', subtitle: 'standalone concept-atlas reference page', keywords: ['atlas', 'reference', 'concepts'], target: '/atlas' },
-];
-
 const ACTIONS: Command[] = [
-  { id: 'action:sign-out', kind: 'action', name: 'sign out', subtitle: 'leave + clear local session', target: 'sign-out' },
+  { id: 'action:sign-out', kind: 'action', name: 'sign out', subtitle: 'leave Jargon on this device', target: 'sign-out' },
 ];
 
 export function CommandPaletteHost() {
@@ -108,7 +93,8 @@ export function CommandPaletteHost() {
       keywords: [t.path],
       target: `/term/${t.id}`,
     }));
-    return [...ROUTES, ...ACTIONS, ...termCommands];
+    // A shipped build lists only the places a learner uses.
+    return [...searchPlaces({ dev: import.meta.env.DEV }), ...ACTIONS, ...termCommands];
   }, [terms]);
 
   // Suppress the palette entirely until sign-in — pre-auth surfaces

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ErrorCard } from '../components/error-card';
 import { ErrorBoundary } from './error-boundary';
 import { PATH_META } from '../lib/database.types';
 import { GUIDED_PROGRAMS, GUIDED_PROGRAM_IDS } from '../lib/guided-programs';
@@ -54,19 +55,7 @@ function WordsContent() {
     );
   }
   if (data.status === 'error' || !picture) {
-    return (
-      <div className={`${PAGE} text-center`}>
-        <h1 className="text-base font-semibold text-text-primary">couldn't load your words</h1>
-        <p className="mt-2 text-sm text-text-secondary">check your connection and try again.</p>
-        <button
-          type="button"
-          onClick={data.reload}
-          className="mt-4 inline-flex min-h-[44px] items-center rounded-lg border border-accent-jargon/60 px-4 text-sm font-semibold text-accent-jargon-hi"
-        >
-          try again
-        </button>
-      </div>
-    );
+    return <ErrorCard title="couldn't load your words" onRetry={data.reload} />;
   }
 
   const paths = picture.activePaths.filter((p) => (picture.pathStats[p]?.total ?? 0) > 0);
