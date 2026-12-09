@@ -2068,7 +2068,7 @@ export function scenarioForTermId(termId: string): Scenario | null {
 
 /**
  * Set of term ids that have a scenario authored. Used by lesson-engine's
- * `pickQuizType` to decide whether to rotate scenario into the mix for
+ * `pickLessonFormat` to decide whether to rotate scenario into the mix for
  * a given term — terms without a scenario fall back to the existing
  * 5-type rotation so the user never sees a blank scenario card.
  */

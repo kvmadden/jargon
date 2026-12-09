@@ -23,7 +23,9 @@ interface VercelResponse {
   json: (body: unknown) => void;
 }
 
-import { ALL_DOMAINS } from '../../src/lib/domains';
+// The .js ending is on purpose. Vercel runs this as a plain ES module, where
+// an import with no file ending does not resolve (the function crashed on load).
+import { ALL_DOMAINS } from '../../src/lib/domains.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'POST') {

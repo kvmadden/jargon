@@ -20,6 +20,8 @@ import type { IngestionCadence, UserProfileRow } from '../lib/database.types';
 import { ErrorBoundary } from './error-boundary';
 // refill logic is shared with App via ../lib/streak-freeze (single source of truth).
 import { checkAndRefillStreakFreezes } from '../lib/streak-freeze';
+import { disableReminder, enableReminder, reminderEnabled, reminderSupport, type ReminderSupport } from '../lib/push-reminders';
+import { REMINDER_TIME_LABEL, reminderMessage } from '../lib/reminder';
 
 const CADENCE_OPTIONS: Array<{ value: IngestionCadence; label: string; helper: string }> = [
   { value: 'daily', label: 'daily', helper: 'a small drip every morning' },
@@ -31,7 +33,7 @@ const CADENCE_OPTIONS: Array<{ value: IngestionCadence; label: string; helper: s
 const PULL_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 /**
- * /settings — ingestion cadence radio + manual pull + (disabled) notifications +
+ * /settings — ingestion cadence radio + manual pull + the daily reminder switch +
  * account block. Profile overflow → settings is the entry point.
  *
  * Stage B+1: "your translator" section above ingestion cadence:
@@ -73,6 +75,39 @@ function SettingsContent() {
   // button and the from-prompt path.
   const [badgeMotifs, setBadgeMotifs] = useState<string[]>([]);
   const [badgeBusy, setBadgeBusy] = useState(false);
+  // Daily reminder. `support` is fixed for the device. `on` is read once the
+  // screen opens and means both the device and the server hold the subscription.
+  const [reminder, setReminder] = useState<{ support: ReminderSupport; on: boolean; busy: boolean; loaded: boolean }>(() => ({
+    support: reminderSupport(),
+    on: false,
+    busy: false,
+    loaded: false,
+  }));
+
+  useEffect(() => {
+    let cancelled = false;
+    void reminderEnabled().then((on) => {
+      if (!cancelled) setReminder((r) => ({ ...r, on, loaded: true }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleReminderToggle() {
+    if (!user || reminder.busy) return;
+    setReminder((r) => ({ ...r, busy: true }));
+    if (reminder.on) {
+      const off = await disableReminder();
+      setReminder((r) => ({ ...r, on: !off, busy: false }));
+      pushToast(off ? 'reminder off' : 'could not turn the reminder off. try again.', off ? 'success' : 'error');
+      return;
+    }
+    const result = await enableReminder(user.id);
+    setReminder((r) => ({ ...r, on: result === 'on', busy: false, support: result === 'blocked' ? 'blocked' : r.support }));
+    if (result === 'on') pushToast(`reminder on, ${REMINDER_TIME_LABEL}`, 'success');
+    else if (result === 'failed') pushToast('could not turn the reminder on. try again.', 'error');
+  }
 
   useEffect(() => {
     if (!user) return;
@@ -338,6 +373,9 @@ function SettingsContent() {
   }
 
   async function handleSignOut() {
+    // The subscription belongs to this device. Drop it while the session can
+    // still delete the row, so a signed-out phone stops getting reminders.
+    await disableReminder().catch(() => false);
     await signOut();
     navigate('/');
   }
@@ -667,20 +705,57 @@ function SettingsContent() {
           </p>
         </section>
 
-        {/* Section: notifications (disabled until iOS app) */}
+        {/* Section: daily reminder. One switch. Web push reaches an iPhone
+            only from the Home Screen app, so a browser tab gets the reason
+            instead of a switch that could not work. */}
         <section>
           <h2 className="text-xs uppercase tracking-wider text-text-muted px-1 mb-3">
-            notifications
+            reminder
           </h2>
-          <div className="bg-surface-card border border-border-default rounded-lg p-4 flex items-center justify-between min-h-[56px] opacity-60">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-text-muted">push notifications</p>
-              <p className="text-xs text-text-muted mt-1">coming with the iOS app.</p>
+          {reminder.support === 'ready' ? (
+            <button
+              type="button"
+              onClick={() => void handleReminderToggle()}
+              aria-pressed={reminder.on}
+              disabled={reminder.busy || !reminder.loaded}
+              data-testid="reminder-toggle"
+              className={`w-full text-left rounded-lg p-4 min-h-[56px] flex items-center gap-3 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${
+                reminder.on ? 'bg-accent-jargon/[0.12] border-accent-jargon' : 'bg-surface-card border-border-default'
+              } disabled:opacity-60`}
+            >
+              <span
+                className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 border ${
+                  reminder.on ? 'bg-accent-jargon border-accent-jargon' : 'bg-bg-base border-border-default'
+                }`}
+                aria-hidden="true"
+              >
+                {reminder.on && (
+                  <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="text-text-primary">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                )}
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-text-primary">daily review reminder</p>
+                <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+                  one notification at {REMINDER_TIME_LABEL}, only on days when terms are due. it reads like this:
+                  {' '}
+                  <span className="font-mono text-text-primary">{reminderMessage(12)!.body}</span>
+                </p>
+              </div>
+            </button>
+          ) : (
+            <div className="bg-surface-card border border-border-default rounded-lg p-4 min-h-[56px]" data-testid="reminder-unavailable">
+              <p className="text-sm font-medium text-text-primary">daily review reminder</p>
+              <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+                {reminder.support === 'needs-home-screen'
+                  ? 'on an iPhone this works from the Home Screen app. tap share, then add to Home Screen, open jargon from there and come back to this switch.'
+                  : reminder.support === 'blocked'
+                    ? 'notifications are turned off for jargon on this device. turn them on in the device settings, then come back to this switch.'
+                    : 'this browser cannot receive the reminder.'}
+              </p>
             </div>
-            <span className="text-xs font-mono uppercase tracking-wider text-text-muted shrink-0 ml-3">
-              soon
-            </span>
-          </div>
+          )}
         </section>
 
         {/* Section: closed-loop pilot feedback */}

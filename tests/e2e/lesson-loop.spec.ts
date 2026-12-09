@@ -446,7 +446,7 @@ test.describe('lesson runner: full loop execution', () => {
 
     // Stats check
     await expect(page.getByText('100%')).toBeVisible();
-    // 5 first-encounter terms are all recognition cards (pickQuizType's beginner
+    // 5 first-encounter terms are all recognition cards (pickLessonFormat's beginner
     // pool is ['mc','fill'] — never sentence — for progress-empty terms), each
     // worth CORRECT_ANSWER (10), plus the LESSON_COMPLETE bonus (20): 5×10 + 20 = 70.
     // Exact value is intentional — a skipped card would drop it below 70.

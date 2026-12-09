@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { visualForTermId } from '../lib/visual-content';
+import { VisualDiagram, type VisualNodeState } from '../components/visual-diagram';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import {
@@ -729,6 +731,22 @@ function TermDetailContent() {
             </div>
           </Section>
         )}
+
+        {/* A diagram of how this term connects to the terms around it. Shows
+            only for terms that have one (src/lib/visual-content.ts). */}
+        {(() => {
+          const visual = visualForTermId(term.id);
+          if (!visual) return null;
+          const states: Record<string, VisualNodeState> = {};
+          for (const n of visual.nodes) if (n.termId === term.id) states[n.id] = 'current';
+          return (
+            <Section label="How it connects">
+              <p className="text-sm text-text-secondary mb-3">{visual.title}</p>
+              <VisualDiagram spec={visual} states={states} />
+              <p className="mt-3 text-base text-text-secondary leading-relaxed">{visual.caption}</p>
+            </Section>
+          );
+        })()}
 
         </div>
 

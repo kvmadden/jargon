@@ -13,7 +13,7 @@ export interface CardResult {
   outcome: LessonOutcome;
   xpEarned: number;
   timeMs: number;
-  quizType: 'mc' | 'match' | 'fill' | 'sentence' | 'xworld' | 'scenario' | 'transcript';
+  quizType: 'mc' | 'match' | 'fill' | 'sentence' | 'xworld' | 'scenario' | 'transcript' | 'visual' | 'crossword';
 }
 
 /**
@@ -72,7 +72,7 @@ interface LessonState {
   /**
    * v0.1 brand — "now use it →" runtime loop. When the user taps the secondary
    * CTA after a correct MC/Fill/Match, this gets set to that term's id. The
-   * lesson runner reads it and overrides `pickQuizType` to render `sentence`
+   * lesson runner reads it and overrides `pickLessonFormat` to render `sentence`
    * for that one card, then clears the flag on advance. Idempotent — repeat
    * taps for the same termId are a no-op.
    */

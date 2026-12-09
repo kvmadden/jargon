@@ -1931,7 +1931,7 @@ const TRANSCRIPTS_BY_TERM_ID: Record<string, Transcript> = TRANSCRIPTS.reduce(
 /**
  * Does this term have a hand-written transcript available?
  *
- * Used by `pickQuizType` in lesson-engine: only rotates 'transcript' into
+ * Used by `pickLessonFormat` in lesson-engine: only rotates 'transcript' into
  * the lineup when the answer is yes. For terms without one, the picker
  * falls back to the next non-transcript card type so the user never sees
  * a blank/error card.
@@ -1951,7 +1951,7 @@ export function getTranscript(termId: string): Transcript | null {
 
 /**
  * Set of term ids that have a transcript authored. Used by lesson-engine's
- * `pickQuizType` to decide whether to rotate transcript into the mix for
+ * `pickLessonFormat` to decide whether to rotate transcript into the mix for
  * a given term — terms without one fall back to the existing 5/6-type
  * rotation so the user never sees a blank transcript card.
  *

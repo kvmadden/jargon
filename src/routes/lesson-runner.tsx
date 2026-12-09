@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useLessonStore, type LessonOutcome } from '../stores/lesson-store';
 import { useUserStore } from '../stores/user-store';
 import { recordAnswer, fetchUserProgress, fetchPersonalizedRendering, fetchPathTerms, fetchAllTerms, displayableRendering } from '../lib/data';
-import { pickQuizType, isFirstEncounter, RELEARN_CAP, selectDistractorTerms } from '../lib/lesson-engine';
+import { pickLessonFormat, isFirstEncounter, RELEARN_CAP, selectDistractorTerms, type QuizType } from '../lib/lesson-engine';
+import { buildLessonCrossword, type CrosswordPuzzle } from '../lib/crossword';
+import { eligibleVisualTermIds, visualForTermId } from '../lib/visual-content';
 import { buildXWorldQuestion, type XWorldQuestion } from '../lib/xworld';
 import { XP } from '../lib/xp';
 import { useToastStore } from '../components/toast';
@@ -14,6 +16,8 @@ import { QuizCardSentence } from '../components/quiz-card-sentence';
 import { QuizCardXWorld } from '../components/quiz-card-xworld';
 import { QuizCardScenario } from '../components/quiz-card-scenario';
 import { QuizCardTranscript } from '../components/quiz-card-transcript';
+import { QuizCardVisual } from '../components/quiz-card-visual';
+import { QuizCardCrossword, type CrosswordWordResult } from '../components/quiz-card-crossword';
 
 type ScenarioModule = typeof import('../lib/scenario-content');
 type TranscriptModule = typeof import('../lib/transcript-content');
@@ -33,6 +37,7 @@ import {
   markPathIntroSeen,
 } from '../lib/path-intro-flag';
 import type { PathId, TermRow, UserProgressRow } from '../lib/database.types';
+import { PATH_META } from '../lib/database.types';
 import { ErrorBoundary } from './error-boundary';
 
 export default function LessonRunner() {
@@ -52,9 +57,13 @@ function LessonRunnerContent() {
 
   const [confirmExit, setConfirmExit] = useState(false);
   const [progress, setProgress] = useState<Record<string, UserProgressRow>>({});
+  // Flips once, when the first progress fetch lands. The format picker reads
+  // progress but must not re-run on every answer, so it keys on this instead.
+  const [progressLoaded, setProgressLoaded] = useState(false);
   const [scenarioModule, setScenarioModule] = useState<ScenarioModule | null>(null);
   const [transcriptModule, setTranscriptModule] = useState<TranscriptModule | null>(null);
   const [pathTerms, setPathTerms] = useState<TermRow[]>([]);
+  const [pathTermsLoaded, setPathTermsLoaded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,6 +97,9 @@ function LessonRunnerContent() {
         })
         .catch(() => {
           if (!cancelled) setPathTerms([]);
+        })
+        .finally(() => {
+          if (!cancelled) setPathTermsLoaded(true);
         });
     } else {
       fetchPathTerms(lesson.pathId as PathId)
@@ -96,6 +108,9 @@ function LessonRunnerContent() {
         })
         .catch(() => {
           if (!cancelled) setPathTerms([]);
+        })
+        .finally(() => {
+          if (!cancelled) setPathTermsLoaded(true);
         });
     }
     return () => {
@@ -213,10 +228,46 @@ function LessonRunnerContent() {
 
   useEffect(() => {
     if (!user) return;
-    fetchUserProgress(user.id).then(setProgress);
+    fetchUserProgress(user.id)
+      .then(setProgress)
+      .catch(() => undefined)
+      .finally(() => setProgressLoaded(true));
   }, [user]);
 
   const currentTerm = lesson.terms[lesson.currentIndex];
+  const frozenPuzzleRef = useRef<{ key: string; puzzle: CrosswordPuzzle | null } | null>(null);
+  const frozenTypeRef = useRef<{ key: string; type: QuizType } | null>(null);
+  // A crossword for this card: the current term plus terms the learner has
+  // already met in this path. Null when too few have been seen, or when the
+  // words do not interlock. Built per card so the puzzle is fixed while it is
+  // on screen.
+  const cardKey = `${lesson.sessionId}:${lesson.currentIndex}`;
+  const crosswordPuzzle = useMemo(() => {
+    if (!currentTerm || !progressLoaded || !pathTermsLoaded) return null;
+    // One puzzle per card. A later fetch or a progress write must not hand a
+    // card that is already on screen a different grid.
+    if (frozenPuzzleRef.current?.key === cardKey) return frozenPuzzleRef.current.puzzle;
+    const seen = new Set<string>();
+    for (const row of Object.values(progress)) {
+      if ((row.correct_count ?? 0) + (row.incorrect_count ?? 0) > 0) seen.add(row.term_id);
+    }
+    // Terms answered earlier in this lesson stay out. They were reviewed
+    // minutes ago, and a second review now would stretch their schedule.
+    const answered = new Set(useLessonStore.getState().results.map((r) => r.termId));
+    answered.delete(currentTerm.id);
+    const puzzle = buildLessonCrossword({
+      primary: currentTerm,
+      pool: distractorPool.filter((t) => !answered.has(t.id)),
+      seenTermIds: seen,
+      seed: `${lesson.sessionId}:${currentTerm.id}:${lesson.currentIndex}`,
+    });
+    frozenPuzzleRef.current = { key: cardKey, puzzle };
+    return puzzle;
+    // `progress` is left out on purpose, see the note on quizType below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentTerm, cardKey, distractorPool, progressLoaded, pathTermsLoaded]);
+  const crosswordReady = crosswordPuzzle !== null;
+
   const quizType = useMemo(() => {
     if (!currentTerm) return 'mc';
     // v0.1 brand: "now use it →" runtime loop. When the user has tapped the
@@ -225,20 +276,36 @@ function LessonRunnerContent() {
     // The flag clears on advance, so the next card flows back into the
     // normal quiz-type rotation.
     if (lesson.sentenceModeFor === currentTerm.id) return 'sentence';
-    return pickQuizType(
-      lesson.currentIndex,
-      !!currentTerm.fill_in_blank_sentence,
-      currentTerm.id,
-      scenarioModule?.eligibleScenarioTermIds,
-      transcriptModule?.eligibleTranscriptTermIds,
-      progress,
-    );
+    // Once everything the pick depends on has loaded, the pick for this card
+    // is final. A fetch that lands later cannot swap the card under the learner.
+    if (frozenTypeRef.current?.key === cardKey) return frozenTypeRef.current.type;
+    // The lesson mix: rotate across formats, and lean on applied ones once a
+    // term has been seen. History is read straight from the store, at the
+    // moment this card appears, for the same reason `progress` is not a dep.
+    const picked = pickLessonFormat({
+      termIndex: lesson.currentIndex,
+      hasFillBlank: !!currentTerm.fill_in_blank_sentence,
+      progress: progress[currentTerm.id] ?? null,
+      history: useLessonStore.getState().results.map((r) => r.quizType),
+      eligible: {
+        scenario: !!scenarioModule?.eligibleScenarioTermIds.has(currentTerm.id),
+        transcript: !!transcriptModule?.eligibleTranscriptTermIds.has(currentTerm.id),
+        visual: eligibleVisualTermIds.has(currentTerm.id),
+        crossword: crosswordReady,
+      },
+    });
+    if (progressLoaded && pathTermsLoaded && scenarioModule && transcriptModule) {
+      frozenTypeRef.current = { key: cardKey, type: picked };
+    }
+    return picked;
     // `progress` is intentionally NOT a dep: the card type is fixed when a term
     // first appears (using the mastery loaded by then) and must NOT swap mid-card
     // when the async progress fetch / a post-answer refetch resolves. Each new
     // term recomputes on currentIndex change, capturing current progress.
+    // `progressLoaded` flips once, so a lesson opened before the first fetch
+    // lands still gets a pick made from real progress.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentTerm, lesson.currentIndex, lesson.sentenceModeFor, scenarioModule, transcriptModule]);
+  }, [currentTerm, cardKey, lesson.currentIndex, lesson.sentenceModeFor, scenarioModule, transcriptModule, progressLoaded, pathTermsLoaded, crosswordReady]);
 
   // B+1.7 — when the picker selects xworld for a term we haven't built a
   // question for yet, fetch the personalized rendering and try to build.
@@ -393,6 +460,46 @@ function LessonRunnerContent() {
     } else {
       lesson.advance();
     }
+  }
+
+  /**
+   * A finished crossword is a review of every word in it. The current term
+   * goes through handleAnswer like any other card. The other words are terms
+   * the learner has met before, so each one is recorded as a review too and
+   * its next review date moves. A word with no progress row is skipped.
+   */
+  async function handleCrosswordComplete(results: CrosswordWordResult[]) {
+    if (!currentTerm || !user) return;
+    const termById = new Map(distractorPool.map((t) => [t.id, t] as const));
+    // The puzzle already leaves out terms answered this lesson. This second
+    // check covers a lesson resumed with results the puzzle did not see.
+    const answered = new Set(useLessonStore.getState().results.map((r) => r.termId));
+    const others = results.filter((r) => r.termId !== currentTerm.id && !answered.has(r.termId));
+    const written = await Promise.all(
+      others.map(async (r) => {
+        const term = termById.get(r.termId);
+        const prev = progress[r.termId];
+        if (!term || !prev || (prev.correct_count ?? 0) + (prev.incorrect_count ?? 0) === 0) return null;
+        try {
+          const { row } = await recordAnswer({ userId: user.id, term, outcome: r.outcome, prev });
+          return row;
+        } catch (err) {
+          // eslint-disable-next-line no-console
+          console.error('[lesson-runner] crossword review write failed:', err);
+          return null;
+        }
+      }),
+    );
+    const rows = written.filter((row): row is UserProgressRow => row !== null);
+    if (rows.length > 0) {
+      setProgress((prev) => {
+        const next = { ...prev };
+        for (const row of rows) next[row.term_id] = row;
+        return next;
+      });
+    }
+    const mine = results.find((r) => r.termId === currentTerm.id);
+    await handleAnswer(mine?.outcome ?? 'correct');
   }
 
   /**
@@ -747,6 +854,49 @@ function LessonRunnerContent() {
                   />
                 );
               })()}
+            {/* Visual card: a diagram of how this term connects to its
+                neighbours, with one small job (order the steps, or tap the
+                matching box). Gated on eligibleVisualTermIds by the picker,
+                with the same never-blank MC fallback as scenario. */}
+            {quizType === 'visual' &&
+              (() => {
+                const visual = visualForTermId(currentTerm.id);
+                if (!visual) {
+                  return (
+                    <QuizCardMc
+                      key={currentTerm.id + lesson.currentIndex}
+                      term={currentTerm}
+                      onAnswer={handleAnswer}
+                      onUseInSentence={handleUseInSentence}
+                    />
+                  );
+                }
+                return (
+                  <QuizCardVisual
+                    key={currentTerm.id + lesson.currentIndex + '-vz'}
+                    term={currentTerm}
+                    spec={visual}
+                    onAnswer={handleAnswer}
+                  />
+                );
+              })()}
+            {/* Mini crossword: this term plus terms already met in the path. */}
+            {quizType === 'crossword' &&
+              (crosswordPuzzle ? (
+                <QuizCardCrossword
+                  key={currentTerm.id + lesson.currentIndex + '-cw'}
+                  puzzle={crosswordPuzzle}
+                  sourceLabel={PATH_META[currentTerm.path]?.label ?? 'terms you have met'}
+                  onComplete={handleCrosswordComplete}
+                />
+              ) : (
+                <QuizCardMc
+                  key={currentTerm.id + lesson.currentIndex}
+                  term={currentTerm}
+                  onAnswer={handleAnswer}
+                  onUseInSentence={handleUseInSentence}
+                />
+              ))}
             {quizType === 'sentence' && (
               <QuizCardSentence
                 // Suffix the key with `-use` when this is the "now use it →"

@@ -7,7 +7,9 @@ import {
   selectLessonTerms,
   selectReviewTerms,
   countReviewDue,
-  pickQuizType,
+  pickLessonFormat,
+  APPLIED_FORMATS,
+  type QuizType,
   isFirstEncounter,
   topologicalSortByPrereqs,
   computeStartingDifficulty,
@@ -442,267 +444,6 @@ describe('selectLessonTerms', () => {
     });
     const ids = result.map((t) => t.id);
     expect(ids).toContain('gated');
-  });
-});
-
-// ─── pickQuizType ─────────────────────────────────────────────────────────────
-
-describe('pickQuizType', () => {
-  it('index 0 → mc', () => {
-    expect(pickQuizType(0, true)).toBe('mc');
-  });
-
-  it('index 1 → fill (when fill available)', () => {
-    expect(pickQuizType(1, true)).toBe('fill');
-  });
-
-  it('index 1 → mc (when fill NOT available)', () => {
-    expect(pickQuizType(1, false)).toBe('mc');
-  });
-
-  it('index 2 → match', () => {
-    expect(pickQuizType(2, true)).toBe('match');
-  });
-
-  it('index 3 → sentence', () => {
-    expect(pickQuizType(3, true)).toBe('sentence');
-  });
-
-  it('index 4 → xworld (B+1.7 added 5th type to rotation)', () => {
-    expect(pickQuizType(4, true)).toBe('xworld');
-  });
-
-  it('index 5 → mc (rotation cycles back at length-5)', () => {
-    expect(pickQuizType(5, true)).toBe('mc');
-  });
-
-  it('index 5 wraps to same as index 0', () => {
-    expect(pickQuizType(5, true)).toBe(pickQuizType(0, true));
-  });
-
-  it('always returns a valid type regardless of index', () => {
-    // B+1.7 added 'xworld' to the rotation. B+1.18 added 'scenario' as a
-    // 6th type. POC added 'transcript' as a 7th type — both gated on
-    // per-term eligibility. With no termId passed, the picker uses the
-    // default 5-type rotation. Test asserts the picker returns ANY of
-    // the 7 known types — the lesson-runner handles fallback paths when
-    // xworld / scenario / transcript can't be rendered.
-    const valid = new Set([
-      'mc',
-      'match',
-      'fill',
-      'sentence',
-      'xworld',
-      'scenario',
-      'transcript',
-    ]);
-    for (let i = 0; i < 20; i++) {
-      expect(valid.has(pickQuizType(i, true))).toBe(true);
-    }
-  });
-
-  // ─── scenario rotation (B+1.18) ──────────────────────────────────────
-  // Scenario joins as a 6th type ONLY for terms in eligibleScenarioTermIds.
-  // Non-eligible terms keep the existing 5-type rotation unchanged.
-
-  it('scenario does NOT appear when termId is not in the eligibility set', () => {
-    // Empty eligibility set → never returns 'scenario' regardless of index.
-    const empty: ReadonlySet<string> = new Set();
-    for (let i = 0; i < 24; i++) {
-      expect(pickQuizType(i, true, 'aid-rag', empty)).not.toBe('scenario');
-    }
-  });
-
-  it('scenario lands at index 5 when termId IS eligible (6-type rotation)', () => {
-    // Eligible terms widen the rotation to [mc, fill, match, sentence,
-    // xworld, scenario]. Index 5 mod 6 = 5 → 'scenario'.
-    const eligible: ReadonlySet<string> = new Set(['aid-rag']);
-    expect(pickQuizType(5, true, 'aid-rag', eligible)).toBe('scenario');
-  });
-
-  it('scenario rotation cycles all 6 types over indexes 0..5 for an eligible term', () => {
-    const eligible: ReadonlySet<string> = new Set(['aid-rag']);
-    const seen: string[] = [];
-    for (let i = 0; i < 6; i++) {
-      seen.push(pickQuizType(i, true, 'aid-rag', eligible));
-    }
-    // Order must be [mc, fill, match, sentence, xworld, scenario].
-    expect(seen).toEqual(['mc', 'fill', 'match', 'sentence', 'xworld', 'scenario']);
-  });
-
-  it('non-eligible term in same lesson uses the 5-type rotation (index 5 → mc, not scenario)', () => {
-    // Eligibility is per-term: a term that lacks a scenario must NEVER
-    // resolve to 'scenario' at any index. Index 5 mod 5 = 0 → 'mc'.
-    const eligible: ReadonlySet<string> = new Set(['aid-rag']);
-    expect(pickQuizType(5, true, 'git-commit', eligible)).toBe('mc');
-    expect(pickQuizType(11, true, 'git-commit', eligible)).toBe('fill');
-  });
-
-  it('backwards-compat: omitting termId/eligibility keeps the old 5-type behavior', () => {
-    // Existing callers that haven't been updated still work. Index 5
-    // wraps to 'mc' under the 5-type rotation.
-    expect(pickQuizType(5, true)).toBe('mc');
-    expect(pickQuizType(4, true)).toBe('xworld');
-  });
-
-  // ─── transcript rotation (POC) ───────────────────────────────────────
-  // Transcript joins as a 7th type ONLY for terms in eligibleTranscriptTermIds.
-  // Non-eligible terms keep their existing 5- or 6-type rotation unchanged.
-  // Critically, when BOTH scenario and transcript are eligible for a term,
-  // transcript MUST land AFTER scenario in the cycle so the scenario index-5
-  // assertion above stays stable.
-
-  it('transcript does NOT appear when termId is not in the eligibility set', () => {
-    // Empty transcript-eligibility set → never returns 'transcript', and
-    // the 5-type rotation is preserved.
-    const emptyScenario: ReadonlySet<string> = new Set();
-    const emptyTranscript: ReadonlySet<string> = new Set();
-    for (let i = 0; i < 24; i++) {
-      expect(
-        pickQuizType(i, true, 'aid-context-window', emptyScenario, emptyTranscript),
-      ).not.toBe('transcript');
-    }
-  });
-
-  it('transcript lands at index 5 when ONLY transcript is eligible (6-type rotation)', () => {
-    // Term has a transcript but no scenario. Rotation widens to
-    // [mc, fill, match, sentence, xworld, transcript]. Index 5 mod 6 = 5
-    // → 'transcript'.
-    const noScenario: ReadonlySet<string> = new Set();
-    const transcriptEligible: ReadonlySet<string> = new Set(['aid-context-window']);
-    expect(
-      pickQuizType(5, true, 'aid-context-window', noScenario, transcriptEligible),
-    ).toBe('transcript');
-  });
-
-  it('transcript lands at index 6 when BOTH scenario AND transcript are eligible (7-type rotation)', () => {
-    // Term has both. Rotation widens to [mc, fill, match, sentence, xworld,
-    // scenario, transcript]. Index 6 mod 7 = 6 → 'transcript'. Index 5 still
-    // resolves to 'scenario' so the prior scenario test stays correct for
-    // dual-eligible terms.
-    const scenarioEligible: ReadonlySet<string> = new Set(['aid-rag']);
-    const transcriptEligible: ReadonlySet<string> = new Set(['aid-rag']);
-    expect(
-      pickQuizType(5, true, 'aid-rag', scenarioEligible, transcriptEligible),
-    ).toBe('scenario');
-    expect(
-      pickQuizType(6, true, 'aid-rag', scenarioEligible, transcriptEligible),
-    ).toBe('transcript');
-  });
-
-  it('non-eligible term in same lesson uses the 5-type rotation (no transcript at any index)', () => {
-    // Eligibility is per-term: a term that lacks a transcript must NEVER
-    // resolve to 'transcript' at any index, even if other terms in the
-    // same lesson are eligible.
-    const noScenario: ReadonlySet<string> = new Set();
-    const transcriptEligible: ReadonlySet<string> = new Set(['aid-context-window']);
-    for (let i = 0; i < 12; i++) {
-      expect(
-        pickQuizType(i, true, 'git-commit', noScenario, transcriptEligible),
-      ).not.toBe('transcript');
-    }
-  });
-
-  // ─── Mastery Escalation & Content Guards (SLICE c3-s1) ───────────────
-
-  describe('mastery-based card escalation & content guards', () => {
-    const scenarioEligible: ReadonlySet<string> = new Set(['scenario-term']);
-    const transcriptEligible: ReadonlySet<string> = new Set(['transcript-term']);
-    const dualEligible: ReadonlySet<string> = new Set(['dual-term']);
-
-    it('NEW / low mastery term (correct_count 0-1) ONLY receives recognition cards (mc or fill)', () => {
-      const lowProgress = { correct_count: 1, mastery_score: 0.4 };
-      const typesSeen: string[] = [];
-      for (let i = 0; i < 10; i++) {
-        typesSeen.push(pickQuizType(i, true, 'scenario-term', scenarioEligible, undefined, lowProgress));
-      }
-      // Low mastery terms must get mc or fill only (never scenario/transcript/sentence/match)
-      for (const t of typesSeen) {
-        expect(['mc', 'fill']).toContain(t);
-      }
-      expect(typesSeen.includes('scenario')).toBe(false);
-    });
-
-    it('NEW / low mastery term falls back to mc when hasFillBlank is false', () => {
-      const lowProgress = { correct_count: 0, mastery_score: 0.0 };
-      for (let i = 0; i < 5; i++) {
-        expect(pickQuizType(i, false, 'plain-term', undefined, undefined, lowProgress)).toBe('mc');
-      }
-    });
-
-    it('DEVELOPING term (correct_count 2, mastery < threshold) gets mix (fill/mc, match, sentence)', () => {
-      const devProgress = { correct_count: 2, mastery_score: 0.64 };
-      const typesSeen = new Set<string>();
-      for (let i = 0; i < 6; i++) {
-        typesSeen.add(pickQuizType(i, true, 'scenario-term', scenarioEligible, undefined, devProgress));
-      }
-      expect(typesSeen.has('fill')).toBe(true);
-      expect(typesSeen.has('match')).toBe(true);
-      expect(typesSeen.has('sentence')).toBe(true);
-      // Still no scenario for developing term
-      expect(typesSeen.has('scenario')).toBe(false);
-    });
-
-    it('HIGH MASTERY term with scenario content PREFERS scenario and makes it reachable at index 0', () => {
-      const highProgress = { correct_count: 3, mastery_score: 0.784 };
-      // Index 0 in normal 5-card lesson yields 'scenario'
-      expect(pickQuizType(0, true, 'scenario-term', scenarioEligible, undefined, highProgress)).toBe('scenario');
-      expect(pickQuizType(1, true, 'scenario-term', scenarioEligible, undefined, highProgress)).toBe('sentence');
-    });
-
-    it('HIGH MASTERY term with transcript content PREFERS transcript and makes it reachable at index 0', () => {
-      const highProgress = { correct_count: 4, mastery_score: 0.9 };
-      // Index 0 in normal 5-card lesson yields 'transcript'
-      expect(pickQuizType(0, true, 'transcript-term', undefined, transcriptEligible, highProgress)).toBe('transcript');
-      expect(pickQuizType(1, true, 'transcript-term', undefined, transcriptEligible, highProgress)).toBe('sentence');
-    });
-
-    it('HIGH MASTERY term with BOTH scenario & transcript rotates scenario, transcript, sentence', () => {
-      const highProgress = { correct_count: 5, mastery_score: 0.95 };
-      expect(pickQuizType(0, true, 'dual-term', dualEligible, dualEligible, highProgress)).toBe('scenario');
-      expect(pickQuizType(1, true, 'dual-term', dualEligible, dualEligible, highProgress)).toBe('transcript');
-      expect(pickQuizType(2, true, 'dual-term', dualEligible, dualEligible, highProgress)).toBe('sentence');
-    });
-
-    it('HIGH MASTERY term WITHOUT scenario/transcript content gets sentence/match/xworld mix (never scenario or transcript)', () => {
-      const highProgress = { correct_count: 5, mastery_score: 0.95 };
-      const typesSeen = new Set<string>();
-      for (let i = 0; i < 6; i++) {
-        typesSeen.add(pickQuizType(i, true, 'plain-term', undefined, undefined, highProgress));
-      }
-      expect(typesSeen.has('sentence')).toBe(true);
-      expect(typesSeen.has('match')).toBe(true);
-      expect(typesSeen.has('xworld')).toBe(true);
-      expect(typesSeen.has('scenario')).toBe(false);
-      expect(typesSeen.has('transcript')).toBe(false);
-    });
-
-    it('accepts progress map Record<string, UserProgressRow> and extracts term-specific row', () => {
-      const progressMap: Record<string, UserProgressRow> = {
-        'mastered-t': makeProgress({ term_id: 'mastered-t', correct_count: 3, mastery_score: 0.8 }),
-        'new-t': makeProgress({ term_id: 'new-t', correct_count: 0, mastery_score: 0.0 }),
-      };
-
-      // mastered-t without scenario content gets sentence at index 0 (production card)
-      expect(pickQuizType(0, true, 'mastered-t', scenarioEligible, undefined, progressMap)).toBe('sentence');
-      const scMapSet = new Set(['mastered-t']);
-      // mastered-t WITH scenario content gets scenario at index 0
-      expect(pickQuizType(0, true, 'mastered-t', scMapSet, undefined, progressMap)).toBe('scenario');
-
-      // new-t gets mc at index 0
-      expect(pickQuizType(0, true, 'new-t', scMapSet, undefined, progressMap)).toBe('mc');
-    });
-
-    it('no card type is chosen for content the term lacks (content guard integrity)', () => {
-      const highProgress = { correct_count: 5, mastery_score: 0.95 };
-      const emptySet: ReadonlySet<string> = new Set();
-      // Even with high mastery, if term is not in scenario set, scenario is never returned
-      for (let i = 0; i < 10; i++) {
-        const choice = pickQuizType(i, true, 'term-without-scenario', emptySet, emptySet, highProgress);
-        expect(choice).not.toBe('scenario');
-        expect(choice).not.toBe('transcript');
-      }
-    });
   });
 });
 
@@ -1543,12 +1284,6 @@ describe('lesson-engine — hardened edge cases', () => {
     expect(countReviewDue(null as any, null as any)).toBe(0);
   });
 
-  it('pickQuizType handles negative, float, and NaN indices safely', () => {
-    expect(pickQuizType(NaN, true)).toBe('mc');
-    expect(pickQuizType(-3.5, true)).toBe('mc');
-    expect(pickQuizType(1.8, true)).toBe('fill'); // floors 1.8 to 1 -> index 1 is fill
-  });
-
   describe('selectDistractorTerms', () => {
     const target = makeTerm({ id: 'target-term', path: 'git-cli', difficulty: 2 });
     const samePathDiff1 = makeTerm({ id: 'same-diff1', path: 'git-cli', difficulty: 1 });
@@ -1578,3 +1313,109 @@ describe('lesson-engine — hardened edge cases', () => {
   });
 });
 
+// ─── pickLessonFormat (the lesson mix) ────────────────────────────────────────
+
+const unseen = null;
+const seenOnce = { correct_count: 1, incorrect_count: 0, mastery_score: 0.4 };
+const developing = { correct_count: 2, incorrect_count: 1, mastery_score: 0.6 };
+const wellKnown = { correct_count: 4, incorrect_count: 0, mastery_score: 0.9 };
+const everything = { scenario: true, transcript: true, visual: true, crossword: true };
+
+/** Play a whole lesson: every card's pick feeds the next card's history. */
+function playLesson(
+  cards: number,
+  progress: Parameters<typeof pickLessonFormat>[0]['progress'],
+  eligible: Parameters<typeof pickLessonFormat>[0]['eligible'],
+  hasFillBlank = true,
+): QuizType[] {
+  const history: QuizType[] = [];
+  for (let i = 0; i < cards; i++) {
+    history.push(pickLessonFormat({ termIndex: i, hasFillBlank, progress, history, eligible }));
+  }
+  return history;
+}
+
+describe('pickLessonFormat', () => {
+  it('opens a first sitting on recognition, then reaches the applied formats', () => {
+    const picks = playLesson(5, unseen, everything);
+    expect(picks.slice(0, 2)).toEqual(['mc', 'fill']);
+    expect(picks.slice(2)).toEqual(['transcript', 'scenario', 'visual']);
+    // Five cards, five different formats.
+    expect(new Set(picks).size).toBe(5);
+  });
+
+  it('keeps the crossword out of a first sitting', () => {
+    expect(playLesson(10, unseen, everything)).not.toContain('crossword');
+  });
+
+  it('keeps a new term on recognition when it has no applied content', () => {
+    expect(playLesson(4, unseen, {})).toEqual(['mc', 'fill', 'mc', 'fill']);
+    expect(playLesson(3, unseen, {}, false)).toEqual(['mc', 'mc', 'mc']);
+  });
+
+  it('never repeats the previous format when another is open', () => {
+    for (const progress of [unseen, seenOnce, developing, wellKnown]) {
+      for (const eligible of [everything, {}, { visual: true }, { scenario: true }]) {
+        const picks = playLesson(8, progress, eligible);
+        for (let i = 1; i < picks.length; i++) expect(picks[i]).not.toBe(picks[i - 1]);
+      }
+    }
+  });
+
+  it('rotates a seen lesson across every applied format before repeating one', () => {
+    for (const progress of [seenOnce, developing, wellKnown]) {
+      const picks = playLesson(5, progress, everything);
+      for (const f of APPLIED_FORMATS) expect(picks).toContain(f);
+      expect(new Set(picks).size).toBe(5);
+    }
+  });
+
+  it('favors applied formats once a term has been seen', () => {
+    const picks = playLesson(6, developing, everything);
+    const applied = picks.filter((p) => APPLIED_FORMATS.includes(p)).length;
+    expect(applied).toBeGreaterThanOrEqual(4);
+    // The first card of a seen term goes to an applied format, not a basic one.
+    expect(APPLIED_FORMATS).toContain(picks[0]);
+    // A first sitting is the other way round: recognition leads.
+    expect(APPLIED_FORMATS).not.toContain(playLesson(1, unseen, everything)[0]);
+  });
+
+  it('keeps the old card order for seen terms with no applied content', () => {
+    // seen once: mc, fill. developing at card 1: match. developing at card 2: sentence.
+    expect(playLesson(2, seenOnce, {})).toEqual(['mc', 'fill']);
+    expect(pickLessonFormat({ termIndex: 1, hasFillBlank: true, progress: developing, history: ['mc'] })).toBe('match');
+    expect(pickLessonFormat({ termIndex: 2, hasFillBlank: true, progress: developing, history: ['mc', 'fill'] })).toBe('sentence');
+  });
+
+  it('holds the crossword to one per lesson and never opens with it', () => {
+    for (const progress of [seenOnce, developing, wellKnown]) {
+      const picks = playLesson(10, progress, { crossword: true });
+      expect(picks.filter((p) => p === 'crossword')).toHaveLength(1);
+      expect(picks.indexOf('crossword')).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('shows a diagram once per lesson', () => {
+    for (const progress of [unseen, wellKnown]) {
+      const picks = playLesson(10, progress, { visual: true });
+      expect(picks.filter((p) => p === 'visual')).toHaveLength(1);
+    }
+  });
+
+  it('never picks an applied format the term has no content for', () => {
+    const picks = playLesson(10, wellKnown, {});
+    for (const p of picks) expect(APPLIED_FORMATS).not.toContain(p);
+    expect(new Set(picks)).toEqual(new Set(['sentence', 'match', 'xworld']));
+  });
+
+  it('is pure: the same arguments give the same pick', () => {
+    const args = { termIndex: 3, hasFillBlank: true, progress: developing, history: ['mc', 'visual'] as QuizType[], eligible: everything };
+    expect(pickLessonFormat(args)).toBe(pickLessonFormat(args));
+  });
+
+  it('survives junk input', () => {
+    expect(pickLessonFormat({ termIndex: NaN, hasFillBlank: false })).toBe('mc');
+    expect(pickLessonFormat({ termIndex: -4, hasFillBlank: true, progress: {} })).toBe('mc');
+    expect(pickLessonFormat({ termIndex: 1.8, hasFillBlank: true })).toBe('mc');
+  });
+});

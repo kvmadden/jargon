@@ -4,6 +4,7 @@ import { useUserStore } from '../stores/user-store';
 import { fetchPathTerms, fetchUserProgress } from '../lib/data';
 import { selectLessonTerms, LESSON_SIZE, isMastered } from '../lib/lesson-engine';
 import { useLessonStore } from '../stores/lesson-store';
+import { buildPracticeCrossword, crosswordMinutes } from '../lib/crossword';
 import type { TermRow, UserProgressRow } from '../lib/database.types';
 import { isPathId, PATH_META } from '../lib/database.types';
 import { PathGlyph } from '../components/path-glyph';
@@ -80,6 +81,11 @@ function PathDetailContent() {
     }
     return buckets;
   }, [terms, progress]);
+
+  const crossword = useMemo(
+    () => (loading || !validPath ? null : buildPracticeCrossword({ terms, progressByTermId: progress, seed: validPath })),
+    [loading, validPath, terms, progress],
+  );
 
   const isPathFullyMastered = useMemo(() => {
     if (terms.length === 0) return false;
@@ -286,6 +292,33 @@ function PathDetailContent() {
             );
           })}
         </div>
+
+        {/* Practice: games built from this path's terms. Shown only when a
+            puzzle can actually be built, so the row never leads nowhere. */}
+        {crossword && (
+          <div className="mt-8">
+            <h2 className="text-xs uppercase tracking-wider text-text-muted mb-2">practice</h2>
+            <button
+              type="button"
+              onClick={() => navigate(`/crossword/${validPath}`)}
+              className="group w-full bg-surface-card border border-border-default rounded-lg p-4 flex items-center justify-between min-h-[44px] transition-all duration-200 hover:border-accent-jargon/40 active:bg-surface-card-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
+            >
+              <div className="text-left">
+                <p className="text-sm font-semibold text-text-primary">mini crossword</p>
+                <p className="text-xs text-text-secondary mt-1">
+                  {crossword.puzzle.words.length} words · about {crosswordMinutes(crossword.puzzle.words.length)} min ·{' '}
+                  {crossword.includesUnseen ? 'some terms are new' : 'terms you have met'}
+                </p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="text-accent-jargon-hi text-sm inline-block transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none"
+              >
+                →
+              </span>
+            </button>
+          </div>
+        )}
 
         {terms.length > 0 && (
         <div className="mt-8">

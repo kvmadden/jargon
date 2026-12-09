@@ -521,118 +521,131 @@ export type QuizType =
   | 'sentence'
   | 'xworld'
   | 'scenario'
-  | 'transcript';
+  | 'transcript'
+  | 'visual'
+  | 'crossword';
 
-export type ProgressInput =
-  | UserProgressRow
-  | { mastery_score?: number; correct_count?: number }
-  | Record<string, UserProgressRow>
-  | null;
-
-/** Pick which quiz card type to show for a given term/index.
- *
- *  Default rotation (when progress arg is omitted):
- *    [mc, fill, match, sentence, xworld, scenario?, transcript?]
- *  This preserves backwards-compatibility for existing callers without progress context.
- *
- *  Mastery-based escalation (when progress arg is provided):
- *    - NEW / low mastery (correct_count 0–1): RECOGNITION [mc, fill]
- *    - DEVELOPING (correct_count 2, mastery < threshold): MIX [fill/mc, match, sentence]
- *    - WELL-KNOWN (mastery ≥ threshold or correct_count ≥ 3): PRODUCTION / APPLICATION
- *        For terms WITH scenario/transcript content, PREFER [scenario?, transcript?, sentence].
- *        For terms WITHOUT scenario/transcript content, [sentence, match, xworld].
- *
- *  Pure function: same termIndex + termId + flags + progress → same output, no I/O.
- *
- *  Fallbacks (preserved from prior behavior):
- *    - 'fill' selected but term has no fill_in_blank_sentence → 'mc'
- *  The runner already handles 'xworld' loading-failure → 'mc' (cache
- *  state machine in lesson-runner.tsx); scenario + transcript gate at
- *  the picker layer instead via the eligibility sets, so the runner
- *  never receives those types for a term lacking content.
+/**
+ * The applied formats put a term to work instead of asking what it means:
+ * a situation (scenario), a conversation (transcript), a diagram (visual), or
+ * a puzzle across several terms (crossword).
  */
-export function pickQuizType(
-  termIndex: number,
-  hasFillBlank: boolean,
-  termId?: string,
-  eligibleScenarioTermIds?: ReadonlySet<string>,
-  eligibleTranscriptTermIds?: ReadonlySet<string>,
-  progress?: ProgressInput,
-): QuizType {
+export const APPLIED_FORMATS: readonly QuizType[] = ['scenario', 'transcript', 'visual', 'crossword'];
+
+/** A crossword is a few minutes of work, so a lesson holds one at most and
+ *  never opens with it. */
+export const CROSSWORD_PER_LESSON = 1;
+export const CROSSWORD_EARLIEST_CARD = 2;
+/** One diagram per lesson, so five terms that share a diagram do not show it five times. */
+export const VISUAL_PER_LESSON = 1;
+
+export interface LessonFormatArgs {
+  /** Position of this card in the lesson, 0-based. Breaks ties so the same
+   *  lesson does not always open with the same format. */
+  termIndex: number;
+  hasFillBlank: boolean;
+  /** The learner's progress on this term. Null or undefined means never answered. */
+  progress?: { mastery_score?: number; correct_count?: number; incorrect_count?: number } | null;
+  /** Formats already used in this lesson, oldest first. */
+  history?: readonly QuizType[];
+  /** Which applied formats have content for this term. */
+  eligible?: {
+    scenario?: boolean;
+    transcript?: boolean;
+    visual?: boolean;
+    crossword?: boolean;
+  };
+}
+
+/**
+ * Pick the format for the next card so a lesson rotates across formats
+ * instead of repeating one. This is the only format picker. The lesson runner
+ * calls it once per card.
+ *
+ * Every stage can reach the applied formats a term has content for. What
+ * changes with the stage is the order and the basic formats beside them:
+ *   - never answered: [mc, fill] lead, then [transcript, scenario, visual].
+ *     The learn card has just taught the word, so a first sitting opens on
+ *     recognition and still reaches the applied formats by its third card.
+ *   - seen, still new (under 2 correct): applied formats lead, then
+ *     [mc, fill, match].
+ *   - developing (2 correct): applied formats lead, then
+ *     [fill or mc, match, sentence].
+ *   - well known (mastered, or 3 or more correct): applied formats lead, then
+ *     [sentence, match, xworld].
+ * The crossword joins from the seen stages on. It is built from terms the
+ * learner has already met, so it cannot lead a first sitting.
+ *
+ * Among the candidates, the choice is:
+ *   1. never the format of the card just before, when anything else is open
+ *   2. the format used least so far this lesson
+ *   3. list order (applied first once a term is seen), rotated by card position
+ *
+ * Pure: same arguments, same answer.
+ */
+export function pickLessonFormat({
+  termIndex,
+  hasFillBlank,
+  progress,
+  history = [],
+  eligible = {},
+}: LessonFormatArgs): QuizType {
   const safeIndex =
-    isNaN(termIndex) || typeof termIndex !== 'number' || termIndex < 0
-      ? 0
-      : Math.floor(termIndex);
+    typeof termIndex !== 'number' || isNaN(termIndex) || termIndex < 0 ? 0 : Math.floor(termIndex);
+  const correct = typeof progress?.correct_count === 'number' ? progress.correct_count : 0;
+  const incorrect = typeof progress?.incorrect_count === 'number' ? progress.incorrect_count : 0;
+  const score = typeof progress?.mastery_score === 'number' ? progress.mastery_score : 0;
+  const seen = correct + incorrect > 0;
+  const wellKnown = score >= MASTERY_SCORE_MIN || correct >= MASTERED_CORRECT_MIN;
+  const developing = !wellKnown && correct >= 2;
 
-  const isScenarioEligible =
-    !!termId && !!eligibleScenarioTermIds && eligibleScenarioTermIds.has(termId);
-  const isTranscriptEligible =
-    !!termId && !!eligibleTranscriptTermIds && eligibleTranscriptTermIds.has(termId);
+  const used = new Map<QuizType, number>();
+  for (const h of history) used.set(h, (used.get(h) ?? 0) + 1);
+  const count = (t: QuizType) => used.get(t) ?? 0;
+  const visualOpen = !!eligible.visual && count('visual') < VISUAL_PER_LESSON;
 
-  if (progress !== undefined) {
-    let row: { mastery_score: number; correct_count: number } = {
-      mastery_score: 0,
-      correct_count: 0,
-    };
+  const rotate = <T,>(list: T[]): T[] => {
+    if (list.length === 0) return list;
+    const by = safeIndex % list.length;
+    return [...list.slice(by), ...list.slice(0, by)];
+  };
 
-    if (progress !== null && typeof progress === 'object') {
-      if (termId && termId in progress && typeof (progress as Record<string, any>)[termId] === 'object') {
-        const pRow = (progress as Record<string, UserProgressRow>)[termId];
-        if (pRow) {
-          row = {
-            mastery_score: typeof pRow.mastery_score === 'number' ? pRow.mastery_score : 0,
-            correct_count: typeof pRow.correct_count === 'number' ? pRow.correct_count : 0,
-          };
-        }
-      } else if ('mastery_score' in progress || 'correct_count' in progress) {
-        const pRow = progress as { mastery_score?: number; correct_count?: number };
-        row = {
-          mastery_score: typeof pRow.mastery_score === 'number' ? pRow.mastery_score : 0,
-          correct_count: typeof pRow.correct_count === 'number' ? pRow.correct_count : 0,
-        };
-      }
+  let candidates: QuizType[];
+  if (!seen) {
+    // First meeting. Recognition leads, in a fixed order, and the lighter
+    // applied format (spot it in a conversation) comes before the heavier one.
+    candidates = hasFillBlank ? ['mc', 'fill'] : ['mc'];
+    if (eligible.transcript) candidates.push('transcript');
+    if (eligible.scenario) candidates.push('scenario');
+    if (visualOpen) candidates.push('visual');
+  } else {
+    const applied: QuizType[] = [];
+    if (eligible.scenario) applied.push('scenario');
+    if (eligible.transcript) applied.push('transcript');
+    if (visualOpen) applied.push('visual');
+    if (
+      eligible.crossword &&
+      count('crossword') < CROSSWORD_PER_LESSON &&
+      history.length >= CROSSWORD_EARLIEST_CARD
+    ) {
+      applied.push('crossword');
     }
-
-    const isWellKnown =
-      row.mastery_score >= MASTERY_SCORE_MIN ||
-      row.correct_count >= MASTERED_CORRECT_MIN;
-    const isDeveloping = !isWellKnown && row.correct_count >= 2;
-
-    if (isWellKnown) {
-      const pool: QuizType[] = [];
-      if (isScenarioEligible) pool.push('scenario');
-      if (isTranscriptEligible) pool.push('transcript');
-
-      if (pool.length > 0) {
-        pool.push('sentence');
-      } else {
-        pool.push('sentence', 'match', 'xworld');
-      }
-
-      const choice = pool[safeIndex % pool.length]!;
-      if (choice === 'fill' && !hasFillBlank) return 'mc';
-      return choice;
-    } else if (isDeveloping) {
-      const pool: QuizType[] = hasFillBlank
-        ? ['fill', 'match', 'sentence']
-        : ['mc', 'match', 'sentence'];
-      const choice = pool[safeIndex % pool.length]!;
-      return choice;
-    } else {
-      const pool: QuizType[] = hasFillBlank ? ['mc', 'fill'] : ['mc'];
-      const choice = pool[safeIndex % pool.length]!;
-      return choice;
-    }
+    let basic: QuizType[];
+    if (wellKnown) basic = ['sentence', 'match', 'xworld'];
+    else if (developing) basic = [hasFillBlank ? 'fill' : 'mc', 'match', 'sentence'];
+    else basic = hasFillBlank ? ['mc', 'fill', 'match'] : ['mc', 'match'];
+    candidates = [...rotate(applied), ...rotate(basic)];
   }
 
-  const baseOrder: QuizType[] = ['mc', 'fill', 'match', 'sentence', 'xworld'];
-  const order: QuizType[] = [...baseOrder];
-  if (isScenarioEligible) order.push('scenario');
-  if (isTranscriptEligible) order.push('transcript');
+  const previous = history.length > 0 ? history[history.length - 1] : undefined;
+  const open = candidates.filter((c) => c !== previous);
+  const pool = open.length > 0 ? open : candidates;
 
-  const choice = order[safeIndex % order.length]!;
-  if (choice === 'fill' && !hasFillBlank) return 'mc';
-  return choice;
+  let best = pool[0]!;
+  for (const c of pool) {
+    if (count(c) < count(best)) best = c;
+  }
+  return best;
 }
 
 /**

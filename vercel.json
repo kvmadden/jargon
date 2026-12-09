@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/ingest-terms",
       "schedule": "0 6 * * 0"
+    },
+    {
+      "path": "/api/cron/daily-reminder",
+      "schedule": "0 13 * * *"
     }
   ]
 }

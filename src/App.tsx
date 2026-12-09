@@ -58,6 +58,8 @@ const GuidedProgram = lazy(() => import('./routes/guided-program'));
 // 2026-12-01: /showcase, a public replay of one personalized explanation for a
 // made-up person. no auth, no data reads, no model calls.
 const Showcase = lazy(() => import('./routes/showcase'));
+// 2026-12-08: /crossword/:pathId, a mini crossword from one path's terms.
+const Crossword = lazy(() => import('./routes/crossword'));
 
 function RouteFallback() {
   return (
@@ -307,6 +309,16 @@ export default function App() {
                 <AuthGate>
                   <NeedsOnboarding>
                     <LessonSummary />
+                  </NeedsOnboarding>
+                </AuthGate>
+              }
+            />
+            <Route
+              path="/crossword/:pathId"
+              element={
+                <AuthGate>
+                  <NeedsOnboarding>
+                    <Crossword />
                   </NeedsOnboarding>
                 </AuthGate>
               }
