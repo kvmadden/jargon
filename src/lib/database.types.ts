@@ -37,14 +37,21 @@ export type PathId =
   | 'ai-agentic-era'
   // certification prep programs (ai domain)
   | 'cert-copilot-studio'
-  | 'cert-pl300';
+  | 'cert-pl300'
+  // agent evaluation program (ai domain)
+  | 'ai-agent-evals'
+  // pharmacy-business domain
+  | 'payer-pbm'
+  | 'pharma-channel';
 
 // Stage B+1.5 — multi-domain readiness.
 // B+1.9 — AI domain registered (paths/registry/groups; no content yet).
 // The discriminator type lets TS catch hardcoded 'coding' in places that
 // should consult the active domain. Extend the union as new domains land
 // (see src/lib/domains.ts + MULTI-DOMAIN-EXTENSION.md).
-export type Domain = 'coding' | 'ai';
+// The union itself lives in src/lib/domains.ts, the one domain registry.
+import type { Domain } from './domains';
+export type { Domain };
 
 export interface TermRow {
   id: string;
@@ -660,6 +667,21 @@ export const PATH_META: Record<
     label: 'pl-300 power bi',
     short: 'pl3',
     subtitle: 'the four exam areas and the traps that cost points',
+  },
+  'ai-agent-evals': {
+    label: 'evaluating ai agents',
+    short: 'eva',
+    subtitle: 'traces, judges and experiments for agents',
+  },
+  'payer-pbm': {
+    label: 'payer and pbm',
+    short: 'pbm',
+    subtitle: 'stars, rebates, formularies and the part d redesign',
+  },
+  'pharma-channel': {
+    label: 'pharma trade and channel',
+    short: 'chn',
+    subtitle: 'pricing, wholesalers, access and the rules around them',
   },
 };
 

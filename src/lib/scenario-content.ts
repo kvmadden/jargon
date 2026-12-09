@@ -726,6 +726,1330 @@ export const SCENARIOS: Scenario[] = [
     ],
     correctIndex: 0,
   },
+
+  // ─── Copilot Studio lab and PL-300 backfill ───
+  // Applied cards for the guided program terms. Each right answer follows the
+  // term row in its migration, which names the public source.
+  {
+    termId: "cps-copilot-harness",
+    prompt:
+      "a lab task email says to create a new agent. you open Copilot Studio and see the Agent tile on Home and an option called Other ways to build. where should you start?",
+    options: [
+      "choose the Agent tile so you land on the Build tab of the Copilot harness, which the lab expects",
+      "open Other ways to build and pick an older agent type, since it has more settings",
+      "start in Power Automate and build a flow first, then attach it to an agent later",
+      "publish an empty agent to Teams first so the Build tab unlocks",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-agent-instructions",
+    prompt:
+      "the task says the agent should answer only from the attached policy pages and use the refund-check skill for refund questions. which field do you change?",
+    options: [
+      "edit the agent instructions under Build, describe the limits and when to use the skill, then save",
+      "add three suggested prompts about refunds so the agent learns the rule",
+      "raise the moderation level so the agent refuses anything off the policy pages",
+      "share the agent with the refunds team so it knows who handles refunds",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-suggested-prompts",
+    prompt:
+      "the lab asks for three starter questions to appear in the agent greeting. you add the first one and move on to the next task. what did you miss?",
+    options: [
+      "add each suggested prompt separately under Greeting and prompts, choose Done each time, then save the agent",
+      "nothing, one suggested prompt automatically creates the other two from the instructions",
+      "you need to put the three questions in the agent instructions instead of the greeting",
+      "suggested prompts only appear after the agent is shared, so share it first",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-primary-language-solution",
+    prompt:
+      "a task email names a primary language and a solution for a brand new agent. you are about to click Save for the first time. what should you do first?",
+    options: [
+      "set the primary language and solution under Agent details now, because both lock after the first save",
+      "save first and change the language and solution later under Settings when you have time",
+      "publish the agent, since language and solution only lock after publishing",
+      "set them in the agent instructions, because Settings does not hold language choices",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-moderation-level",
+    prompt:
+      "the task email asks for the High moderation level. you change it under AI and behavior and go to the next task, but the grader says the old level is still in place. why?",
+    options: [
+      "a moderation level change only takes effect after you save and publish the agent",
+      "High is not a valid level, only Low and Medium exist in the lab",
+      "moderation is set by the model you selected and cannot be changed separately",
+      "you should have set the level in the skill description instead",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-model-selection",
+    prompt:
+      "a lab email names a specific language model for the agent. a teammate suggests rewriting the instructions to mention that model. what actually satisfies the task?",
+    options: [
+      "open the Model list under Build, pick the named model and save, since the model is its own setting",
+      "mention the model by name in the instructions so the agent switches to it",
+      "set the moderation level to match the model the email names",
+      "add the model as a knowledge source so the agent can use it",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-knowledge-source",
+    prompt:
+      "the agent should answer from a returns policy file and a SharePoint site. after adding both, it keeps pulling from the wrong one. what is the most likely fix?",
+    options: [
+      "give each knowledge source a specific name and description so the agent can tell them apart",
+      "turn on Search all websites so the agent has more places to look",
+      "delete one source, since an agent can only hold one knowledge source",
+      "raise the moderation level so the agent ignores the wrong source",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-public-website-search",
+    prompt:
+      "the task says not to use web search but to add the company help site as knowledge. the option to add a specific website looks blocked. what do you change?",
+    options: [
+      "turn Search all websites Off, then add the help site as a specific public website",
+      "add the help site to the agent instructions instead of knowledge",
+      "set moderation to Maximum so web search is disabled",
+      "publish the agent first, then the specific website option unlocks",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-skill",
+    prompt:
+      "the email asks you to create a skill called Refund-Check from blank. the Create button rejects the name. what is wrong?",
+    options: [
+      "skill names allow only lowercase letters, numbers and hyphens, so it must be refund-check",
+      "skills must be created as workflows first and then renamed",
+      "a skill needs a knowledge source attached before it can be named",
+      "the name is fine, but skills can only be created after publishing",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-skill-description",
+    prompt:
+      "a skill keeps running on unrelated questions, but when it does run on refund questions its steps are correct. which part do you edit?",
+    options: [
+      "the skill description, because it decides when the skill applies",
+      "the skill instructions, because they decide what steps the skill takes",
+      "the agent model, because a different model will pick skills better",
+      "the suggested prompts, because they decide which skill fires",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-agent-workflow",
+    prompt:
+      "you built and saved a workflow, but it does not appear when you try to add it as a tool. what is the most likely reason?",
+    options: [
+      "the workflow was not published to a Ready status, and only Ready workflows show up as tools",
+      "workflows can only be added as knowledge, never as tools",
+      "the agent needs Search all websites turned on to see workflows",
+      "a workflow must be shared with Teams before an agent can call it",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-workflow-trigger-response",
+    prompt:
+      "while cleaning up a new workflow, a teammate wants to delete the first and last cards to make room for their own steps. what should you tell them?",
+    options: [
+      "keep When an agent calls the flow and Respond to the agent, since deleting either breaks the link to the agent",
+      "delete them freely, Copilot Studio recreates both cards on publish",
+      "only the first card matters, the response card is optional decoration",
+      "replace both cards with a human handoff step so the agent can wait",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-workflow-input",
+    prompt:
+      "the agent needs to pass an order amount into a workflow so a later step can use it. where do you define that value?",
+    options: [
+      "on the trigger card with Add an input, choosing the Number type",
+      "on the Respond to the agent card with Add an output",
+      "in the agent instructions, as a sentence naming the amount",
+      "in the tool input fill mode, set to a custom value",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-human-handoff",
+    prompt:
+      "a workflow should stop and let a person decide the low-confidence cases instead of the agent deciding alone. which design fits?",
+    options: [
+      "add a human step or set the agent step to request human assistance when unsure, so the run pauses for a reply",
+      "lower the moderation level so the agent answers every case itself",
+      "turn on Asynchronous response so the workflow has more time to decide",
+      "add the person as a knowledge source so the agent can read their opinion",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-tool",
+    prompt:
+      "the lab asks you to add a connector the agent can call and make sure the agent uses it. after adding it under Tools, what else does the lab expect?",
+    options: [
+      "reference the tool by name in the instructions and save, since tools are picked mainly by name and description",
+      "remap the tool outputs to new names so the agent recognizes them",
+      "add the connector again as a knowledge source",
+      "set public website search On so the tool can reach the connector",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-tool-input-fill",
+    prompt:
+      "the task says a tool must always send the same region code, no matter what the user says. how do you set that input?",
+    options: [
+      "set its fill mode to Custom value with the fixed region code, then save",
+      "leave it on Dynamically fill with AI so the agent works out the code",
+      "edit the tool outputs so the region code is returned instead",
+      "put the region code in a suggested prompt",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-publish",
+    prompt:
+      "your last lab task was to change the moderation level. you saved the change and the timer is nearly up. what is the last step?",
+    options: [
+      "publish the agent again so the saved change takes effect",
+      "share the agent with a new group, which applies pending changes",
+      "nothing, saving is enough for every change to go live",
+      "change the primary language, which forces a refresh",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "cps-share",
+    prompt:
+      "you try to give a user group access to the agent, but the Share step prompts you to do something first. what is missing?",
+    options: [
+      "a publish to the Teams and Microsoft 365 channel with Authenticate with Microsoft",
+      "a second knowledge source, since sharing requires at least two",
+      "a suggested prompt for each user in the group",
+      "a human handoff step so the group can approve access",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-storage-mode",
+    prompt:
+      "the sales table is huge and the report must show current figures without waiting for a refresh. which storage mode fits the table best?",
+    options: [
+      "DirectQuery, which leaves the data at the source and queries it live",
+      "Import, which copies the data in and gives the fastest visuals",
+      "Dual for the sales fact table so it always copies the data",
+      "a paginated report, which avoids storage choices entirely",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-column-profiling",
+    prompt:
+      "Power Query shows no nulls in the customer column, but the loaded model has blanks in it. what should you check first?",
+    options: [
+      "whether column profiling read only the first 1,000 rows, and switch it to the entire dataset",
+      "whether the column should be unpivoted before profiling",
+      "whether the query was referenced instead of duplicated",
+      "whether row-level security is hiding the nulls",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-merge-append",
+    prompt:
+      "you have 2025 sales and 2026 sales files with the same columns, and you need product names from a separate product table. which steps fit?",
+    options: [
+      "append the two sales files to stack rows, then merge with the product table to add names",
+      "merge the two sales files, then append the product table to add names",
+      "unpivot both sales files, then group by product name",
+      "duplicate the sales query and paste product names into it",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-reference-duplicate",
+    prompt:
+      "you want a summary query that always reflects changes to the cleaned sales query, and a helper query that should not load into the model. what do you do?",
+    options: [
+      "reference the cleaned query for the summary, and uncheck Enable load on the helper",
+      "duplicate the cleaned query for the summary so it updates automatically",
+      "merge the helper into the model so it loads as a hidden table",
+      "append the summary to the sales query and delete the helper",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-unpivot",
+    prompt:
+      "a budget file arrives with one column per month, January to December. you need a tall table with a month column and an amount column. which step fits?",
+    options: [
+      "select the month columns and unpivot them into attribute and value columns",
+      "pivot the month columns so each month becomes a row",
+      "group by month to add up the amounts",
+      "append the twelve month columns into one table",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-star-schema",
+    prompt:
+      "a new model has one wide table with sales lines, customer details, product details and dates all mixed together. what layout should you aim for?",
+    options: [
+      "a star schema with a sales fact table and customer, product and date dimensions related one-to-many",
+      "one flat table with every column, since Power BI prefers a single table",
+      "many-to-many relationships between every table with Both cross-filtering",
+      "separate unrelated tables joined only in DAX measures",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-role-playing-dimension",
+    prompt:
+      "sales has an order date and a ship date, and both relate to one Date table. order date is the active relationship. how do you build sales by ship date?",
+    options: [
+      "a measure using CALCULATE with USERELATIONSHIP on the inactive ship date relationship",
+      "make both relationships active at the same time",
+      "build a second copy of every fact table for ship date",
+      "set cross-filter direction to Both on the order date relationship",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-measure-vs-column",
+    prompt:
+      "profit margin must change when the user picks a region in a slicer. should it be a measure or a calculated column?",
+    options: [
+      "a measure, because it is calculated at query time and reacts to slicers",
+      "a calculated column, because it is stored per row and reacts to slicers",
+      "a calculated column, because measures cannot divide two numbers",
+      "neither, profit margin must be computed in Power Query",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-calculate",
+    prompt:
+      "you need a measure that shows total sales for all regions, even when a region slicer is set, so you can compute each region share. which DAX pattern fits?",
+    options: [
+      "CALCULATE over total sales with ALL on the region column to remove the region filter",
+      "a calculated column that sums sales for each row",
+      "SUM of sales with no other function, since slicers never affect measures",
+      "SAMEPERIODLASTYEAR on the region column",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-marked-date-table",
+    prompt:
+      "a prior year sales measure with SAMEPERIODLASTYEAR returns blanks. the date table was built by hand and skips some days. what should you fix?",
+    options: [
+      "build a contiguous date table with one row per day and mark it as the date table",
+      "switch the sales table to DirectQuery so dates load live",
+      "change the measure into a calculated column",
+      "add row-level security on the date table",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-semi-additive",
+    prompt:
+      "an inventory level measure shows a yearly total far higher than any month ever held. what kind of measure should inventory be?",
+    options: [
+      "semi-additive, taking the value at the last date of the period instead of summing months",
+      "fully additive, summing every month like sales amounts",
+      "a calculated column summed across all rows",
+      "a forecast added from the Analytics pane",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-edit-interactions",
+    prompt:
+      "clicking a bar in one chart removes data from a trend chart you want to keep whole on the page. how do you keep the trend visible but show the selection?",
+    options: [
+      "use Edit interactions and set the trend chart to Highlight for that visual",
+      "set up drillthrough to a new page for the trend chart",
+      "turn on sync slicers for the page",
+      "add row-level security so the trend ignores the bar",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-drillthrough",
+    prompt:
+      "managers want to right-click a region on the summary page and jump to a detail page already filtered to that region. how do you set that up?",
+    options: [
+      "put the region field in the Drillthrough well on the detail page",
+      "add a drill down hierarchy to the summary chart",
+      "use Edit interactions to filter the detail page",
+      "create a paginated report for each region",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-key-influencers",
+    prompt:
+      "the service team asks what factors drive low satisfaction scores the most. which visual answers that directly?",
+    options: [
+      "the key influencers visual, which ranks factors that push the score up or down",
+      "the decomposition tree, which breaks a total down by dimensions you choose",
+      "a forecast on a line chart, which projects the score forward",
+      "a paginated report, which lists every survey response",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-paginated-report",
+    prompt:
+      "finance needs a 40-page customer statement that prints with exact layout every month. which kind of report fits?",
+    options: [
+      "a paginated report built for pixel-exact, multi-page printing",
+      "an interactive Power BI report with a mobile layout",
+      "a dashboard pinned with key influencers visuals",
+      "a drillthrough page for each customer",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-forecast",
+    prompt:
+      "you open the Analytics pane on a line chart of monthly sales, but Forecast is not available. what is the likely prerequisite you are missing?",
+    options: [
+      "the x-axis must be a continuous date axis",
+      "the sales measure must be a calculated column",
+      "the report must be a paginated report",
+      "the dataset must be endorsed as Certified",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-workspace-roles",
+    prompt:
+      "executives need to read the finished reports but should never see drafts or edit anything. how should you give them access?",
+    options: [
+      "publish an app and give executives the app rather than a workspace role",
+      "add them as Contributors so they can see everything",
+      "add them as Admins so they can manage what they see",
+      "add them as Members so they can share with their teams",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-row-level-security",
+    prompt:
+      "you set up region roles, but a manager added to the workspace as a Member still sees every region. why?",
+    options: [
+      "row-level security filters only people in the Viewer role, so Members see every row",
+      "the roles need a forecast before they filter data",
+      "row-level security only works on paginated reports",
+      "the manager needs a data gateway for the filter to apply",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-gateway",
+    prompt:
+      "a scheduled refresh in the service fails for a report that reads a SQL Server on the company network. cloud sources refresh fine. what should you check first?",
+    options: [
+      "whether an on-premises data gateway is installed, online and connected to that source",
+      "whether the report has a marked date table",
+      "whether the dataset is endorsed as Promoted",
+      "whether the workspace has at least one Viewer",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pl300-endorsement",
+    prompt:
+      "a teammate with write access wants to mark a dataset as trusted today, but only authorized reviewers can certify it. what can the teammate apply now?",
+    options: [
+      "the Promoted badge, which anyone with write permission on the item can set",
+      "the Certified badge, since write access is enough",
+      "a sensitivity label, which is the same as endorsement",
+      "the Master data badge, which any Member can set",
+    ],
+    correctIndex: 0,
+  },
+
+  // ─── Evaluating AI Agents ───
+  // Applied cards for the guided program terms. Each right answer follows the
+  // term row in its migration, which names the public source.
+  {
+    termId: "eva-eval-vs-testing",
+    prompt:
+      "your team's agent passed its one unit test, but users say some answers are wrong even though the wording looks fine. what should you change about how you check it?",
+    options: [
+      "score a set of real examples with evaluators, since the same question can get many acceptable or wrong answers",
+      "add more exact-match unit tests so every reply must equal one fixed string",
+      "run a load test to see whether the agent slows down under traffic",
+      "raise the model temperature so answers vary and bugs surface faster",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-router",
+    prompt:
+      "your agent keeps answering sales questions from memory instead of calling the sales lookup skill. which part of the agent made the wrong choice?",
+    options: [
+      "the router, which decides whether to call a skill, call a tool or answer directly",
+      "the skill, because the sales lookup returned the wrong rows",
+      "the trace, because it recorded the steps in the wrong order",
+      "the eval set, because it did not include sales questions",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-skill",
+    prompt:
+      "the router correctly sends a request to the chart step, but the chart code it returns will not run. where is the problem?",
+    options: [
+      "in the skill, the block of logic that does the work once the router has picked it",
+      "in the router, because it should have answered directly",
+      "in agent memory, because it forgot the previous answer",
+      "in the eval set, because it has too few examples",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-agent-memory",
+    prompt:
+      "traces show the agent runs the same database query three times in one run, even though the first result was already there. what should you look at?",
+    options: [
+      "agent memory, the shared state that should carry the first result to later steps",
+      "the router prompt, because it picks the wrong skill on the first step",
+      "the judge rubric, because it scores the answer too harshly",
+      "the instrumentation, because it records spans twice",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-eval-set",
+    prompt:
+      "you want to know whether next week's prompt change makes the agent better or worse. what do you need to build first?",
+    options: [
+      "an eval set of real test inputs with expected outputs that you rerun after every change",
+      "a dashboard of daily active users",
+      "a longer system prompt that lists every rule",
+      "a second agent that answers the same questions",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-observability",
+    prompt:
+      "a user reports a bad answer from yesterday, and you have no idea which steps the agent took. what was missing from the start?",
+    options: [
+      "observability, so each step, its inputs, outputs and timing were recorded",
+      "a convergence score, so you know how many steps were optimal",
+      "a bigger model, so bad answers happen less often",
+      "human annotation, so a reviewer labels every answer",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-instrumentation",
+    prompt:
+      "you set up Phoenix, but no traces appear from your agent. what step did you most likely skip?",
+    options: [
+      "instrumenting the app so its model and tool calls emit spans to the collector",
+      "writing an LLM judge prompt for each skill",
+      "building an eval set from production questions",
+      "turning on label design for the judge",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-trace",
+    prompt:
+      "you want to see, for one user request, the router choice, each tool call and the final answer in order. what do you open?",
+    options: [
+      "the trace for that request, which links all its spans end to end",
+      "a single span, which holds just one model call",
+      "the experiment comparison view for last week",
+      "the eval set the request came from",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-span",
+    prompt:
+      "you only want to score whether the router passed the right parameters on one call. what level should the evaluator attach to?",
+    options: [
+      "the span for that router call, since router checks are usually per span",
+      "the whole session across every turn",
+      "the experiment as a single average score",
+      "the dataset as a whole",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-opentelemetry",
+    prompt:
+      "your manager worries about being locked into one tracing vendor. what would you point to?",
+    options: [
+      "the agent is traced with OpenTelemetry, an open standard, so traces can go to another backend",
+      "the eval set is stored in a spreadsheet anyone can open",
+      "the LLM judge uses binary labels, which any tool can read",
+      "the agent has fewer than five skills, so it is easy to move",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-code-based-eval",
+    prompt:
+      "you need to check that every chart request returns valid, runnable chart code. which evaluator fits best?",
+    options: [
+      "a code-based evaluator that runs or parses the code, since there is a clear right answer",
+      "an LLM judge asked to rate the chart on a 1 to 10 scale",
+      "human annotation of every chart by an analyst",
+      "a convergence score across similar chart requests",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-llm-as-judge",
+    prompt:
+      "you need to score whether answers are relevant to the question, and there is no single correct string. what is the usual automated approach?",
+    options: [
+      "an LLM-as-a-judge with a written rubric that labels each answer relevant or irrelevant",
+      "an exact-match check against one stored answer",
+      "counting the words in each answer",
+      "measuring how long each answer took",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-human-annotation",
+    prompt:
+      "before trusting a new LLM judge, you need ground truth labels on fifty tricky answers. where do those come from?",
+    options: [
+      "human annotation, with reviewers labeling the answers by hand",
+      "the judge itself, run twice to confirm its labels",
+      "a code-based check that compares string length",
+      "the convergence score for each answer",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-router-eval",
+    prompt:
+      "traces show the agent picks the right tool but often passes last month when the user asked for last quarter. what eval catches this?",
+    options: [
+      "a router evaluation that checks both tool choice and parameter extraction",
+      "a skill evaluation that scores the chart output",
+      "a convergence score on the number of steps",
+      "production monitoring of daily usage",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-skill-eval",
+    prompt:
+      "routing is correct, but you suspect the analysis step returns wrong averages. what should you add?",
+    options: [
+      "a skill evaluation on the analysis step that scores its output for the inputs it got",
+      "a router evaluation on tool choice",
+      "a trajectory evaluation of the full path",
+      "more OpenTelemetry attributes on the trace",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-trajectory-eval",
+    prompt:
+      "the agent gets the right final answer, but you suspect it takes a wasteful route with repeated tool calls. what check looks at that?",
+    options: [
+      "a trajectory evaluation of the ordered tool calls across the whole run",
+      "a code-based check on the final answer format",
+      "a skill evaluation of the last step only",
+      "an exact-match test on the final answer",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-convergence-score",
+    prompt:
+      "you want one number that shows whether a prompt change made the agent take fewer steps on similar questions. what do you compute?",
+    options: [
+      "a convergence score, the average of fewest steps over actual steps for similar queries",
+      "the share of test examples the judge marked correct",
+      "the agreement rate between two human reviewers",
+      "the average token count per answer",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-experiment",
+    prompt:
+      "you want to compare two models on the same questions with the same evaluators before picking one. what do you run?",
+    options: [
+      "an experiment for each model over the same eval set, then compare scores and examples",
+      "a single chat with each model and go with your gut",
+      "production monitoring for a week on each model",
+      "a router evaluation on one span",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-regression",
+    prompt:
+      "the new prompt raised the average score, but three refund questions that used to pass now fail. what are those three?",
+    options: [
+      "regressions, examples that got worse than in the previous experiment",
+      "improvements, since the average went up",
+      "outliers that should be deleted from the eval set",
+      "spans that were not instrumented",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-judge-validation",
+    prompt:
+      "your judge agrees with reviewers 92 percent of the time, but you have not checked failures. what should you do before trusting it?",
+    options: [
+      "validate the judge on held-out human labels with real failures and measure how many it catches",
+      "ship it, since 92 percent agreement is high enough",
+      "ask the same judge to grade its own labels",
+      "switch the judge to the newest model version and skip checking",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-label-design",
+    prompt:
+      "your judge returns a 1 to 10 score and the same answer gets a 6 one run and an 8 the next. what change usually steadies it?",
+    options: [
+      "switch to clear categorical labels such as correct or incorrect, each with a written definition",
+      "add more numbers so the judge has a 1 to 100 scale",
+      "remove the rubric so the judge can decide freely",
+      "run the judge only on the easiest examples",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "eva-production-monitoring",
+    prompt:
+      "the agent passed every experiment, but a data source changes next month. how do you notice if quality drops after launch?",
+    options: [
+      "production monitoring that runs the same evals on live traces and tracks scores over time",
+      "rerun the old experiment once a year",
+      "ask users to email when something goes wrong",
+      "add more skills so the agent has backups",
+    ],
+    correctIndex: 0,
+  },
+
+  // ─── Payer and PBM ───
+  // Applied cards for the guided program terms. Each right answer follows the
+  // term row in its migration, which names the public source.
+  {
+    termId: "pbm-star-ratings",
+    prompt:
+      "a Medicare Advantage plan sits at 3.5 stars overall. the CFO asks why getting to 4 matters so much. what is the best answer?",
+    options: [
+      "at 4 stars or more the plan earns a quality bonus payment, so half a star is worth real money",
+      "at 4 stars CMS lets the plan skip its annual formulary review",
+      "at 4 stars pharmacies must join the plan network",
+      "at 4 stars the plan no longer has to report adherence measures",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-cutpoints",
+    prompt:
+      "your plan raised its statin adherence rate by two points but still dropped from 5 to 4 stars on that measure. what is the likely explanation?",
+    options: [
+      "the cut points moved up because they are set after the year from all plans scores, within guardrails",
+      "CMS lowered the weight of the measure from 3 to 1",
+      "the plan forgot to submit its PDE data",
+      "adherence measures only count members under 65",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-pdc",
+    prompt:
+      "a member filled a statin on time all year except for a 75 day gap. you need to know if they count as adherent for the Star measure. what do you calculate?",
+    options: [
+      "the proportion of days covered from the first fill to period end, adherent at 80 percent or more",
+      "the number of refills left on the prescription",
+      "the medication possession ratio over the past 30 days only",
+      "the share of the drug cost paid by the member",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-adherence-measures",
+    prompt:
+      "you have budget for one pharmacy outreach program to move the overall Part D Star rating. which measures give the most lift per point?",
+    options: [
+      "the three adherence measures for diabetes drugs, RAS antagonists and statins, each weighted 3",
+      "the MPF price accuracy measure, weighted 1",
+      "the SUPD measure, weighted 1",
+      "the MTM CMR completion rate, weighted 1",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-supd",
+    prompt:
+      "a report lists members aged 55 with two diabetes drug fills this year and no statin fill. which Star measure do they hurt?",
+    options: [
+      "Statin Use in Persons with Diabetes, which counts members with diabetes who got a statin",
+      "medication adherence for cholesterol, which tracks statin PDC",
+      "MTM CMR completion rate, which tracks medication reviews",
+      "members choosing to leave the plan",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-mtm-cmr",
+    prompt:
+      "members enrolled in the plan medication therapy management program are not getting full medication reviews. which Star measure suffers?",
+    options: [
+      "the MTM program completion rate for CMR",
+      "medication adherence for hypertension",
+      "statin use in persons with diabetes",
+      "getting needed prescription drugs",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-mlr",
+    prompt:
+      "a Part D plan spent 82 percent of revenue on drug costs and quality. what does that mean for the plan?",
+    options: [
+      "it is under the 85 percent MLR minimum and must pay the shortfall back to CMS",
+      "it beat the target and earns a quality bonus",
+      "it must raise pharmacy dispensing fees",
+      "nothing, since MLR only applies to commercial plans",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-rebate",
+    prompt:
+      "the list price of a brand is 600 dollars, but the plan's net cost is about 350 dollars after the maker pays the PBM for preferred placement. what explains the gap?",
+    options: [
+      "manufacturer rebates paid after the claim in return for formulary position",
+      "the pharmacy dispensing fee",
+      "the member copay card",
+      "DIR fees charged to the pharmacy",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-spread-pricing",
+    prompt:
+      "a state audit finds the PBM billed Medicaid 40 dollars for a generic fill and paid the pharmacy 12, keeping the rest. what is this contract model?",
+    options: [
+      "spread pricing, where the PBM keeps the gap between plan price and pharmacy payment",
+      "pass-through pricing with a fixed admin fee",
+      "a manufacturer chargeback",
+      "a 340B duplicate discount",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-pass-through",
+    prompt:
+      "a state wants its Medicaid plans to pay exactly what pharmacies are paid, with the PBM earning only a set fee. what does it require?",
+    options: [
+      "pass-through pricing with a disclosed administrative fee",
+      "spread pricing with an audit clause",
+      "a lower MAC list for generics",
+      "a second specialty tier",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-mac-list",
+    prompt:
+      "an independent pharmacy is paid less for a generic than it paid the wholesaler. which pricing tool set that payment?",
+    options: [
+      "the PBM maximum allowable cost list, which caps generic reimbursement",
+      "the drug WAC as published in compendia",
+      "the Medicaid best price",
+      "the Part D out-of-pocket cap",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-dir-fees",
+    prompt:
+      "a pharmacy owner says that before 2024 she was charged fees months after Part D claims paid. what changed?",
+    options: [
+      "pharmacy price concessions, once charged as DIR fees, now must be in the negotiated price at the point of sale",
+      "CMS banned all manufacturer rebates in Part D",
+      "PBMs now must pay pharmacies at WAC",
+      "Part D plans were moved to spread pricing",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-formulary-tier",
+    prompt:
+      "a manufacturer offers a bigger rebate if its brand moves to a lower copay level on the drug list. what are they negotiating?",
+    options: [
+      "the formulary tier, which sets what the member pays",
+      "the prior authorization criteria",
+      "the pharmacy network",
+      "the MAC price for the drug",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-formulary-exclusion",
+    prompt:
+      "for next year a commercial PBM drops a brand from coverage entirely because a rival offered a better net price. members can still ask for an exception. what is this?",
+    options: [
+      "a formulary exclusion",
+      "a step therapy edit",
+      "a quantity limit",
+      "a tier change",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-protected-classes",
+    prompt:
+      "a Part D plan wants to exclude a new antidepressant to get leverage in rebate talks. why will that not work?",
+    options: [
+      "antidepressants are one of the six protected classes where Part D must cover all or substantially all drugs",
+      "antidepressants are always Part B drugs",
+      "antidepressants never have rebates",
+      "CMS sets the price of all antidepressants",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-prior-authorization",
+    prompt:
+      "a claim for a GLP-1 rejects at the pharmacy until the prescriber shows the member has type 2 diabetes. what tool is the plan using?",
+    options: [
+      "prior authorization, which requires approval against coverage criteria before payment",
+      "step therapy, which requires trying another drug first",
+      "a formulary exclusion",
+      "a refill too soon edit",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-step-therapy",
+    prompt:
+      "the plan pays for the newer drug only if claims history shows the member already tried metformin. what tool is this?",
+    options: [
+      "step therapy",
+      "prior authorization based on diagnosis",
+      "a quantity limit",
+      "a specialty tier",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-specialty-pharmacy",
+    prompt:
+      "a member's new biologic needs cold-chain shipping, injection training and monitoring. where is the plan likely to send the prescription?",
+    options: [
+      "to a specialty pharmacy that handles complex, high-cost drugs and patient support",
+      "to any retail pharmacy in the standard network",
+      "to the plan mail-order pharmacy for maintenance generics",
+      "to the prescriber office for dispensing",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-ira-part-d-redesign",
+    prompt:
+      "a PBM leader says the plan now carries far more risk on very expensive drugs than it did in 2023. what change is she describing?",
+    options: [
+      "the IRA Part D redesign, which capped member costs and raised plan liability above the cap to 60 percent",
+      "the 2014 copay coupon bulletin",
+      "the 340B contract pharmacy rules",
+      "the CMS Star Ratings guardrails",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-prescription-payment-plan",
+    prompt:
+      "a member faces a 2,000 dollar bill on the first fill of a cancer drug in January and cannot pay it at once. what Part D option helps?",
+    options: [
+      "the Medicare Prescription Payment Plan, which spreads out-of-pocket costs into monthly bills",
+      "a manufacturer copay card",
+      "step therapy to a cheaper drug",
+      "a formulary exception to a lower tier",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-drug-price-negotiation",
+    prompt:
+      "from January 2026 a few high-spend Part D brands have a maximum fair price set with CMS. what program set it?",
+    options: [
+      "Medicare drug price negotiation under the Inflation Reduction Act",
+      "the Medicaid drug rebate program",
+      "the 340B drug pricing program",
+      "Part D DIR reporting",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-ncpdp-telecom",
+    prompt:
+      "you are designing a new point-of-sale program and need to know what fields a pharmacy claim sends and what a reject looks like. which standard do you read?",
+    options: [
+      "the NCPDP Telecommunication Standard for real-time pharmacy claims",
+      "the NCPDP SCRIPT standard for e-prescribing",
+      "the X12 837 standard for medical claims",
+      "the CMS Star Ratings technical notes",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-bin-pcn",
+    prompt:
+      "a technician keeps getting a claim sent to the wrong processor until she enters a number from the back of the card. what did she fix?",
+    options: [
+      "the BIN and PCN routing numbers",
+      "the prescriber NPI",
+      "the drug NDC",
+      "the member date of birth",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "pbm-340b",
+    prompt:
+      "a community health center buys outpatient drugs at deep discounts and dispenses some through contract pharmacies. what program is this?",
+    options: [
+      "the 340B Drug Pricing Program",
+      "the Medicaid drug rebate program",
+      "the Medicare Prescription Payment Plan",
+      "a manufacturer copay program",
+    ],
+    correctIndex: 0,
+  },
+
+  // ─── Pharma trade and channel ───
+  // Applied cards for the guided program terms. Each right answer follows the
+  // term row in its migration, which names the public source.
+  {
+    termId: "phc-wac",
+    prompt:
+      "the brand team is setting the price that will appear in pricing compendia and that wholesalers are invoiced against before any discounts. which price is this?",
+    options: [
+      "the wholesale acquisition cost, the list price to wholesalers before discounts or rebates",
+      "the average manufacturer price reported to CMS each quarter",
+      "the net price after rebates and fees",
+      "the best price given to any single customer",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-amp",
+    prompt:
+      "finance needs the figure that sets the basic Medicaid rebate on the brand each quarter. which price do they pull?",
+    options: [
+      "the average manufacturer price, since the brand rebate starts from AMP",
+      "the wholesale acquisition cost in compendia",
+      "the 340B ceiling price",
+      "the copay card maximum",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-best-price",
+    prompt:
+      "an account wants a 60 percent discount for one large customer. legal asks you to model the Medicaid impact first. why?",
+    options: [
+      "a deep discount to one customer can set a new best price and raise Medicaid rebates on every unit",
+      "any discount over 50 percent is banned by the Anti-Kickback Statute",
+      "discounts change the WAC printed in compendia",
+      "the discount would count toward the Part D out-of-pocket cap",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-gross-to-net",
+    prompt:
+      "the brand's sales at list price grew 10 percent, but net revenue was flat. what should the review focus on?",
+    options: [
+      "gross-to-net, the growth in rebates, discounts, chargebacks and copay support between list and net",
+      "the WAC increase, which should have lifted net revenue",
+      "wholesaler stocking, which only affects gross sales",
+      "the PhRMA Code, which caps net revenue",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-chargeback",
+    prompt:
+      "a hospital buys the drug through a wholesaler at a contract price below WAC. how does the wholesaler recover the difference?",
+    options: [
+      "it files a chargeback with the manufacturer for the gap between WAC and the contract price",
+      "it bills the hospital the full WAC and refunds later",
+      "it asks CMS to pay the difference",
+      "it raises the price to the next retail pharmacy",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-wholesalers",
+    prompt:
+      "for a primary care launch you need the drug in stock at almost every retail pharmacy within days of approval. who do you sign distribution agreements with first?",
+    options: [
+      "the big three wholesalers, McKesson, Cencora and Cardinal Health",
+      "the three largest PBMs",
+      "the largest group purchasing organizations",
+      "a limited network of two specialty pharmacies",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-edi-852",
+    prompt:
+      "you want to see how many days of inventory each wholesaler distribution center holds so you can spot a shortage early. which data feed do you use?",
+    options: [
+      "the wholesaler 852 product activity feed with on-hand and sales quantities",
+      "the 867 resale feed of sales to each customer",
+      "NCPDP pharmacy claims",
+      "the Medicaid state utilization file",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-edi-867",
+    prompt:
+      "you need to see which pharmacies bought the brand in launch week and validate the chargebacks against contracts. which data feed do you use?",
+    options: [
+      "the wholesaler 867 product transfer and resale feed",
+      "the 852 inventory feed",
+      "the CMS Star Ratings data",
+      "the FDA NDC directory",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-bona-fide-service-fee",
+    prompt:
+      "you are drafting a paid data agreement with a pharmacy chain. what must be true for the fee not to be treated as a price discount?",
+    options: [
+      "it pays fair market value for a real itemized service and is not passed on to customers, a bona fide service fee",
+      "it is paid once a year in a single lump sum",
+      "it is tied to how many units the pharmacy buys",
+      "it is paid in product instead of cash",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-specialty-distribution",
+    prompt:
+      "the oral tablet treats a common condition and needs no special handling, while the companion injectable needs cold chain and training. how would you set up distribution?",
+    options: [
+      "open retail distribution through wholesalers for the tablet, and specialty pharmacy distribution for the injectable",
+      "specialty pharmacy only for both, to keep the data rich",
+      "retail for both, since one channel is cheaper",
+      "direct to prescriber offices for both",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-limited-distribution",
+    prompt:
+      "a rare disease drug has a REMS that requires dispensing only by certified pharmacies and a small patient group. what distribution model fits?",
+    options: [
+      "a limited distribution network of a few certified specialty pharmacies",
+      "open distribution through all three wholesalers to every retail pharmacy",
+      "a PBM mail-order pharmacy only",
+      "over-the-counter distribution",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-copay-card",
+    prompt:
+      "commercially insured patients abandon the brand at the counter because their copay is 150 dollars. what manufacturer tool targets this?",
+    options: [
+      "a copay card that pays part of the commercial patient share at the pharmacy",
+      "a lower WAC for all customers",
+      "a chargeback to the pharmacy",
+      "a formulary exclusion request",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-federal-program-exclusion",
+    prompt:
+      "a Medicare Part D patient asks to use the brand's copay card. what is the right answer?",
+    options: [
+      "no, copay cards exclude federal program patients because of Anti-Kickback Statute risk",
+      "yes, as long as the pharmacy runs it as secondary",
+      "yes, but only in the catastrophic phase",
+      "yes, if the doctor signs a form",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-hub-services",
+    prompt:
+      "new patients wait weeks because offices struggle with benefit checks and prior authorization forms. what manufacturer program is built for this?",
+    options: [
+      "hub services that verify benefits, support prior authorization and connect patients to the pharmacy and copay help",
+      "a bigger sales force calling on prescribers",
+      "a limited distribution network",
+      "a WAC price cut",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-anti-kickback-statute",
+    prompt:
+      "a colleague proposes paying pharmacies a bonus for each new prescription of the brand they fill for Medicare patients. what law should stop this?",
+    options: [
+      "the Anti-Kickback Statute, which bans paying to induce business paid by federal programs",
+      "the PhRMA Code, which is a federal criminal law",
+      "the Medicaid best price rule",
+      "the FDA REMS rules",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-safe-harbor",
+    prompt:
+      "legal wants the new pharmacy data agreement written with set fees at fair market value in a signed contract of at least a year. what are they trying to fit?",
+    options: [
+      "the personal services and management contracts safe harbor under the Anti-Kickback Statute",
+      "the Medicaid best price exclusion list",
+      "the FDA REMS requirements",
+      "the Part D protected classes rule",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-phrma-code",
+    prompt:
+      "a field team member wants to take a pharmacy team to a ballgame to thank them. which industry standard says no?",
+    options: [
+      "the PhRMA Code, which bars entertainment and recreational items for health care professionals",
+      "the Medicaid drug rebate statute",
+      "the X12 867 standard",
+      "the FDA labeling rules",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-launch-readiness",
+    prompt:
+      "approval is in 30 days. stock is ready, but WAC is not in compendia and no hub vendor is contracted. what is the gap?",
+    options: [
+      "launch readiness, since the drug cannot be priced, processed or supported on day one",
+      "lifecycle management, since there is no second indication yet",
+      "gross-to-net, since rebates are not set",
+      "best price, since no discounts exist yet",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-lifecycle-management",
+    prompt:
+      "two years after launch the team plans a once-daily form and a new indication backed by new studies. what is this work called?",
+    options: [
+      "lifecycle management, extending the drug value with new forms and indications",
+      "launch readiness for the original approval",
+      "gross-to-net planning",
+      "channel data management",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-brand-plan",
+    prompt:
+      "your pharmacy program idea is good, but finance asks which goal it serves and what budget pays for it. what should you tie it to?",
+    options: [
+      "the brand plan goals and the annual operating plan that funds them",
+      "the FDA label only",
+      "the wholesaler 852 feed",
+      "the Medicaid best price",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-market-access-vs-account-management",
+    prompt:
+      "the brand just won preferred status with a big PBM, but pharmacies are not stocking it. which team owns the pharmacy side?",
+    options: [
+      "the customer engagement and account management team, while market access owned the PBM win",
+      "market access, since it owns every customer",
+      "the medical affairs team",
+      "the FDA regulatory team",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-pharmacy-kpi-review",
+    prompt:
+      "you meet a pharmacy chain each quarter to look at abandonment, time to fill and refill adherence against targets. what is this meeting?",
+    options: [
+      "a pharmacy KPI and benchmark review",
+      "a P&T committee review",
+      "a PBM network audit",
+      "a state board inspection",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-acip",
+    prompt:
+      "a new adult vaccine is FDA approved but uptake is slow and many plans do not cover it yet. what usually unlocks broad no-cost coverage?",
+    options: [
+      "an ACIP recommendation adopted by CDC, which most plans and Part D must cover without cost sharing",
+      "a WAC price cut",
+      "a copay card for Medicare patients",
+      "a limited distribution network",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-pharmacist-immunization-authority",
+    prompt:
+      "you are planning a pharmacy vaccine push in five states. why must you check each state separately?",
+    options: [
+      "pharmacist immunization authority is set by state law, which varies by vaccine, age and protocol",
+      "ACIP sets a different schedule for each state",
+      "each state picks its own wholesaler",
+      "Part D coverage varies by state",
+    ],
+    correctIndex: 0,
+  },
+  {
+    termId: "phc-vaccines-part-b-vs-part-d",
+    prompt:
+      "a pharmacy gives a Medicare patient a flu shot and a shingles shot on the same day. how are they billed?",
+    options: [
+      "flu goes to Part B, and shingles goes to the Part D plan with no cost sharing",
+      "both go to Part B",
+      "both go to the Part D plan",
+      "the patient pays cash for both",
+    ],
+    correctIndex: 0,
+  },
 ];
 
 // Lookup map — O(1) access by term id. Built once at module load.

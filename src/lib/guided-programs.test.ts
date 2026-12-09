@@ -42,7 +42,10 @@ describe('guided programs', () => {
   it('registers every program in the id list with matching ids', () => {
     expect([...GUIDED_PROGRAM_IDS].sort()).toEqual([
       'agentic-era-operator',
+      'ai-agent-evals',
       'copilot-studio-lab',
+      'payer-pbm',
+      'pharma-channel',
       'pl300-power-bi',
     ]);
     for (const id of GUIDED_PROGRAM_IDS) {
