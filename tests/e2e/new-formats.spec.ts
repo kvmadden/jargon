@@ -292,7 +292,7 @@ test.describe('daily reminder setting', () => {
     await expect(row).toBeVisible();
     await expect(page.getByTestId('reminder-toggle')).toHaveCount(0);
     const isPhone = /iPhone/.test(await page.evaluate(() => navigator.userAgent));
-    await expect(row).toContainText(isPhone ? 'add to Home Screen' : 'this browser cannot receive the reminder');
+    await expect(row).toContainText(isPhone ? 'add to home screen' : 'this browser cannot receive the reminder');
     await expect(page.getByText('coming with the iOS app')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
     await shot(page, 'reminder-setting');

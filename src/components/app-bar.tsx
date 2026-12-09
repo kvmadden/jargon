@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { FeedbackBubbleIcon } from '../features/feedback/icons';
 import { feedbackButtonLabel, useFeedbackUnread } from '../features/feedback/unread-store';
-import { appBarShowsWordmark, showsAppBar } from '../lib/app-chrome';
+import { PLACES, activePlace, appBarShowsWordmark, showsAppBar, showsNavigation } from '../lib/app-chrome';
 import { useUserStore } from '../stores/user-store';
 import { Wordmark } from './wordmark';
 
@@ -27,6 +27,25 @@ export function AppBar() {
         ) : (
           <span />
         )}
+        {showsNavigation(pathname) && (
+          <nav aria-label="main" data-top-nav="" className="hidden items-center gap-1 lg:flex">
+            {PLACES.map((place) => {
+              const active = activePlace(pathname) === place.id;
+              return (
+                <Link
+                  key={place.id}
+                  to={place.to}
+                  aria-current={active ? 'page' : undefined}
+                  className={`inline-flex min-h-[44px] items-center rounded-md px-4 text-sm transition-colors hover:bg-surface-card hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${
+                    active ? 'bg-surface-card font-semibold text-text-primary' : 'text-text-secondary'
+                  }`}
+                >
+                  {place.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -38,7 +57,7 @@ export function AppBar() {
               <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span>search</span>
-            <span className="hidden text-text-muted lg:inline">⌘K</span>
+            <span className="hidden text-text-muted [@media(hover:hover)_and_(pointer:fine)]:inline">⌘K</span>
           </button>
           <button
             type="button"

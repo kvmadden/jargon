@@ -2,6 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Home from './home';
+import { GUIDED_PROGRAMS } from '../lib/guided-programs';
+import { dayKey } from '../lib/plan';
 import { useUserStore } from '../stores/user-store';
 import { useSettingsStore } from '../stores/settings-store';
 import {
@@ -46,6 +48,7 @@ const MOCK_TERMS = [
 describe('Home route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.localStorage.clear();
     useUserStore.setState({
       user: { id: 'curator' } as any,
       session: null,
@@ -80,39 +83,33 @@ describe('Home route', () => {
     expect(screen.getByLabelText('loading home')).toBeInTheDocument();
   });
 
-  it('renders home content when data is loaded', async () => {
+  it('opens on one continue card with how much is due and how long it takes', async () => {
     render(
       <MemoryRouter>
         <Home />
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      // The wordmark lives in the app bar now, not in the home header.
-      // "coding" active domain by default, so it shows the coding paths like "git + cli"
-      expect(screen.getByText('git + cli')).toBeInTheDocument();
-    });
+    const card = await screen.findByRole('link', { name: /^continue: 1 due, about 1 min\. start$/i });
+    expect(card).toHaveAttribute('href', '/study');
+    expect(screen.getByRole('heading', { level: 1, name: '1 due, about 1 min' })).toBeInTheDocument();
+    // The path grid moved to the words screen. Today names where the new terms come from.
+    expect(screen.getByText(/1 new from git \+ cli/i)).toBeInTheDocument();
+    expect(screen.queryByText('dev concepts')).not.toBeInTheDocument();
+    // No plan yet: one clear way to make one.
+    expect(screen.getByText('no plan yet.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /set a goal/i })).toHaveAttribute('href', '/plan');
   });
 
-  it('shows the course card and only its path for a guided learner', async () => {
+  it('treats the course pinned to the profile as the goal today comes from', async () => {
     vi.mocked(fetchUserProfile).mockResolvedValue({
       user_id: 'learner',
       active_domain: 'ai',
       guided_program_id: 'agentic-era-operator',
     } as any);
     vi.mocked(fetchAllTerms).mockResolvedValue([
-      {
-        id: 'era-agent',
-        term: 'agent',
-        path: 'ai-agentic-era',
-        difficulty: 1,
-      },
-      {
-        id: 'ai-token',
-        term: 'token',
-        path: 'ai-foundations',
-        difficulty: 1,
-      },
+      { id: GUIDED_PROGRAMS['agentic-era-operator'].modules[0]!.termIds[0], term: 'agent', path: 'ai-agentic-era', difficulty: 1 },
+      { id: 'ai-token', term: 'token', path: 'ai-foundations', difficulty: 1 },
     ] as any);
 
     render(
@@ -121,15 +118,24 @@ describe('Home route', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(
-        screen.getByRole('region', {
-          name: /guided program: the second sword/i,
-        }),
-      ).toBeInTheDocument();
-      expect(screen.getByText('agentic era')).toBeInTheDocument();
-      expect(screen.queryByText('ai foundations')).not.toBeInTheDocument();
-    });
+    expect(await screen.findByRole('region', { name: /goal: the second sword/i })).toBeInTheDocument();
+    expect(screen.getByText(/new from the second sword/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /the whole plan/i })).toHaveAttribute('href', '/plan');
+  });
+
+  it('shows a saved goal with its pace', async () => {
+    window.localStorage.setItem(
+      'jargon-plan:curator',
+      JSON.stringify({ version: 1, goals: [{ id: 'g1', programId: 'pl300-power-bi', name: 'the exam', targetDate: '2099-01-01', startedOn: dayKey(), startMastered: 0, source: 'you' }] }),
+    );
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+    const goal = await screen.findByRole('region', { name: 'goal: the exam' });
+    expect(goal).toHaveTextContent('on pace');
+    expect(goal).toHaveTextContent('1 new term a day gets you there.');
   });
 
   it('shows error state with retry button when fetchAllTerms fails', async () => {
@@ -147,8 +153,7 @@ describe('Home route', () => {
     });
   });
 
-  it('renders genuine all-caught-up win-state hero card when everything is mastered and nothing is due', async () => {
-    // All terms in active domain (e.g. coding paths) fully mastered
+  it('says so when nothing is due and offers a review of what is known', async () => {
     const masteredProgress = {
       'term-1': {
         term_id: 'term-1',
@@ -157,11 +162,10 @@ describe('Home route', () => {
         correct_count: 4,
         incorrect_count: 0,
         next_review_at: new Date(Date.now() + 86400000 * 2).toISOString(), // due in 2 days
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
       },
     };
-
     vi.mocked(fetchUserProgress).mockResolvedValue(masteredProgress as any);
 
     render(
@@ -170,13 +174,8 @@ describe('Home route', () => {
       </MemoryRouter>,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText("// all caught up")).toBeInTheDocument();
-      expect(screen.getByText("you're all caught up. dictionary is at rest.")).toBeInTheDocument();
-      expect(screen.getByText(/next review in ~2 days/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /review anyway/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /wander the atlas/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /see what's new/i })).toBeInTheDocument();
-    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'done for today' })).toBeInTheDocument();
+    expect(screen.getByText(/next review in about 2 days/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /review anyway/i })).toHaveAttribute('href', '/study?more=1');
   });
 });

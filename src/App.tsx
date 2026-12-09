@@ -10,6 +10,7 @@ import { useToastStore, ToastHost } from './components/toast';
 import { StreakFreezeSheet } from './components/streak-freeze-sheet';
 import { CommandPaletteHost } from './components/command-palette-host';
 import { AppBar } from './components/app-bar';
+import { TabBar } from './components/tab-bar';
 import { FeedbackLauncher } from './features/feedback/feedback-launcher';
 import { ErrorBoundary } from './routes/error-boundary';
 
@@ -25,6 +26,9 @@ import Profile from './routes/profile';
 import TermDetail from './routes/term-detail';
 import WhatsNew from './routes/whats-new';
 import NotFound from './routes/not-found';
+import Plan from './routes/plan';
+import Words from './routes/words';
+import Study from './routes/study';
 
 // Lazy imports — heavy wizards (~3k LOC combined) that fire at most a few
 // times per user lifetime. Splitting these drops the initial bundle by
@@ -284,6 +288,36 @@ export default function App() {
               }
             />
             <Route
+              path="/plan"
+              element={
+                <AuthGate>
+                  <NeedsOnboarding>
+                    <Plan />
+                  </NeedsOnboarding>
+                </AuthGate>
+              }
+            />
+            <Route
+              path="/words"
+              element={
+                <AuthGate>
+                  <NeedsOnboarding>
+                    <Words />
+                  </NeedsOnboarding>
+                </AuthGate>
+              }
+            />
+            <Route
+              path="/study"
+              element={
+                <AuthGate>
+                  <NeedsOnboarding>
+                    <Study />
+                  </NeedsOnboarding>
+                </AuthGate>
+              }
+            />
+            <Route
               path="/path/:pathId"
               element={
                 <AuthGate>
@@ -477,6 +511,7 @@ export default function App() {
             <Route path="/showcase" element={<Showcase />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <TabBar />
         </Suspense>
       </ErrorBoundary>
       <ToastHost />

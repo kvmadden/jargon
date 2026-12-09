@@ -2,7 +2,7 @@
   "name": "jargon",
   "private": true,
   "license": "UNLICENSED",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "description": "Speak the room. A spaced-repetition game for technical vocabulary.",
   "type": "module",
   "scripts": {

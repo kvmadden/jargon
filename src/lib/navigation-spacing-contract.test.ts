@@ -14,8 +14,15 @@ const surfaces = [
   'src/routes/feedback.tsx',
   'src/features/feedback/feedback-launcher.tsx',
   'src/routes/whats-new.tsx',
-  'src/components/bottom-rail.tsx',
   'src/routes/path-detail.tsx',
+  'src/components/tab-bar.tsx',
+  'src/components/goal-card.tsx',
+  'src/routes/home.tsx',
+  'src/routes/plan.tsx',
+  'src/routes/words.tsx',
+  'src/routes/study.tsx',
+  'src/routes/guided-program.tsx',
+  'src/components/guided-program-card.tsx',
 ] as const;
 
 // Captures responsive-class suffixes, including [@media(...)]:py-1,

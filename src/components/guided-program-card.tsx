@@ -19,7 +19,7 @@ export function GuidedProgramCard({
       <div className="flex items-start gap-3">
         <div
           aria-hidden="true"
-          className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-accent-jargon/40 bg-bg-base font-mono text-sm text-accent-jargon-hi"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-accent-jargon/40 bg-bg-base font-mono text-sm text-accent-jargon-hi"
         >
           //
         </div>
