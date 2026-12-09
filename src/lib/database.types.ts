@@ -42,7 +42,9 @@ export type PathId =
   | 'ai-agent-evals'
   // pharmacy-business domain
   | 'payer-pbm'
-  | 'pharma-channel';
+  | 'pharma-channel'
+  // project-management domain
+  | 'pmp-exam';
 
 // Stage B+1.5 — multi-domain readiness.
 // B+1.9 — AI domain registered (paths/registry/groups; no content yet).
@@ -682,6 +684,11 @@ export const PATH_META: Record<
     label: 'pharma trade and channel',
     short: 'chn',
     subtitle: 'pricing, wholesalers, access and the rules around them',
+  },
+  'pmp-exam': {
+    label: 'pmp exam',
+    short: 'pmp',
+    subtitle: 'people, process and business environment, predictive to agile',
   },
 };
 

@@ -723,6 +723,169 @@ export const VISUALS: readonly VisualSpec[] = [
     ],
     interaction: 'tap-node',
   },
+  // ── PMP exam ─────────────────────────────────────────────────────────────
+
+  // Predictive planning in order: break the scope into a WBS, define and
+  // sequence the activities, estimate durations, find the critical path, then
+  // set the baseline the project is measured against.
+  // Source: https://www.gao.gov/products/gao-20-195g (Chapter 18, WBS, critical path and total float)
+  // Source: https://www.pmi.org/-/media/pmi/documents/public/pdf/certifications/new-pmp-examination-content-outline-2026.pdf (Domain II Tasks 2 and 8)
+  {
+    id: 'pmp-scope-to-schedule',
+    kind: 'flow',
+    title: 'from scope to a schedule baseline',
+    caption: 'the WBS feeds the activity list. the longest chain of linked activities is the critical path, and everything else has float.',
+    termIds: ['pmp-wbs', 'pmp-critical-path', 'pmp-total-float'],
+    nodes: [
+      { id: 'wbs', label: 'break scope into a WBS' },
+      { id: 'activities', label: 'list the activities' },
+      { id: 'sequence', label: 'link the dependencies' },
+      { id: 'durations', label: 'estimate durations' },
+      { id: 'critical', label: 'find the critical path' },
+      { id: 'baseline', label: 'set the baseline' },
+    ],
+    interaction: 'order',
+  },
+
+  // Earned value is the top of both indexes. CPI = EV / AC and SPI = EV / PV,
+  // all read at the same status date, and EAC = BAC / CPI when cost
+  // performance is expected to continue.
+  // Source: https://www.gao.gov/products/gao-20-195g (Table 23 and Chapter 19)
+  {
+    id: 'pmp-earned-value',
+    kind: 'hierarchy',
+    title: 'what earned value feeds',
+    caption: 'earned value is the top of both indexes. divide it by actual cost for CPI and by planned value for SPI. CPI then drives the forecast.',
+    termIds: ['pmp-earned-value', 'pmp-cpi', 'pmp-spi', 'pmp-eac'],
+    nodes: [
+      {
+        id: 'ev',
+        label: 'earned value (EV)',
+        termId: 'pmp-earned-value',
+        clue: 'The budgeted cost of the work actually finished.',
+      },
+      {
+        id: 'cpi',
+        label: 'CPI = EV / AC',
+        termId: 'pmp-cpi',
+        clue: 'Shows cost efficiency. Below 1 means the work cost more than planned.',
+      },
+      {
+        id: 'spi',
+        label: 'SPI = EV / PV',
+        termId: 'pmp-spi',
+        clue: 'Shows schedule progress. Below 1 means less work is done than planned.',
+      },
+      {
+        id: 'eac',
+        label: 'EAC = BAC / CPI',
+        termId: 'pmp-eac',
+        clue: 'The forecast total cost if cost performance carries on as it is.',
+      },
+    ],
+    edges: [
+      { from: 'ev', to: 'cpi' },
+      { from: 'ev', to: 'spi' },
+      { from: 'cpi', to: 'eac' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // Risk responses. Every identified risk goes in the register. Threats are
+  // avoided, transferred, mitigated or accepted, opportunities are exploited,
+  // shared, enhanced or accepted, and either kind is escalated when it is
+  // outside the project authority. Each threat response has a mirror.
+  // Source: https://uwaterloo.ca/ist-project-management-office/risk-responses
+  // Source: https://www.pmi.org/-/media/pmi/documents/public/pdf/certifications/new-pmp-examination-content-outline-2026.pdf (Domain III Tasks 1 and 5)
+  {
+    id: 'pmp-risk-responses',
+    kind: 'hierarchy',
+    title: 'the risk response types',
+    caption: 'threats: avoid, transfer, mitigate, accept. opportunities: exploit, share, enhance, accept. avoid mirrors exploit, transfer mirrors share, mitigate mirrors enhance.',
+    termIds: ['pmp-risk-register', 'pmp-threat-responses', 'pmp-opportunity-responses'],
+    nodes: [
+      {
+        id: 'register',
+        label: 'risk register',
+        termId: 'pmp-risk-register',
+        clue: 'The list of identified risks with owners and planned responses.',
+      },
+      {
+        id: 'threat',
+        label: 'threat responses',
+        termId: 'pmp-threat-responses',
+        clue: 'Avoid, transfer, mitigate or accept a risk that would hurt the project.',
+      },
+      {
+        id: 'opportunity',
+        label: 'opportunity responses',
+        termId: 'pmp-opportunity-responses',
+        clue: 'Exploit, share, enhance or accept a risk that would help the project.',
+      },
+      {
+        id: 'escalate',
+        label: 'escalate',
+        clue: 'Hand a risk outside the project authority to the level that owns it.',
+      },
+    ],
+    edges: [
+      { from: 'register', to: 'threat' },
+      { from: 'register', to: 'opportunity' },
+      { from: 'register', to: 'escalate' },
+    ],
+    interaction: 'tap-node',
+  },
+
+  // The three development approaches the exam outline names. About 40 percent
+  // of exam items are predictive and the other 60 percent adaptive or hybrid.
+  // Source: https://www.pmi.org/-/media/pmi/documents/public/pdf/certifications/new-pmp-examination-content-outline-2026.pdf (Exam content outline note and Domain II Task 1)
+  // Source: https://scrumguides.org/scrum-guide.html (sprints and the product backlog)
+  {
+    id: 'pmp-delivery-approaches',
+    kind: 'hierarchy',
+    title: 'predictive, agile or hybrid',
+    caption: 'predictive plans the scope up front and controls change. adaptive or agile plans a sprint at a time from the backlog. hybrid uses each where it fits.',
+    termIds: ['pmp-hybrid-approach', 'pmp-product-backlog', 'pmp-sprint'],
+    nodes: [
+      { id: 'approach', label: 'development approach' },
+      {
+        id: 'predictive',
+        label: 'predictive',
+        clue: 'Scope, schedule and cost are planned up front and changes go through change control.',
+      },
+      {
+        id: 'hybrid',
+        label: 'hybrid',
+        termId: 'pmp-hybrid-approach',
+        clue: 'One project mixes a fixed plan for some work with sprints for other work.',
+      },
+      {
+        id: 'agile',
+        label: 'adaptive or agile',
+        clue: 'Work is pulled from an ordered backlog and delivered in short cycles.',
+      },
+      {
+        id: 'backlog',
+        label: 'product backlog',
+        termId: 'pmp-product-backlog',
+        clue: 'The ordered list of everything the team might build next.',
+      },
+      {
+        id: 'sprint',
+        label: 'sprint',
+        termId: 'pmp-sprint',
+        clue: 'A fixed cycle of one month or less that ends in a usable increment.',
+      },
+    ],
+    edges: [
+      { from: 'approach', to: 'predictive' },
+      { from: 'approach', to: 'hybrid' },
+      { from: 'approach', to: 'agile' },
+      { from: 'agile', to: 'backlog' },
+      { from: 'agile', to: 'sprint' },
+    ],
+    interaction: 'tap-node',
+  },
 ];
 
 /** The edges of a spec. Flow and cycle derive them from node order. */

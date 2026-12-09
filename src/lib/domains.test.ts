@@ -336,7 +336,7 @@ describe('classifyJobToDomains (ranked options)', () => {
 
 describe('pharmacy-business domain', () => {
   it('is registered once, in its own group, with the two drill paths', () => {
-    expect(ALL_DOMAINS).toEqual(['coding', 'ai', 'pharmacy-business']);
+    expect(ALL_DOMAINS).toEqual(['coding', 'ai', 'pharmacy-business', 'project-management']);
     expect(DOMAIN_META['pharmacy-business'].paths).toEqual(['payer-pbm', 'pharma-channel']);
     expect(DOMAIN_META['pharmacy-business'].groupId).toBe('health-business');
     expect(domainsInGroup('health-business')).toEqual(['pharmacy-business']);
@@ -359,5 +359,36 @@ describe('pharmacy-business domain', () => {
   it('has Goal A and Goal B framing', () => {
     expect(DOMAIN_META['pharmacy-business'].goalDescription).toContain('Goal A:');
     expect(DOMAIN_META['pharmacy-business'].goalDescription).toContain('Goal B:');
+  });
+});
+
+describe('project-management domain', () => {
+  it('is registered once, in its own group, with the PMP drill path', () => {
+    expect(DOMAIN_META['project-management'].paths).toEqual(['pmp-exam']);
+    expect(DOMAIN_META['project-management'].groupId).toBe('project-delivery');
+    expect(domainsInGroup('project-delivery')).toEqual(['project-management']);
+    expect(domainsInGroup('knowledge-work')).not.toContain('project-management');
+    expect(DOMAIN_META['project-management'].recommendedFirstPath).toBe('pmp-exam');
+  });
+
+  it('shares no path with any other domain', () => {
+    const others = new Set([
+      ...DOMAIN_META.coding.paths,
+      ...DOMAIN_META.ai.paths,
+      ...DOMAIN_META['pharmacy-business'].paths,
+    ]);
+    for (const p of DOMAIN_META['project-management'].paths) {
+      expect(others.has(p)).toBe(false);
+    }
+  });
+
+  it('is pickable and survives asDomain', () => {
+    expect(pickableDomain('project-management')).toBe('project-management');
+    expect(asDomain('project-management')).toBe('project-management');
+  });
+
+  it('has Goal A and Goal B framing', () => {
+    expect(DOMAIN_META['project-management'].goalDescription).toContain('Goal A:');
+    expect(DOMAIN_META['project-management'].goalDescription).toContain('Goal B:');
   });
 });

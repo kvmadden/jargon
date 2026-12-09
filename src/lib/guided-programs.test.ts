@@ -47,6 +47,7 @@ describe('guided programs', () => {
       'payer-pbm',
       'pharma-channel',
       'pl300-power-bi',
+      'pmp-exam',
     ]);
     for (const id of GUIDED_PROGRAM_IDS) {
       expect(GUIDED_PROGRAMS[id].id).toBe(id);

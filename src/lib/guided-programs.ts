@@ -8,6 +8,7 @@ export const GUIDED_PROGRAM_IDS = [
   'ai-agent-evals',
   'payer-pbm',
   'pharma-channel',
+  'pmp-exam',
 ] as const;
 
 export type GuidedProgramId = (typeof GUIDED_PROGRAM_IDS)[number];
@@ -441,6 +442,84 @@ const PHARMA_CHANNEL_MODULES = [
   },
 ] as const satisfies readonly GuidedProgramModule[];
 
+// PMP exam drill. Five modules weighted to the PMI PMP Examination Content
+// Outline (July 2026): People 33 percent, Process 41 percent, Business
+// Environment 26 percent, with about 40 percent of items predictive and 60
+// percent adaptive or hybrid.
+// Source: https://www.pmi.org/-/media/pmi/documents/public/pdf/certifications/new-pmp-examination-content-outline-2026.pdf
+const PMP_EXAM_MODULES = [
+  {
+    id: 'leading-people',
+    number: 1,
+    title: 'leading people',
+    theme: 'people',
+    summary: 'Servant leadership, ground rules, stakeholders and who owns what.',
+    termIds: [
+      'pmp-servant-leadership',
+      'pmp-team-charter',
+      'pmp-stakeholder-register',
+      'pmp-power-interest-grid',
+      'pmp-raci-chart',
+    ],
+  },
+  {
+    id: 'scope-schedule-and-reserves',
+    number: 2,
+    title: 'scope, schedule and reserves',
+    theme: 'process, predictive',
+    summary: 'Breaking down scope, finding the critical path and float, compressing the schedule and holding reserves.',
+    termIds: [
+      'pmp-wbs',
+      'pmp-critical-path',
+      'pmp-total-float',
+      'pmp-schedule-compression',
+      'pmp-management-reserve',
+    ],
+  },
+  {
+    id: 'earned-value',
+    number: 3,
+    title: 'earned value',
+    theme: 'process, finance',
+    summary: 'Planned value, earned value, CPI, SPI and the forecast at completion.',
+    termIds: [
+      'pmp-planned-value',
+      'pmp-earned-value',
+      'pmp-cpi',
+      'pmp-spi',
+      'pmp-eac',
+    ],
+  },
+  {
+    id: 'agile-and-hybrid-delivery',
+    number: 4,
+    title: 'agile and hybrid delivery',
+    theme: 'adaptive and hybrid',
+    summary: 'The product owner, the backlog, sprints, velocity and mixing approaches.',
+    termIds: [
+      'pmp-product-owner',
+      'pmp-product-backlog',
+      'pmp-sprint',
+      'pmp-velocity',
+      'pmp-hybrid-approach',
+    ],
+  },
+  {
+    id: 'change-risk-and-issues',
+    number: 5,
+    title: 'change, risk and issues',
+    theme: 'business environment',
+    summary: 'The change control board, the risk register, risk responses and the issue log.',
+    termIds: [
+      'pmp-change-control-board',
+      'pmp-risk-register',
+      'pmp-threat-responses',
+      'pmp-opportunity-responses',
+      'pmp-issue-log',
+    ],
+  },
+] as const satisfies readonly GuidedProgramModule[];
+
 export const GUIDED_PROGRAMS: Record<GuidedProgramId, GuidedProgram> = {
   'agentic-era-operator': {
     id: 'agentic-era-operator',
@@ -501,6 +580,16 @@ export const GUIDED_PROGRAMS: Record<GuidedProgramId, GuidedProgram> = {
     pathId: 'pharma-channel',
     duration: '4 modules · 25 terms',
     modules: PHARMA_CHANNEL_MODULES,
+  },
+  'pmp-exam': {
+    id: 'pmp-exam',
+    title: 'PMP exam',
+    eyebrow: 'certification prep',
+    subtitle: 'Five guided modules weighted to the 2026 PMP exam outline, from predictive plans to agile teams.',
+    domain: 'project-management',
+    pathId: 'pmp-exam',
+    duration: '5 modules · 25 terms',
+    modules: PMP_EXAM_MODULES,
   },
 };
 

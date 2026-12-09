@@ -77,6 +77,7 @@ const PATH_ICONS: Record<PathId, string> = {
   'ai-agent-evals': 'magnifying-glass',
   'payer-pbm': 'pill',
   'pharma-channel': 'truck',
+  'pmp-exam': 'flag-checkered',
 };
 
 export function PathGlyph({
