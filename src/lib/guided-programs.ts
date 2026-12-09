@@ -5,6 +5,9 @@ export const GUIDED_PROGRAM_IDS = [
   'agentic-era-operator',
   'copilot-studio-lab',
   'pl300-power-bi',
+  'ai-agent-evals',
+  'payer-pbm',
+  'pharma-channel',
 ] as const;
 
 export type GuidedProgramId = (typeof GUIDED_PROGRAM_IDS)[number];
@@ -250,6 +253,194 @@ const PL300_MODULES = [
   },
 ] as const satisfies readonly GuidedProgramModule[];
 
+const AGENT_EVALS_MODULES = [
+  {
+    id: 'why-agents-need-evals',
+    number: 1,
+    title: 'why agents need evals',
+    theme: 'foundations',
+    summary: 'Why agents need scored examples, and the router, skills and memory you will evaluate.',
+    termIds: [
+      'eva-eval-vs-testing',
+      'eva-router',
+      'eva-skill',
+      'eva-agent-memory',
+      'eva-eval-set',
+    ],
+  },
+  {
+    id: 'tracing',
+    number: 2,
+    title: 'tracing',
+    theme: 'observability',
+    summary: 'See every step with instrumentation, traces and spans.',
+    termIds: [
+      'eva-observability',
+      'eva-instrumentation',
+      'eva-trace',
+      'eva-span',
+      'eva-opentelemetry',
+    ],
+  },
+  {
+    id: 'evaluating-each-piece',
+    number: 3,
+    title: 'evaluating each piece',
+    theme: 'evaluators',
+    summary: 'Pick code, judge or human checks, then score the router, skills and path.',
+    termIds: [
+      'eva-code-based-eval',
+      'eva-llm-as-judge',
+      'eva-human-annotation',
+      'eva-router-eval',
+      'eva-skill-eval',
+      'eva-trajectory-eval',
+      'eva-convergence-score',
+    ],
+  },
+  {
+    id: 'improve-and-monitor',
+    number: 4,
+    title: 'improve and monitor',
+    theme: 'experiments',
+    summary: 'Compare versions with experiments, trust your judge and watch production.',
+    termIds: [
+      'eva-experiment',
+      'eva-regression',
+      'eva-judge-validation',
+      'eva-label-design',
+      'eva-production-monitoring',
+    ],
+  },
+] as const satisfies readonly GuidedProgramModule[];
+
+const PAYER_PBM_MODULES = [
+  {
+    id: 'stars-and-quality',
+    number: 1,
+    title: 'stars and quality',
+    theme: 'medicare stars',
+    summary: 'How Star Ratings, cut points and the pharmacy measures decide plan revenue.',
+    termIds: [
+      'pbm-star-ratings',
+      'pbm-cutpoints',
+      'pbm-pdc',
+      'pbm-adherence-measures',
+      'pbm-supd',
+      'pbm-mtm-cmr',
+    ],
+  },
+  {
+    id: 'money-flows',
+    number: 2,
+    title: 'money flows',
+    theme: 'economics',
+    summary: 'MLR, rebates, spread and pass-through pricing, MAC lists and DIR.',
+    termIds: [
+      'pbm-mlr',
+      'pbm-rebate',
+      'pbm-spread-pricing',
+      'pbm-pass-through',
+      'pbm-mac-list',
+      'pbm-dir-fees',
+    ],
+  },
+  {
+    id: 'benefit-design',
+    number: 3,
+    title: 'benefit design',
+    theme: 'formulary',
+    summary: 'Tiers, exclusions, protected classes, utilization management and specialty.',
+    termIds: [
+      'pbm-formulary-tier',
+      'pbm-formulary-exclusion',
+      'pbm-protected-classes',
+      'pbm-prior-authorization',
+      'pbm-step-therapy',
+      'pbm-specialty-pharmacy',
+    ],
+  },
+  {
+    id: 'policy-and-plumbing',
+    number: 4,
+    title: 'policy and plumbing',
+    theme: 'policy',
+    summary: 'The IRA changes, the claim standard and the 340B program.',
+    termIds: [
+      'pbm-ira-part-d-redesign',
+      'pbm-prescription-payment-plan',
+      'pbm-drug-price-negotiation',
+      'pbm-ncpdp-telecom',
+      'pbm-bin-pcn',
+      'pbm-340b',
+    ],
+  },
+] as const satisfies readonly GuidedProgramModule[];
+
+const PHARMA_CHANNEL_MODULES = [
+  {
+    id: 'price-and-gross-to-net',
+    number: 1,
+    title: 'price and gross-to-net',
+    theme: 'pricing',
+    summary: 'WAC, AMP, best price, gross-to-net and chargebacks.',
+    termIds: [
+      'phc-wac',
+      'phc-amp',
+      'phc-best-price',
+      'phc-gross-to-net',
+      'phc-chargeback',
+    ],
+  },
+  {
+    id: 'the-channel-and-its-data',
+    number: 2,
+    title: 'the channel and its data',
+    theme: 'distribution',
+    summary: 'Wholesalers, 852 and 867 feeds, data agreements and specialty channels.',
+    termIds: [
+      'phc-wholesalers',
+      'phc-edi-852',
+      'phc-edi-867',
+      'phc-bona-fide-service-fee',
+      'phc-specialty-distribution',
+      'phc-limited-distribution',
+    ],
+  },
+  {
+    id: 'access-support-and-the-rules',
+    number: 3,
+    title: 'access, support and the rules',
+    theme: 'legal and regulatory',
+    summary: 'Copay cards, hubs, the Anti-Kickback Statute, safe harbors and the PhRMA Code.',
+    termIds: [
+      'phc-copay-card',
+      'phc-federal-program-exclusion',
+      'phc-hub-services',
+      'phc-anti-kickback-statute',
+      'phc-safe-harbor',
+      'phc-phrma-code',
+    ],
+  },
+  {
+    id: 'launch-accounts-and-vaccines',
+    number: 4,
+    title: 'launch, accounts and vaccines',
+    theme: 'execution',
+    summary: 'Launch, lifecycle, plans, account work and the adult vaccine channel.',
+    termIds: [
+      'phc-launch-readiness',
+      'phc-lifecycle-management',
+      'phc-brand-plan',
+      'phc-market-access-vs-account-management',
+      'phc-pharmacy-kpi-review',
+      'phc-acip',
+      'phc-pharmacist-immunization-authority',
+      'phc-vaccines-part-b-vs-part-d',
+    ],
+  },
+] as const satisfies readonly GuidedProgramModule[];
+
 export const GUIDED_PROGRAMS: Record<GuidedProgramId, GuidedProgram> = {
   'agentic-era-operator': {
     id: 'agentic-era-operator',
@@ -280,6 +471,36 @@ export const GUIDED_PROGRAMS: Record<GuidedProgramId, GuidedProgram> = {
     pathId: 'cert-pl300',
     duration: '4 modules · 20 terms',
     modules: PL300_MODULES,
+  },
+  'ai-agent-evals': {
+    id: 'ai-agent-evals',
+    title: 'Evaluating AI Agents',
+    eyebrow: 'course companion',
+    subtitle: 'Four guided modules that pair with the free DeepLearning.AI course Evaluating AI Agents.',
+    domain: 'ai',
+    pathId: 'ai-agent-evals',
+    duration: '4 modules · 22 terms',
+    modules: AGENT_EVALS_MODULES,
+  },
+  'payer-pbm': {
+    id: 'payer-pbm',
+    title: 'Payer and PBM',
+    eyebrow: 'interview prep',
+    subtitle: 'Four guided modules on Stars, money flows, benefit design and Part D policy.',
+    domain: 'pharmacy-business',
+    pathId: 'payer-pbm',
+    duration: '4 modules · 24 terms',
+    modules: PAYER_PBM_MODULES,
+  },
+  'pharma-channel': {
+    id: 'pharma-channel',
+    title: 'Pharma trade and channel',
+    eyebrow: 'interview prep',
+    subtitle: 'Four guided modules on pricing, the channel, the rules and launch execution.',
+    domain: 'pharmacy-business',
+    pathId: 'pharma-channel',
+    duration: '4 modules · 25 terms',
+    modules: PHARMA_CHANNEL_MODULES,
   },
 };
 

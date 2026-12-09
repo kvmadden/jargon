@@ -31,11 +31,11 @@ import type { PathId } from './database.types';
 // ────────────────────────────────────────────────────────────
 // Domain enum — extend this when adding a new domain
 // ────────────────────────────────────────────────────────────
-export type Domain = 'coding' | 'ai';
+export type Domain = 'coding' | 'ai' | 'pharmacy-business';
 
 export const DEFAULT_DOMAIN: Domain = 'coding';
 
-export const ALL_DOMAINS: Domain[] = ['coding', 'ai'];
+export const ALL_DOMAINS: Domain[] = ['coding', 'ai', 'pharmacy-business'];
 
 // ────────────────────────────────────────────────────────────
 // DomainGroup — meta-grouping of related domains (B+1.8)
@@ -55,7 +55,7 @@ export const ALL_DOMAINS: Domain[] = ['coding', 'ai'];
 // Each group has its own tagline; the brand umbrella ("the technology
 // vocabulary translator") sits ABOVE all groups.
 
-export type DomainGroupId = 'knowledge-work';
+export type DomainGroupId = 'knowledge-work' | 'health-business';
 
 export interface DomainGroupMeta {
   /** Display label shown in cross-domain navigation. */
@@ -74,6 +74,13 @@ export const DOMAIN_GROUPS: Record<DomainGroupId, DomainGroupMeta> = {
     // but content-empty); excel → microsoft-365 → power-platform extend
     // this list as they ship.
     domains: ['coding', 'ai'],
+  },
+  // The business side of pharmacy: payers, PBMs and manufacturers. Kept out
+  // of knowledge-work because its tagline is about technology.
+  'health-business': {
+    label: 'health business',
+    tagline: 'how drugs get covered, paid for and sold',
+    domains: ['pharmacy-business'],
   },
 };
 
@@ -246,6 +253,7 @@ Goal B: Talk to coding-masters family members — drop tool call, embedding, spr
       'ai-agentic-era',
       'cert-copilot-studio',
       'cert-pl300',
+      'ai-agent-evals',
     ],
     // ph:brain — line-art weight, recognizable AI signifier without
     // the rainbow ✨ cliché or the cartoon-robot trope.
@@ -260,6 +268,21 @@ Goal B: Talk shop with engineers and AI-builders — drop tool call, context win
     // happens to also be paths[0]; flagged explicitly so future reorders
     // don't accidentally change the recommendation.
     recommendedFirstPath: 'ai-foundations',
+  },
+  'pharmacy-business': {
+    label: 'pharmacy business',
+    tagline: 'payers, pbms and the drug channel',
+    // The audience is a pharmacist moving into payer, PBM or manufacturer
+    // strategy roles. Same prompt-template suffix appends " vocabulary".
+    vocabularyDescription: 'pharmacy benefit, payer and drug channel',
+    paths: ['payer-pbm', 'pharma-channel'],
+    icon: { set: 'ph', name: 'pill' },
+    groupId: 'health-business',
+    goalDescription: `Goal A: Follow payer and PBM news in real time, recognizing words like Star Ratings, PDC, spread pricing, DIR fees and the Part D redesign as they show up in articles and earnings calls
+Goal B: Talk shop in a payer, PBM or manufacturer interview, using formulary tier, prior authorization, gross-to-net, chargeback and hub services naturally`,
+    // payer-pbm is the base vocabulary. pharma-channel builds on it from
+    // the manufacturer side.
+    recommendedFirstPath: 'payer-pbm',
   },
 };
 
@@ -407,6 +430,13 @@ export const ONBOARDING_DOMAIN_OPTIONS: OnboardingDomainOption[] = [
     label: 'ai',
     tagline: 'speak fluent ai — in any room',
     icon: { set: 'ph', name: 'brain' },
+    status: 'live',
+  },
+  {
+    id: 'pharmacy-business',
+    label: 'pharmacy business',
+    tagline: 'payers, pbms and the drug channel',
+    icon: { set: 'ph', name: 'pill' },
     status: 'live',
   },
   // Coming soon — visible in the picker as disabled cards so first-time

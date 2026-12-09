@@ -74,6 +74,9 @@ const PATH_ICONS: Record<PathId, string> = {
   'ai-agentic-era': 'rocket-launch',
   'cert-copilot-studio': 'robot',
   'cert-pl300': 'chart-bar',
+  'ai-agent-evals': 'magnifying-glass',
+  'payer-pbm': 'pill',
+  'pharma-channel': 'truck',
 };
 
 export function PathGlyph({

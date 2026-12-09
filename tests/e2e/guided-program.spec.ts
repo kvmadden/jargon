@@ -3,13 +3,15 @@ import { expect, test, type Page } from './test';
 
 const program = GUIDED_PROGRAMS['agentic-era-operator'];
 
-const terms = program.modules.flatMap((module) =>
+type Program = (typeof GUIDED_PROGRAMS)[keyof typeof GUIDED_PROGRAMS];
+
+const termsFor = (course: Program) => course.modules.flatMap((module) =>
   module.termIds.map((id, index) => ({
     id,
-    term: id.replace('era-', '').replaceAll('-', ' '),
+    term: id.replace(/^[a-z0-9]+-/, '').replaceAll('-', ' '),
     pronunciation: null,
-    path: program.pathId,
-    domain: program.domain,
+    path: course.pathId,
+    domain: course.domain,
     difficulty: ((index % 3) + 1) as 1 | 2 | 3,
     one_line_definition: `A plain-language definition of ${id}.`,
     long_definition: `A fuller explanation of ${id} for the guided course.`,
@@ -28,7 +30,8 @@ const terms = program.modules.flatMap((module) =>
   })),
 );
 
-async function installAcceptedLearner(page: Page) {
+async function installAcceptedLearner(page: Page, course: Program = program) {
+  const terms = termsFor(course);
   await page.route('**/auth/v1/user**', (route) =>
     route.fulfill({
       status: 200,
@@ -88,9 +91,9 @@ async function installAcceptedLearner(page: Page) {
       body: JSON.stringify({
         user_id: 'user-learner',
         display_name: 'Learner',
-        active_domain: 'ai',
-        home_domain: 'ai',
-        guided_program_id: program.id,
+        active_domain: course.domain,
+        home_domain: course.domain,
+        guided_program_id: course.id,
         lived_icons: [],
         lived_icon_url: null,
       }),
@@ -137,7 +140,7 @@ async function installAcceptedLearner(page: Page) {
       `jargon:path-intro-seen:user-learner:${programPath}`,
       '1',
     );
-  }, { programPath: program.pathId });
+  }, { programPath: course.pathId });
 }
 
 test('accepted learner sees the complete, responsive course map', async ({
@@ -208,3 +211,39 @@ test('course continuation opens a lesson from the first module', async ({
     page.getByRole('heading', { name: 'deep learning', exact: true }),
   ).toBeVisible();
 });
+
+for (const id of ['ai-agent-evals', 'payer-pbm', 'pharma-channel'] as const) {
+  const course = GUIDED_PROGRAMS[id];
+  const total = course.modules.reduce((n, m) => n + m.termIds.length, 0);
+
+  test(`${id} course map fits the screen and opens its first module`, async ({ page }, testInfo) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await installAcceptedLearner(page, course);
+    await page.goto(`/program/${id}`);
+
+    await expect(page.getByRole('heading', { name: course.title.toLowerCase() })).toBeVisible();
+    await expect(page.getByText(`0 of ${total} terms mastered`)).toBeVisible();
+    await expect(page.getByText(/module \d ·/i)).toHaveCount(course.modules.length);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    expect(
+      await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLButtonElement>('button')]
+          .filter((button) => button.offsetParent !== null && !button.disabled)
+          .every((button) => button.getBoundingClientRect().height >= 44),
+      ),
+    ).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`${id}.png`), fullPage: true });
+
+    await page.getByRole('button', { name: `continue with ${course.modules[0].title} →` }).click();
+    await expect(page).toHaveURL(/\/lesson$/);
+    await expect(page.getByRole('button', { name: 'exit lesson' })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath(`${id}-lesson.png`) });
+    expect(pageErrors).toEqual([]);
+  });
+}

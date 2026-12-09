@@ -18,6 +18,8 @@ import {
   DEFAULT_DOMAIN,
   DOMAIN_META,
   asDomain,
+  domainsInGroup,
+  pickableDomain,
   pathsForDomain,
   vocabularyDescription,
   iconUrl,
@@ -159,9 +161,10 @@ describe('B+1.9 — AI domain registration (registry-only, no content)', () => {
     expect(DOMAIN_META.ai.groupId).toBe('knowledge-work');
   });
 
-  it("AI domain has 7 `ai-*` paths plus the 2 `cert-*` certification prep paths", () => {
+  it("AI domain has 8 `ai-*` paths plus the 2 `cert-*` certification prep paths", () => {
     const aiPaths = DOMAIN_META.ai.paths;
-    expect(aiPaths).toHaveLength(9);
+    expect(aiPaths).toHaveLength(10);
+    expect(aiPaths).toContain('ai-agent-evals');
     // Both prefixes are unique to the ai domain, which keeps the global
     // terms.path constraint unambiguous.
     for (const p of aiPaths) {
@@ -328,5 +331,33 @@ describe('classifyJobToDomains (ranked options)', () => {
     // test should be re-written to verify keyword-driven ranking.
     expect(classifyJobToDomains('pharmacist')[0].domain).toBe(DEFAULT_DOMAIN);
     expect(classifyJobToDomains('software engineer')[0].domain).toBe(DEFAULT_DOMAIN);
+  });
+});
+
+describe('pharmacy-business domain', () => {
+  it('is registered once, in its own group, with the two drill paths', () => {
+    expect(ALL_DOMAINS).toEqual(['coding', 'ai', 'pharmacy-business']);
+    expect(DOMAIN_META['pharmacy-business'].paths).toEqual(['payer-pbm', 'pharma-channel']);
+    expect(DOMAIN_META['pharmacy-business'].groupId).toBe('health-business');
+    expect(domainsInGroup('health-business')).toEqual(['pharmacy-business']);
+    expect(domainsInGroup('knowledge-work')).not.toContain('pharmacy-business');
+    expect(DOMAIN_META['pharmacy-business'].recommendedFirstPath).toBe('payer-pbm');
+  });
+
+  it('shares no path with any other domain', () => {
+    const others = new Set([...DOMAIN_META.coding.paths, ...DOMAIN_META.ai.paths]);
+    for (const p of DOMAIN_META['pharmacy-business'].paths) {
+      expect(others.has(p)).toBe(false);
+    }
+  });
+
+  it('is pickable and survives asDomain', () => {
+    expect(pickableDomain('pharmacy-business')).toBe('pharmacy-business');
+    expect(asDomain('pharmacy-business')).toBe('pharmacy-business');
+  });
+
+  it('has Goal A and Goal B framing', () => {
+    expect(DOMAIN_META['pharmacy-business'].goalDescription).toContain('Goal A:');
+    expect(DOMAIN_META['pharmacy-business'].goalDescription).toContain('Goal B:');
   });
 });
