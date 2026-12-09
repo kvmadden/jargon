@@ -5,6 +5,8 @@ import { useUserStore } from '../stores/user-store';
 // Phone and tablet navigation: two places, the study action, two places.
 // The study button is the one filled control on the bar and sits where a
 // thumb rests. Wide screens get the same places in the app bar instead.
+// Labels are text-sm (14px). The bar shows on the term page, where the
+// layout spec (tests/e2e/lesson-layout.spec.ts) sets a 14px floor for text.
 
 const ICONS: Record<PlaceId, string> = {
   // 24px grid, 2px round strokes, drawn here so navigation never waits on a network icon.
@@ -19,7 +21,7 @@ function PlaceTab({ id, label, to, active }: { id: PlaceId; label: string; to: s
     <Link
       to={to}
       aria-current={active ? 'page' : undefined}
-      className={`flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-md text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${
+      className={`flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-md text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${
         active ? 'text-text-primary' : 'text-text-secondary'
       }`}
     >
@@ -60,7 +62,7 @@ export function TabBar() {
             <Link
               to={STUDY_PATH}
               aria-label="study now"
-              className="flex h-16 w-16 -translate-y-3 flex-col items-center justify-center rounded-full bg-accent-jargon text-xs font-semibold text-text-primary ring-4 ring-bg-base transition-colors active:bg-accent-jargon-lo focus:outline-none focus-visible:ring-accent-jargon-hi"
+              className="flex h-16 w-16 -translate-y-3 flex-col items-center justify-center rounded-full bg-accent-jargon text-sm font-semibold text-text-primary ring-4 ring-bg-base transition-colors active:bg-accent-jargon-lo focus:outline-none focus-visible:ring-accent-jargon-hi"
             >
               <svg width={20} height={20} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M8 5.5v13a1 1 0 001.5.86l10.5-6.5a1 1 0 000-1.72L9.5 4.64A1 1 0 008 5.5z" />
