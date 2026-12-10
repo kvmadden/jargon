@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GUIDED_PROGRAMS } from '../../src/lib/guided-programs';
 import { expect, test, type Page } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
 // @ts-expect-error plain .mjs module without type declarations
 import { parseTermInserts, uniqueById } from '../../scripts/lib/seed-terms.mjs';
 
@@ -142,20 +143,20 @@ async function world(page: Page, w: World = {}) {
     r.fulfill(json({ score: 'pass', feedback: 'that is how people use it. clear and specific.', xp: 25, model: 'mock' })),
   );
   await page.addInitScript(
-    ({ uid, done }) => {
+    ({ uid, done, authKey }) => {
       const session = {
         access_token: 'fake-token', token_type: 'bearer', expires_in: 3600, refresh_token: 'fake-refresh-token',
         user: { id: uid, aud: 'authenticated', role: 'authenticated', email: 'learner@example.test', email_confirmed_at: '2026-07-22T00:00:00Z', phone: '', confirmed_at: '2026-07-22T00:00:00Z', last_sign_in_at: '2026-07-22T00:00:00Z', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [], created_at: '2026-07-22T00:00:00Z', updated_at: '2026-07-22T00:00:00Z' },
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       };
-      localStorage.setItem('sb-jargon-local-auth-token', JSON.stringify(session));
+      localStorage.setItem(authKey, JSON.stringify(session));
       localStorage.setItem('jargon-seen-landing', '1');
       if (done) {
         localStorage.setItem(`jargon:onboarding-step-seen:goals:${uid}`, '1');
         localStorage.setItem(`jargon:onboarding-step-seen:profile:${uid}`, '1');
       }
     },
-    { uid: userId, done: onboarded },
+    { uid: userId, done: onboarded, authKey: AUTH_STORAGE_KEY },
   );
 }
 

@@ -40,6 +40,7 @@ function DeleteAccountContent() {
         { data: userProgress },
         { data: lessonQuestions },
         { data: reports },
+        { data: plan },
       ] = await Promise.all([
         supabase.from('user_profile').select('*').eq('user_id', user.id).maybeSingle(),
         supabase.from('settings').select('*').eq('user_id', user.id).maybeSingle(),
@@ -47,6 +48,8 @@ function DeleteAccountContent() {
         supabase.from('user_progress').select('*').eq('user_id', user.id),
         supabase.from('lesson_question_log').select('*').eq('user_id', user.id),
         supabase.from('reports').select('*').eq('user_id', user.id),
+        // The plan, goal names included. Before it syncs, this reads nothing and the export carries null.
+        supabase.from('user_plans').select('goals, updated_at').eq('user_id', user.id).maybeSingle(),
       ]);
 
       const exportPayload = {
@@ -58,6 +61,7 @@ function DeleteAccountContent() {
         streak_log: streakLog ?? [],
         user_progress: userProgress ?? [],
         lesson_question_log: lessonQuestions ?? [],
+        user_plans: plan ?? null,
         reports: reports ?? [],
       };
 

@@ -1,0 +1,11 @@
+{
+  "programs": {
+    "agentic-era-operator": "ai-agentic-era",
+    "copilot-studio-lab": "cert-copilot-studio",
+    "pl300-power-bi": "cert-pl300",
+    "ai-agent-evals": "ai-agent-evals",
+    "payer-pbm": "payer-pbm",
+    "pharma-channel": "pharma-channel",
+    "pmp-exam": "pmp-exam"
+  }
+}

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
 
 // ─── Lesson loop spec ─────────────────────────────────────────────────────────
 //
@@ -41,7 +42,7 @@ async function loginUser(page: Page) {
     });
   });
 
-  await page.addInitScript(() => {
+  await page.addInitScript((authKey) => {
     const session = {
       access_token: 'fake-token',
       token_type: 'bearer',
@@ -64,7 +65,7 @@ async function loginUser(page: Page) {
       },
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     };
-    localStorage.setItem('sb-jargon-local-auth-token', JSON.stringify(session));
+    localStorage.setItem(authKey, JSON.stringify(session));
     localStorage.setItem('jargon-seen-landing', '1');
     // Onboarding gained goals + profile steps (Stage B+1) gated on per-user
     // localStorage flags (jargon:onboarding-step-seen:<step>:<userId>). Without
@@ -77,7 +78,7 @@ async function loginUser(page: Page) {
     // /lesson loads and the racy `if (letsGoBtn.isVisible())` check misses it,
     // leaving the intro blocking the learn card. Key: jargon:path-intro-seen:<uid>:<path>.
     localStorage.setItem('jargon:path-intro-seen:user-owner:git-cli', '1');
-  });
+  }, AUTH_STORAGE_KEY);
 }
 
 const paths = [

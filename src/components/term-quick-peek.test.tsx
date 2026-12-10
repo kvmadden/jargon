@@ -129,7 +129,9 @@ describe('TermQuickPeek', () => {
     fireEvent.click(retry);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('loading…'));
     expect(screen.queryByRole('button', { name: 'try again' })).not.toBeInTheDocument();
-    expect(dialog).toHaveFocus();
+    // Focus comes back in a passive effect, which can run a tick after the
+    // loading text paints, so wait for it rather than checking at once.
+    await waitFor(() => expect(dialog).toHaveFocus());
 
     await act(async () => {
       finishRetry?.({

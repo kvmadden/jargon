@@ -1,6 +1,6 @@
 // The installed Home Screen app has its own storage, so a magic link that
 // opens in Safari signs Safari in and leaves the app signed out. Pasting the
-// link (or a code, once the email carries one) into the app finishes the
+// link or the code from the email into the app finishes the
 // sign-in where the learner actually is. This reads what was pasted.
 
 export type PastedSignIn =
@@ -14,7 +14,8 @@ export function readPastedSignIn(raw: string): PastedSignIn | null {
   const text = (raw ?? '').trim();
   if (!text) return null;
   const digits = text.replace(/[\s-]/g, '');
-  if (/^\d{6,8}$/.test(digits)) return { kind: 'code', code: digits };
+  // Supabase email codes are 6 to 10 digits, depending on the project setting.
+  if (/^\d{6,10}$/.test(digits)) return { kind: 'code', code: digits };
 
   const match = text.match(/https?:\/\/\S+/);
   if (!match) return null;

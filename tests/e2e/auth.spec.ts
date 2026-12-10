@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
 
 // ─── Auth spec ────────────────────────────────────────────────────────────────
 //
@@ -98,7 +99,7 @@ test.describe('allowlist enforcement', () => {
       route.fulfill({ status: 204 });
     });
 
-    await page.addInitScript(({ email }) => {
+    await page.addInitScript(({ email, authKey }) => {
       const session = {
         access_token: 'fake-blocked-token',
         token_type: 'bearer',
@@ -121,9 +122,9 @@ test.describe('allowlist enforcement', () => {
         },
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       };
-      localStorage.setItem('sb-jargon-local-auth-token', JSON.stringify(session));
+      localStorage.setItem(authKey, JSON.stringify(session));
       localStorage.setItem('jargon-seen-landing', '1');
-    }, { email: BLOCKED_EMAIL });
+    }, { email: BLOCKED_EMAIL, authKey: AUTH_STORAGE_KEY });
 
     await goToSplash(page);
 
@@ -168,7 +169,7 @@ test.describe('allowlist enforcement', () => {
       route.fulfill({ status: 204 });
     });
 
-    await page.addInitScript(({ email }) => {
+    await page.addInitScript(({ email, authKey }) => {
       const session = {
         access_token: 'fake-blocked-token',
         token_type: 'bearer',
@@ -191,9 +192,9 @@ test.describe('allowlist enforcement', () => {
         },
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       };
-      localStorage.setItem('sb-jargon-local-auth-token', JSON.stringify(session));
+      localStorage.setItem(authKey, JSON.stringify(session));
       localStorage.setItem('jargon-seen-landing', '1');
-    }, { email: BLOCKED_EMAIL });
+    }, { email: BLOCKED_EMAIL, authKey: AUTH_STORAGE_KEY });
 
     await goToSplash(page);
 

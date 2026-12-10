@@ -43,6 +43,13 @@ enable_confirmations = false
 secure_password_change = false
 max_frequency = "1s"
 
+# The sign-in email leads with a code so the Home Screen app can sign in by
+# typing it (phase 2d). The hosted project needs the same file pasted into
+# Authentication, Email Templates, Magic Link.
+[auth.email.template.magic_link]
+subject = "your jargon sign-in code"
+content_path = "./supabase/auth-templates/magic_link.html"
+
 [auth.sms]
 enable_signup = false
 enable_confirmations = false

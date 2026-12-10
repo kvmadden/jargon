@@ -1,5 +1,6 @@
 import { GUIDED_PROGRAMS } from '../../src/lib/guided-programs';
 import { expect, test, type Page } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
 
 const program = GUIDED_PROGRAMS['agentic-era-operator'];
 
@@ -108,7 +109,7 @@ async function installAcceptedLearner(page: Page, course: Program = program) {
     }),
   );
 
-  await page.addInitScript(({ programPath }) => {
+  await page.addInitScript(({ programPath, authKey }) => {
     const session = {
       access_token: 'fake-token',
       token_type: 'bearer',
@@ -132,7 +133,7 @@ async function installAcceptedLearner(page: Page, course: Program = program) {
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     };
     localStorage.setItem(
-      'sb-jargon-local-auth-token',
+      authKey,
       JSON.stringify(session),
     );
     localStorage.setItem('jargon-seen-landing', '1');
@@ -140,7 +141,7 @@ async function installAcceptedLearner(page: Page, course: Program = program) {
       `jargon:path-intro-seen:user-learner:${programPath}`,
       '1',
     );
-  }, { programPath: course.pathId });
+  }, { programPath: course.pathId, authKey: AUTH_STORAGE_KEY });
 }
 
 test('accepted learner sees the complete, responsive course map', async ({
