@@ -1,11 +1,12 @@
 // The plan: a goal is a course plus a date.
 //
-// Goals live on the device (localStorage, keyed by user) because the database
-// has no plan column yet and this pass makes no schema change. A goal's own
-// name ("the next interview") is typed by the learner and never leaves the
-// device, so nothing personal is baked into the repo or the public export.
+// Goals live on the device (localStorage, keyed by user) and, since phase 2a
+// (2026-12-09), also in the learner's own row of public.user_plans so the
+// plan follows the account. plan-sync.ts decides which copy wins. A goal's
+// own name ("the next interview") is typed by the learner and stays in their
+// private row, never in the repo or the public export.
 //
-// Everything here is pure except loadGoals / saveGoals.
+// Everything here is pure except loadGoals / loadPlanCopy / saveGoals.
 
 import { GUIDED_PROGRAMS, asGuidedProgramId, type GuidedProgramId } from './guided-programs';
 import { LESSON_SIZE } from './lesson-engine';
@@ -122,20 +123,55 @@ export function parseGoals(raw: string | null): PlanGoal[] {
 }
 
 export function loadGoals(userId: string): PlanGoal[] {
+  return loadPlanCopy(userId).goals;
+}
+
+/** The device copy with the time it last changed (null for copies saved before sync). */
+export function loadPlanCopy(userId: string): { goals: PlanGoal[]; updatedAt: string | null } {
   try {
-    return parseGoals(window.localStorage.getItem(STORAGE_PREFIX + userId));
+    const raw = window.localStorage.getItem(STORAGE_PREFIX + userId);
+    let updatedAt: string | null = null;
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as { updatedAt?: unknown };
+        if (typeof parsed?.updatedAt === 'string' && Number.isFinite(Date.parse(parsed.updatedAt))) updatedAt = parsed.updatedAt;
+      } catch {
+        updatedAt = null;
+      }
+    }
+    return { goals: parseGoals(raw), updatedAt };
   } catch {
-    return [];
+    return { goals: [], updatedAt: null };
   }
 }
 
-/** Returns false when the device refused the write (private mode, full disk). */
-export function saveGoals(userId: string, goals: PlanGoal[]): boolean {
+/**
+ * Returns false when the device refused the write (private mode, full disk).
+ * `updatedAt` defaults to now. Pass the account copy's time when saving a
+ * copy that came from the account, so the two stay equal.
+ */
+export function saveGoals(userId: string, goals: PlanGoal[], updatedAt: string = new Date().toISOString()): boolean {
   try {
-    window.localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify({ version: 1, goals }));
+    window.localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify({ version: 1, updatedAt, goals }));
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Keeps a copy of a device plan that is about to be replaced by the account
+ * copy for the first time, so goals made on this device before sync existed
+ * are never lost outright. One backup per learner, written once: later syncs
+ * never replace it, or one ordinary round of edits would erase the original.
+ */
+export function backupPlanCopy(userId: string, copy: { goals: PlanGoal[]; updatedAt: string | null }): void {
+  try {
+    const key = 'jargon-plan-backup:' + userId;
+    if (window.localStorage.getItem(key) !== null) return;
+    window.localStorage.setItem(key, JSON.stringify({ version: 1, savedAt: new Date().toISOString(), ...copy }));
+  } catch {
+    // A full or private device keeps nothing. The account copy still loads.
   }
 }
 

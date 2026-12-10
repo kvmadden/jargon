@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
 import { contentClearsTabBar } from './tab-bar-clearance';
 // @ts-expect-error plain .mjs module without type declarations
 import { parseTermInserts, uniqueById } from '../../scripts/lib/seed-terms.mjs';
@@ -52,12 +53,12 @@ async function world(page: Page, opts: { allowDelayMs?: number; allowed?: boolea
   await page.route('**/rest/v1/terms**', (r) => r.fulfill(json(rows)));
   await page.route('**/functions/v1/**', (r) => (r.request().url().includes('check-allowlist') ? r.fallback() : r.fulfill(json({}))));
   await page.addInitScript(
-    ([user]) => {
+    ([user, authKey]) => {
       const session = { access_token: 'fake-token', refresh_token: 'fake-refresh', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: user, email: 'learner@example.test' } };
-      window.localStorage.setItem('sb-jargon-local-auth-token', JSON.stringify(session));
+      window.localStorage.setItem(authKey, JSON.stringify(session));
       window.localStorage.setItem('jargon-seen-landing', '1');
     },
-    [USER],
+    [USER, AUTH_STORAGE_KEY],
   );
   return { allowlistCalls: () => allowlistCalls };
 }

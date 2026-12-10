@@ -2,16 +2,14 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { execSync } from 'child_process';
+import { resolveBuildSha, stampBuildSha } from './build-sha';
 
 const buildShaPlugin = () => {
-  let sha = 'dev';
-  try {
-    sha = execSync('git rev-parse --short HEAD').toString().trim();
-  } catch {}
+  const sha = resolveBuildSha(process.env, () => execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString());
   return {
     name: 'build-sha-plugin',
     transformIndexHtml(html: string) {
-      return html.replace('<html', `<html data-build-sha="${sha}"`);
+      return stampBuildSha(html, sha);
     }
   };
 };

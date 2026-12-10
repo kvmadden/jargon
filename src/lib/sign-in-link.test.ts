@@ -12,6 +12,9 @@ describe('readPastedSignIn', () => {
   it('reads a typed code with spaces or a dash', () => {
     expect(readPastedSignIn('123 456')).toEqual({ kind: 'code', code: '123456' });
     expect(readPastedSignIn('123-456')).toEqual({ kind: 'code', code: '123456' });
+    expect(readPastedSignIn('1234567890')).toEqual({ kind: 'code', code: '1234567890' });
+    expect(readPastedSignIn('12345')).toBeNull();
+    expect(readPastedSignIn('12345678901')).toBeNull();
   });
   it('ignores the bracket or full stop a plain-text email puts after the link', () => {
     expect(readPastedSignIn('<https://x.supabase.co/auth/v1/verify?token=abc&type=magiclink>.')).toEqual({ kind: 'token-hash', tokenHash: 'abc', type: 'magiclink' });

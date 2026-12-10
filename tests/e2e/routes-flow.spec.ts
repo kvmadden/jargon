@@ -1,4 +1,5 @@
 import { test, expect, type Page } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
 
 // ─── Route Flow & Boundary Edge Cases Spec ─────────────────────────────────────
 //
@@ -144,7 +145,7 @@ async function setupAuthenticatedRoutes(page: Page, options: {
     route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
   });
 
-  await page.addInitScript(() => {
+  await page.addInitScript((authKey) => {
     const session = {
       access_token: 'fake-token',
       token_type: 'bearer',
@@ -167,11 +168,11 @@ async function setupAuthenticatedRoutes(page: Page, options: {
       },
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     };
-    localStorage.setItem('sb-jargon-local-auth-token', JSON.stringify(session));
+    localStorage.setItem(authKey, JSON.stringify(session));
     localStorage.setItem('jargon-seen-landing', '1');
     localStorage.setItem('jargon:onboarding-step-seen:goals:user-owner', '1');
     localStorage.setItem('jargon:onboarding-step-seen:profile:user-owner', '1');
-  });
+  }, AUTH_STORAGE_KEY);
 }
 
 // ─── Auth-gated route protection ──────────────────────────────────────────────

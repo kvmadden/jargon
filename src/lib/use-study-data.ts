@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fetchAllTerms, fetchStreakLog, fetchUserProfile, fetchUserProgress } from './data';
 import type { StreakLogRow, TermRow, UserProfileRow, UserProgressRow } from './database.types';
 import { asGuidedProgramId } from './guided-programs';
-import { dayKey, loadGoals, saveGoals, type PlanGoal } from './plan';
+import { backupPlanCopy, dayKey, loadPlanCopy, saveGoals, type PlanGoal } from './plan';
+import { fetchRemotePlan, pushRemotePlan, reconcilePlans } from './plan-sync';
 import { buildStudyPicture, type StudyPicture } from './study-picture';
 import { computeCurrentStreak } from './streak-engine';
 import { useUserStore } from '../stores/user-store';
@@ -14,12 +15,12 @@ export interface StudyData {
   profile: UserProfileRow | null;
   streakRows: StreakLogRow[];
   streakDays: number;
-  /** Goals saved on this device. */
+  /** The plan's goals: the device copy, brought up to date from the account copy on load. */
   goals: PlanGoal[];
   /** Saved goals plus the course pinned to the profile, when it has no goal yet. */
   planGoals: PlanGoal[];
   picture: StudyPicture | null;
-  /** Saves to the device. False when the device refused the write. */
+  /** Saves to the device and the account. False when the device refused the write. */
   setGoals: (goals: PlanGoal[]) => boolean;
   reload: () => void;
 }
@@ -35,12 +36,39 @@ export function useStudyData(): StudyData {
   const [goals, setGoalState] = useState<PlanGoal[]>([]);
   const [token, setToken] = useState(0);
   const userId = user?.id ?? null;
+  // When the learner last changed the plan on this screen. A change made
+  // while the account copy is still loading must never be overwritten by it.
+  const editedAt = useRef<string | null>(null);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
     setStatus('loading');
-    setGoalState(loadGoals(userId));
+    editedAt.current = null;
+    setGoalState(loadPlanCopy(userId).goals);
+    // The account copy may be newer (set on another device). Read it beside
+    // the rest and keep whichever copy changed last. Failures keep the device copy.
+    void (async () => {
+      const remote = await fetchRemotePlan(userId);
+      if (cancelled || remote === 'unavailable') return;
+      // Compare with the device copy as it is now, not as it was when the
+      // screen opened: the learner may have saved while the read was out.
+      const fresh = loadPlanCopy(userId);
+      const result = reconcilePlans(fresh, remote);
+      // Any save since the screen opened is the newest copy and was already pushed.
+      const editedSinceLoad = editedAt.current !== null;
+      if (result.saveLocal && remote !== 'none' && !editedSinceLoad) {
+        // Before the account copy replaces different goals on this device, keep
+        // the device's own goals aside. Two devices edited before the table went
+        // live both carry times, so the older one would otherwise vanish.
+        if (fresh.goals.length > 0 && JSON.stringify(fresh.goals) !== JSON.stringify(result.goals)) {
+          backupPlanCopy(userId, fresh);
+        }
+        saveGoals(userId, result.goals, remote.updatedAt ?? undefined);
+        setGoalState(result.goals);
+      }
+      if (result.pushRemote && !editedSinceLoad) void pushRemotePlan(userId, fresh);
+    })();
     (async () => {
       try {
         const [t, p, s, pr] = await Promise.all([
@@ -68,8 +96,12 @@ export function useStudyData(): StudyData {
   const setGoals = useCallback(
     (next: PlanGoal[]) => {
       if (!userId) return false;
-      const saved = saveGoals(userId, next);
+      const updatedAt = new Date().toISOString();
+      editedAt.current = updatedAt;
+      const saved = saveGoals(userId, next, updatedAt);
       if (saved) setGoalState(next);
+      // The account copy is written even when the device refused, so the plan is not lost.
+      void pushRemotePlan(userId, { goals: next, updatedAt });
       return saved;
     },
     [userId],

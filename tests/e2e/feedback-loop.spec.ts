@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
 
 const USER_ID = 'pilot-feedback-user';
 const NOW = '2026-07-26T12:00:00.000Z';
@@ -125,7 +126,7 @@ async function setupPilot(page: Page) {
     });
   });
 
-  await page.addInitScript(({ userId }) => {
+  await page.addInitScript(({ userId, authKey }) => {
     const session = {
       access_token: 'fake-feedback-token',
       token_type: 'bearer',
@@ -145,11 +146,11 @@ async function setupPilot(page: Page) {
       },
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     };
-    localStorage.setItem('sb-jargon-local-auth-token', JSON.stringify(session));
+    localStorage.setItem(authKey, JSON.stringify(session));
     localStorage.setItem('jargon-seen-landing', '1');
     localStorage.setItem(`jargon:onboarding-step-seen:goals:${userId}`, '1');
     localStorage.setItem(`jargon:onboarding-step-seen:profile:${userId}`, '1');
-  }, { userId: USER_ID });
+  }, { userId: USER_ID, authKey: AUTH_STORAGE_KEY });
 }
 
 test.beforeEach(async ({ page }) => {

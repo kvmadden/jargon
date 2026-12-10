@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
 // @ts-expect-error plain .mjs module without type declarations
 import { parseTermInserts, uniqueById } from '../../scripts/lib/seed-terms.mjs';
 
@@ -81,18 +82,18 @@ async function mock(page: Page, pathTerms: any[], seenIds: string[]) {
   await page.route('**/functions/v1/personalize-term', (r) =>
     r.fulfill(json({ long_definition: '', why_it_matters: '', example_in_sentence: '', fromCache: false, isFallback: true, needsReview: false })),
   );
-  await page.addInitScript(() => {
+  await page.addInitScript((authKey) => {
     const session = {
       access_token: 'fake-token', token_type: 'bearer', expires_in: 3600, refresh_token: 'fake-refresh-token',
       user: { id: 'user-owner', aud: 'authenticated', role: 'authenticated', email: 'owner@example.com', email_confirmed_at: '2026-07-22T00:00:00Z', phone: '', confirmed_at: '2026-07-22T00:00:00Z', last_sign_in_at: '2026-07-22T00:00:00Z', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [], created_at: '2026-07-22T00:00:00Z', updated_at: '2026-07-22T00:00:00Z' },
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     };
-    localStorage.setItem('sb-jargon-local-auth-token', JSON.stringify(session));
+    localStorage.setItem(authKey, JSON.stringify(session));
     localStorage.setItem('jargon-seen-landing', '1');
     localStorage.setItem('jargon:onboarding-step-seen:goals:user-owner', '1');
     localStorage.setItem('jargon:onboarding-step-seen:profile:user-owner', '1');
     localStorage.setItem('jargon:path-intro-seen:user-owner:git-cli', '1');
-  });
+  }, AUTH_STORAGE_KEY);
   return writes;
 }
 
