@@ -93,3 +93,22 @@ test('short phone shows the result and starts each exercise at the top', async (
   await page.getByRole('button', { name: 'try a CPHQ lesson' }).click();
   await expect(page.getByRole('heading', { name: 'control limits' })).toBeInViewport();
 });
+
+test('case study cards stay readable and the steps keep their tap area', async ({ page }) => {
+  for (const viewport of [{ width: 375, height: 548 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/showcase');
+    for (let i = 1; i <= 5; i++) {
+      const step = page.getByRole('button', { name: new RegExp('^step ' + i + ':') });
+      await step.click();
+      const sizes = await page.getByTestId('showcase-stage').locator('section').evaluateAll(nodes =>
+        nodes.map(el => el.scrollHeight - el.clientHeight));
+      expect(sizes.length).toBeGreaterThan(0);
+      expect(Math.max(...sizes)).toBeLessThanOrEqual(1);
+      expect((await step.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+      if (viewport.height === 844) {
+        expect(await page.getByTestId('showcase-stage').evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+      }
+    }
+  }
+});

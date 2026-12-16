@@ -58,7 +58,9 @@ export function Landing({ onContinue, demo }: LandingProps) {
       </main>
       <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 px-6 py-4 font-mono text-xs text-text-secondary md:px-12">
         <span>a <span className="lowercase">{UMBRELLA_BRAND_NAME}</span> by kevin madden</span>
-        <Link className="inline-flex min-h-[44px] items-center hover:underline" to="/showcase">case study · how jargon checks an analogy</Link>
+        {demo.home === '/' && (
+          <Link className="inline-flex min-h-[44px] items-center hover:underline" to="/showcase">case study · how jargon checks an analogy</Link>
+        )}
       </footer>
     </div>
   );
