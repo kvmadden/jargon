@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { studyAfterSignIn, studySignInReturn } from '../practice/study-path';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useUserStore } from '../stores/user-store';
 import { checkAllowlist } from '../lib/data';
 import { signInWithGoogle } from '../lib/google-auth';
 import { Wordmark } from '../components/wordmark';
+import { demoLinks } from '../lib/demo-links';
 import { Landing } from '../components/landing';
 import { ErrorBoundary } from './error-boundary';
 import { UMBRELLA_BRAND_NAME } from '../lib/umbrellaBrand';
@@ -27,6 +28,8 @@ export default function Splash() {
 
 function SplashContent() {
   const navigate = useNavigate();
+  const { search } = useLocation();
+  const demo = demoLinks(search);
   const user = useUserStore((s) => s.user);
   const loading = useUserStore((s) => s.loading);
   const [email, setEmail] = useState('');
@@ -41,7 +44,11 @@ function SplashContent() {
     // A background invite check turned this account away after it had been
     // let straight in. Say so once.
     if (takeInviteDenied()) return 'denied';
-    return window.localStorage.getItem(SEEN_LANDING_KEY) ? 'idle' : 'landing';
+    if (new URLSearchParams(search).get('signin') === '1') return 'idle';
+    try {
+      if (window.localStorage.getItem(SEEN_LANDING_KEY)) return 'idle';
+    } catch { /* Private windows can still use a public lesson. */ }
+    return 'landing';
   });
   const [error, setError] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -275,6 +282,7 @@ function SplashContent() {
   if (mode === 'landing' && !user) {
     return (
       <Landing
+        demo={demo}
         onContinue={() => {
           try {
             window.localStorage.setItem(SEEN_LANDING_KEY, '1');
@@ -303,8 +311,13 @@ function SplashContent() {
             speak the room.
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-text-secondary lg:text-base">
-            learn technical words through things you already know.
+            {demo.quality ? 'Sign in to continue to your CPHQ ' + (demo.diagnostic ? 'diagnostic.' : 'practice.') : 'learn technical words through things you already know.'}
           </p>
+          {!user && (mode === 'idle' || mode === 'error') && (
+            <Link to={demo.href} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-accent-jargon-hi hover:underline">
+              {demo.label} without signing in
+            </Link>
+          )}
         </div>
 
         <div className="mt-8 w-full lg:mt-0">

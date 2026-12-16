@@ -58,6 +58,7 @@ function ShowcaseContent() {
       firstRender.current = false;
       return;
     }
+    if (stageRef.current) stageRef.current.scrollTop = 0;
     stageRef.current?.focus({ preventScroll: true });
   }, [index]);
 
@@ -79,17 +80,15 @@ function ShowcaseContent() {
       data-step={step}
     >
       <header className="shrink-0 border-b border-border-default">
-        <div className="mx-auto flex w-full max-w-[1280px] items-center gap-3 px-4 py-1 md:gap-4 md:px-8 md:py-2">
+        <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center gap-x-1 px-2 py-1 md:gap-x-4 md:px-8 md:py-2">
           <Link
             to="/"
-            className="inline-flex min-h-[44px] shrink-0 items-center rounded-md text-accent-jargon focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
+            className="inline-flex min-h-[44px] shrink-0 flex-col items-start justify-center rounded-md text-accent-jargon focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
             aria-label="Jargon home"
           >
-            <Wordmark size={22} showDot />
+            <Wordmark size={19} showDot />
+            <span className="font-mono text-xs text-text-secondary">case study · {index + 1}/{STEPS.length}</span>
           </Link>
-          <p className="hidden font-mono text-xs lowercase tracking-wider text-text-muted sm:block">
-            a replay · made-up person
-          </p>
           <Stepper index={index} onPick={go} />
         </div>
       </header>
@@ -118,9 +117,9 @@ function ShowcaseContent() {
           >
             Back
           </button>
-          <p className="flex-1 text-center font-mono text-xs text-text-muted tabular-nums">
-            {index + 1} / {STEPS.length}
-          </p>
+          <div className="flex flex-1 justify-center">
+            <Link to="/demo" className="inline-flex min-h-[44px] items-center text-center text-sm font-semibold text-accent-jargon-hi hover:underline">try a lesson</Link>
+          </div>
           {isLast ? (
             <button
               type="button"
@@ -146,7 +145,7 @@ function ShowcaseContent() {
 
 function Stepper({ index, onPick }: { index: number; onPick: (n: number) => void }) {
   return (
-    <ol className="ml-auto flex items-stretch gap-0 sm:gap-1" aria-label="steps">
+    <ol className="ml-auto flex shrink-0 items-stretch gap-0 sm:gap-1" aria-label="steps">
       {STEPS.map((s, i) => {
         const state = i < index ? 'done' : i === index ? 'now' : 'next';
         return (
@@ -217,7 +216,7 @@ function Focal({
           ? 'border-accent-jargon/60 bg-surface-deep'
           : 'border-border-default bg-surface-card';
   return (
-    <section aria-label={label} className={`flex min-h-0 flex-1 flex-col rounded-xl border p-4 md:p-12 ${skin} ${className}`}>
+    <section aria-label={label} className={`flex flex-1 flex-col rounded-xl border p-4 md:p-12 ${skin} ${className}`}>
       {children}
     </section>
   );
@@ -252,8 +251,8 @@ function Bullets({ items, size = 'base' }: { items: string[]; size?: 'base' | 'b
 function MeetStep() {
   return (
     <>
-      <StepHead eyebrow="one word, one person" title="Watch Jargon teach one word to one person." />
-      <div className="grid min-h-0 w-full flex-1 gap-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-6">
+      <StepHead eyebrow="scripted example · fictional learner" title="How Jargon checks an analogy." />
+      <div className="grid w-full flex-1 gap-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-6">
         <Focal label="the learner" className="justify-center gap-3 md:gap-8">
           <div className="flex items-center gap-3 md:gap-4">
             <span
@@ -322,7 +321,7 @@ function DraftStep() {
 
 function VerdictList({ verdict }: { verdict: Verdict }) {
   return (
-    <ul className="grid min-h-0 flex-1 content-between gap-x-12 md:grid-cols-2 md:grid-rows-4 md:content-stretch">
+    <ul className="grid flex-1 content-between gap-x-12 md:grid-cols-2 md:grid-rows-4 md:content-stretch">
       {CRITERIA.map((criterion) => {
         const check = verdict[criterion.id];
         const fail = check.result === 'fail';
@@ -415,7 +414,7 @@ function RewriteStep() {
   return (
     <>
       <StepHead eyebrow="the writer · second pass, with the reasons" title="Same job, better comparison: the hall call button." />
-      <div className="grid min-h-0 w-full flex-1 gap-3 md:grid-cols-2 md:gap-6">
+      <div className="grid w-full flex-1 gap-3 md:grid-cols-2 md:gap-6">
         <Focal label="the swap" className="justify-center gap-3 md:gap-8">
           <p className="text-lg text-text-muted line-through decoration-accent-triage decoration-2 md:text-3xl">{SWAP.out}</p>
           <p className="text-xl font-semibold text-text-primary md:text-4xl md:leading-tight">→ {SWAP.in}</p>

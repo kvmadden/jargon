@@ -17,6 +17,6 @@ describe('app chrome', () => {
   });
 
   it('shows no bar on the splash, welcome and public atlas screens', () => {
-    for (const path of ['/', '/welcome', '/atlas']) expect(showsAppBar(path), path).toBe(false);
+    for (const path of ['/', '/welcome', '/atlas', '/demo', '/demo/', '/showcase']) expect(showsAppBar(path), path).toBe(false);
   });
 });

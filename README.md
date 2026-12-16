@@ -10,9 +10,11 @@ This repository holds the app people use: the lessons, quizzes, review schedule,
 
 ## Try it
 
-Browse the [public Concept Atlas](https://jargon.kvmadden.com/atlas) or [try the verifier exhibit](https://kvmadden.com/projects/jargon/#try) without an account. The learning app requires an invite.
+[Try a Jargon lesson](https://jargon.kvmadden.com/demo) without an account. Pick an everyday example and apply the word to a new situation. You can also [try a control chart](https://jargon.kvmadden.com/demo?study=cphq) or browse the [Concept Atlas](https://jargon.kvmadden.com/atlas). An invitation opens the full learning workspace.
 
-To run locally, use Node 24, copy `.env.example` to `.env.local` and set a Supabase URL and anon key. Without the private backend, a local run shows the landing page and the Concept Atlas.
+The [case study](https://kvmadden.com/projects/jargon/#try) shows recorded examples of how the checker performed.
+
+To run locally, use Node 24, copy `.env.example` to `.env.local` and set a Supabase URL and anon key. Without the private backend, a local run includes the guest lessons and the Concept Atlas.
 
 ```sh
 npm ci

@@ -4,7 +4,7 @@
 // The splash, welcome and public atlas screens show no bar. Onboarding and the
 // gift screens keep their own centered wordmark, so the bar there shows only
 // the two buttons.
-const NO_BAR = [/^\/$/, /^\/welcome\/?$/, /^\/atlas\/?$/];
+const NO_BAR = [/^\/$/, /^\/welcome\/?$/, /^\/atlas\/?$/, /^\/demo\/?$/, /^\/showcase\/?$/];
 const OWN_WORDMARK = [/^\/onboarding(\/|$)/, /^\/gift(\/|$)/];
 
 export function showsAppBar(pathname: string): boolean {
@@ -55,7 +55,7 @@ export function activePlace(pathname: string): PlaceId | null {
 // A lesson or a crossword is a focused run with its own way out and its own
 // controls pinned to the bottom, so it shows no navigation.
 // Neither do the screens before an account is set up.
-const NO_NAV = [/^\/lesson(\/|$)/, /^\/crossword\//, /^\/study\/?$/, /^\/onboarding(\/|$)/, /^\/gift(\/|$)/, /^\/substrate\/?$/, /^\/showcase\/?$/];
+const NO_NAV = [/^\/lesson(\/|$)/, /^\/crossword\//, /^\/study\/?$/, /^\/onboarding(\/|$)/, /^\/gift(\/|$)/, /^\/substrate\/?$/];
 
 export function showsNavigation(pathname: string): boolean {
   return showsAppBar(pathname) && !NO_NAV.some((pattern) => pattern.test(pathname));

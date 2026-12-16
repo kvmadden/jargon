@@ -57,9 +57,22 @@ describe('Splash route', () => {
     );
 
     expect(screen.getByText(/speak the room/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /see a sample lesson/i })).toHaveAttribute('href', '/showcase');
+    expect(screen.getByRole('link', { name: /try a lesson/i })).toHaveAttribute('href', '/demo');
+    expect(screen.getByRole('link', { name: /case study/i })).toHaveAttribute('href', '/showcase');
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
   });
+
+  it.each(['cphq-test', 'cphq', 'resume-mix', 'mc-variation'])(
+    'keeps every guest path on the requested %s destination', study => {
+      render(<MemoryRouter initialEntries={['/?study=' + study + '&note=discard']}><Splash /></MemoryRouter>);
+      const guest = screen.getByRole('link', { name: /try a/i });
+      expect(guest).toHaveAttribute('href', '/demo?study=' + study);
+      // A detour through the technical case study used to drop the chosen session.
+      expect(screen.queryByRole('link', { name: /case study/i })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /member sign in/i }));
+      expect(screen.getByRole('link', { name: /without signing in/i })).toHaveAttribute('href', '/demo?study=' + study);
+    },
+  );
 
   it('opens the member sign-in form from the public landing', () => {
     render(
