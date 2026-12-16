@@ -38,13 +38,14 @@ function bodyProblems(text: string): string[] {
 describe('/showcase', () => {
   it('walks all five steps with next, without reading any account data', () => {
     renderAt();
-    expect(screen.getByRole('heading', { name: /watch jargon teach one word/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /how jargon checks an analogy/i })).toBeInTheDocument();
     for (const label of ['first draft', 'the checker', 'rewrite', 'ships']) {
       fireEvent.click(screen.getByRole('button', { name: `Next: ${label}` }));
     }
     expect(screen.getByRole('heading', { name: /this is the card teo gets/i })).toBeInTheDocument();
     for (const bullet of DRAFT_TWO.means) expect(screen.getByText(bullet)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /watch it again/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /try a lesson/i })).toHaveAttribute('href', '/demo');
     expect(supabaseTouched).not.toHaveBeenCalled();
   });
 
@@ -64,7 +65,7 @@ describe('/showcase', () => {
 
   it('falls back to the first step for a bad step param', () => {
     renderAt(9);
-    expect(screen.getByRole('heading', { name: /watch jargon teach one word/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /how jargon checks an analogy/i })).toBeInTheDocument();
   });
 
   it('writes every learner sentence in sentence case with punctuation', () => {

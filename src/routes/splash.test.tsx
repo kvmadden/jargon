@@ -57,7 +57,8 @@ describe('Splash route', () => {
     );
 
     expect(screen.getByText(/speak the room/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /see a sample lesson/i })).toHaveAttribute('href', '/showcase');
+    expect(screen.getByRole('link', { name: /try a lesson/i })).toHaveAttribute('href', '/demo');
+    expect(screen.getByRole('link', { name: /case study/i })).toHaveAttribute('href', '/showcase');
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
   });
 
