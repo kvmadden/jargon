@@ -1,3 +1,5 @@
+import { ExplainTerm } from '../practice/ExplainTerm';
+import { PracticeEntry } from '../practice/entry';
 import { useEffect, useMemo, useState } from 'react';
 import { visualForTermId } from '../lib/visual-content';
 import { VisualDiagram, type VisualNodeState } from '../components/visual-diagram';
@@ -18,6 +20,7 @@ import { PronounceButton } from '../components/pronounce-button';
 import { ReportAnalogyButton } from '../components/report-analogy-button';
 import { GlossaryText } from '../components/glossary-text';
 import { LessonBody } from '../components/lesson-body';
+import { expansionParts } from '../lib/term-expansion';
 import { ExpansionLine } from '../components/expansion-line';
 import { ConceptIllustration } from '../components/concept-illustration';
 import { illustrationFor } from '../lib/lesson-illustrations';
@@ -193,6 +196,7 @@ function TermDetailContent() {
   // wire). Populated lazily — until the fetch completes, the body renders
   // without chips (graceful degradation, no flash of unstyled content).
   // The map keys are lowercase for case-insensitive matching.
+  const [wordPool, setWordPool] = useState<TermRow[]>([]);
   const [glossary, setGlossary] = useState<Map<string, string>>(() => new Map());
   // B+1.16: quick-peek sheet — when the user taps a glossary chip in any
   // body section, this opens a bottom sheet with the linked term's
@@ -212,6 +216,7 @@ function TermDetailContent() {
           }
         }
         setGlossary(m);
+        setWordPool(all);
       })
       .catch((err) => {
         // Glossary linking is best-effort. Log + leave the map empty so
@@ -678,6 +683,10 @@ function TermDetailContent() {
             />
           </Section>
 
+          {user && <ExplainTerm term={term} user={user.id} />}
+          <PracticeEntry terms={[term.id]} words={[term]} peers={wordPool.length ? wordPool.filter(t => t.path === term.path) : stretch ? [...related, stretch] : related}
+            termName={expansionParts(term.expansion)
+            .find(part => part.abbr.toLowerCase() === term.term.toLowerCase())?.expansion ?? term.term} />
           {/* "show original" / "show your version" toggle.
               Only appears when there's actually a personalized rendering
               available — we never tease a toggle that wouldn't do anything.
@@ -756,7 +765,7 @@ function TermDetailContent() {
 
         </div>
 
-        <aside aria-label="about this term" className="mt-8 flex flex-col gap-8 lg:mt-0 lg:sticky lg:top-24 lg:border-l lg:border-border-default lg:pl-8">
+        <aside aria-label="about this term" className="mt-8 flex flex-col gap-8 lg:mt-0 lg:sticky lg:top-[96px] lg:border-l lg:border-border-default lg:pl-8">
           {illustrationFor(term.id) && (
             <div className="hidden lg:block">
               <ConceptIllustration illustration={illustrationFor(term.id)!} />

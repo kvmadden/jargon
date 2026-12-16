@@ -1,10 +1,15 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Settings from './settings';
 import { useUserStore } from '../stores/user-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { fetchUserProfile } from '../lib/data';
+import { isJargonOwner } from '../features/feedback/data';
+
+vi.mock('../features/feedback/data', () => ({
+  isJargonOwner: vi.fn(),
+}));
 
 // Mock useNavigate
 const mockNavigate = vi.fn();
@@ -32,8 +37,13 @@ vi.mock('../lib/data', async (importOriginal) => {
 });
 
 describe('Settings route', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(isJargonOwner).mockResolvedValue(false);
     const settings = {
       user_id: 'curator',
       personalization_enabled: true,
@@ -93,5 +103,39 @@ describe('Settings route', () => {
     expect(mockNavigate).toHaveBeenCalledWith(
       '/gift/send?program=agentic-era-operator',
     );
+  });
+
+  it('hides the diagnostic section from a learner in a production build', async () => {
+    vi.stubEnv('DEV', false);
+    render(
+      <MemoryRouter>
+        <Settings />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('heading', { name: 'settings' });
+    await waitFor(() => expect(isJargonOwner).toHaveBeenCalled());
+    expect(screen.queryByRole('heading', { name: 'diagnostic' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/ping the edge function/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the diagnostic section to the owner in a production build', async () => {
+    vi.stubEnv('DEV', false);
+    vi.mocked(isJargonOwner).mockResolvedValue(true);
+    render(
+      <MemoryRouter>
+        <Settings />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('heading', { name: 'diagnostic' })).toBeInTheDocument();
+  });
+
+  it('shows the diagnostic section in a development build', async () => {
+    vi.stubEnv('DEV', true);
+    render(
+      <MemoryRouter>
+        <Settings />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('heading', { name: 'diagnostic' })).toBeInTheDocument();
   });
 });

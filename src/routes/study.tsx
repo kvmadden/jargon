@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useLessonStore } from '../stores/lesson-store';
+import { lessonCheckpoint, useLessonStore } from '../stores/lesson-store';
+import { useUserStore } from '../stores/user-store';
 import { ErrorCard } from '../components/error-card';
 import { useStudyData } from '../lib/use-study-data';
 
@@ -8,11 +9,8 @@ import { useStudyData } from '../lib/use-study-data';
 // progress, or the reviews that are due, or today's new terms, in that order.
 // `?more=1` asks for one more lesson after today's count is met.
 
-export function lessonInProgress(): { card: number; total: number } | null {
-  const s = useLessonStore.getState();
-  if (!s.active || !Array.isArray(s.terms) || s.terms.length === 0) return null;
-  if (s.currentIndex >= s.terms.length) return null;
-  return { card: s.currentIndex + 1, total: s.terms.length };
+export function lessonInProgress() {
+  return lessonCheckpoint(useLessonStore.getState(), useUserStore.getState().user?.id);
 }
 
 export default function Study() {
@@ -25,9 +23,10 @@ export default function Study() {
 
   useEffect(() => {
     if (started.current) return;
-    if (lessonInProgress()) {
+    const checkpoint = lessonInProgress();
+    if (checkpoint) {
       started.current = true;
-      navigate('/lesson', { replace: true });
+      navigate(checkpoint.to, { replace: true });
       return;
     }
     if (data.status !== 'ready' || !data.picture) return;

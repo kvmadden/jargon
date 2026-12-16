@@ -211,6 +211,45 @@ export function plainPunctuation(text: string, opts: { capitalize?: boolean } = 
   return s.replace(/\u0000(\d+)\u0000/g, (_m, n) => codes[Number(n)]);
 }
 
+// Preserve revised definitions. These seed sentences included the complete answer.
+const seedClues: Record<string, [string, string]> = {
+  "dev-client": [
+    "In the client/server model, the side that initiates a request and waits for a response.",
+    "The side of a network exchange that initiates a request and waits for a response.",
+  ],
+  "cc-memory": [
+    "Persistent notes Claude Code remembers between sessions — usually stored in CLAUDE.md or a dedicated memory file.",
+    "Persistent notes available to Claude Code across sessions, usually in CLAUDE.md or another dedicated file.",
+  ],
+  "agile-iteration": [
+    "Generic word for one round of \"plan → build → review\" — a sprint is a specific kind of iteration.",
+    "One pass through planning, building and review. A sprint is one way to organize a pass.",
+  ],
+  "sys-microservice": [
+    "A small, focused service that does one thing — and a microservice architecture is many of these talking to each other.",
+    "A small, independently deployable service with one focused responsibility that can work with other services.",
+  ],
+  "fabric-microsoft-fabric": [
+    "Microsoft Fabric is Microsoft's unified analytics platform for data movement, storage, engineering, science, real-time analytics, and BI.",
+    "A unified Microsoft analytics platform for moving and storing data, engineering, data science, real-time analytics and BI.",
+  ],
+  "aid-inference": [
+    "When you ask an AI a question and it answers, that act is called inference.",
+    "Using a trained model to produce a prediction or generate an answer from new input.",
+  ],
+};
+
+const gaps: Record<string, [string, string]> = {
+  'copilot-topic': ['The refund topic asks for the order number first.',
+    'The maker creates a ___ with trigger phrases and a sequence of questions to handle refunds.'],
+  'copilot-knowledge-source': ['The agent uses SharePoint as a knowledge source.',
+    'A SharePoint library supplies approved policy documents for answers. The maker adds it as a ___.'],
+  'pl300-drillthrough': ['Putting a field in the Drillthrough well on the target page sets up ___.',
+    'Opening a detail page already filtered to the district selected in a summary chart uses ___.'],
+  'agile-sprint': ["We're mid-___, so let's park that idea and pick it up next sprint.",
+    'The team plans a two-week ___ with one goal and a review of the increment before it ends.'],
+};
+
 const LESSON_TEXT_FIELDS = [
   'one_line_definition', 'long_definition', 'example_in_sentence', 'why_it_matters', 'fill_in_blank_sentence',
   'use_in_sentence_prompt', 'etymology',
@@ -223,6 +262,28 @@ const LESSON_TEXT_FIELDS = [
 export function plainLessonFields<T extends object>(row: T): T {
   if (!row || typeof row !== 'object') return row;
   const out: Record<string, unknown> = { ...(row as Record<string, unknown>) };
+  const gap = typeof out.id === 'string' && Object.hasOwn(gaps, out.id) ? gaps[out.id] : undefined;
+  if (gap && out.fill_in_blank_sentence === gap[0]) out.fill_in_blank_sentence = gap[1];
+  const correction = typeof out.id === 'string' && Object.hasOwn(seedClues,out.id) ? seedClues[out.id] : undefined;
+  if (correction && out.one_line_definition === correction[0]) out.one_line_definition = correction[1];
+  if (out.id === 'cps-copilot-harness' && out.one_line_definition ===
+    'The Microsoft Copilot harness, the newer way Copilot Studio builds and runs an agent from one Build tab.') {
+    out.one_line_definition = 'The environment that coordinates how an agent is built and run from the Build tab in Copilot Studio.';
+  }
+  // Correct only the old seed copy. Never overwrite a newer program definition.
+  // https://www.cms.gov/newsroom/fact-sheets/2027-medicare-advantage-part-d-star-ratings
+  if (out.id === 'pbm-mtm-cmr') {
+    if (out.one_line_definition === 'A Part D Star measure of members in medication therapy management who got a full medication review.') {
+      out.one_line_definition = 'An interactive review of all the medicines a member takes as part of medication therapy management.';
+    }
+    if (typeof out.long_definition === 'string' && out.long_definition.endsWith('It is a process measure with a weight of 1.')) {
+      out.long_definition = out.long_definition.replace('It is a process measure with a weight of 1.',
+        'CMS moved completion to the display page for measurement years 2025 and 2026. It is scheduled to return as a new measure in the 2029 Star Ratings.');
+    }
+    if (typeof out.why_it_matters === 'string' && out.why_it_matters.startsWith('CMRs are one of the few Star measures')) {
+      out.why_it_matters = 'A call attempt and a completed review are different events. Check the measurement year before linking completions to Star Ratings.';
+    }
+  }
   for (const field of LESSON_TEXT_FIELDS) {
     if (typeof out[field] === 'string') out[field] = plainPunctuation(out[field] as string);
   }

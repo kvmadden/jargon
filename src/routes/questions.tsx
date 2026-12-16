@@ -38,6 +38,8 @@ import { supabase } from '../lib/supabase';
 import { fetchAllTerms } from '../lib/data';
 import type { TermRow } from '../lib/database.types';
 import { BottomSheet } from '../components/bottom-sheet';
+import { pendingExplanation, watchExplanations } from '../practice/translation';
+import { lessonTarget } from '../practice/lesson-target';
 
 interface QuestionState {
   questions: LessonQuestionRecord[];
@@ -53,33 +55,55 @@ interface LessonQuestionsPanelProps {
 type QuestionFilter = 'all' | 'queued' | 'answered';
 
 function readQuestionState(userId: string): QuestionState {
-  return {
-    questions: lessonQuestionInbox(userId),
-    summary: lessonQuestionSummary(userId),
-  };
+  const summary = lessonQuestionSummary(userId);
+  // Older clients could save a generic placeholder as a finished definition
+  // on a failed retry. Offer the original question again without rewriting it.
+  const questions = lessonQuestionInbox(userId).map((q): LessonQuestionRecord => {
+    const answer = typeof q.answer === 'string' ? q.answer.trim() : '';
+    const placeholder = q.answerMode === 'dictionary' &&
+      answer.endsWith('Explanation based on your dictionary definition.');
+    if (q.status !== 'answered' || (answer && !placeholder)) return q;
+    summary.answered--;
+    summary.queued++;
+    return { ...q, status: 'queued', answerMode: 'queued', answer: undefined };
+  });
+  return { questions, summary };
 }
 
-export function LessonQuestionsPanel({ userId, onOpenTerm, answerer }: LessonQuestionsPanelProps) {
+export function LessonQuestionsPanel(props: LessonQuestionsPanelProps) {
+  // A slow response or unfinished draft must stay with its original account.
+  return <UserQuestions key={props.userId} {...props} />;
+}
+
+function UserQuestions({ userId, onOpenTerm, answerer }: LessonQuestionsPanelProps) {
   const [state, setState] = useState<QuestionState>(() => readQuestionState(userId));
   const [filter, setFilter] = useState<QuestionFilter>('all');
   const [answeringId, setAnsweringId] = useState<string | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
 
   const [askModalOpen, setAskModalOpen] = useState(false);
   const [terms, setTerms] = useState<TermRow[]>([]);
   const [selectedTermId, setSelectedTermId] = useState('');
   const [newQuestionText, setNewQuestionText] = useState('');
   const [submittingNew, setSubmittingNew] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  useEffect(() => watchExplanations(() => setState(readQuestionState(userId))), [userId]);
 
   useEffect(() => {
-    setState(readQuestionState(userId));
-  }, [userId]);
-
-  useEffect(() => {
-    if (askModalOpen && terms.length === 0) {
+    if (!askModalOpen) return;
+    setFormError('');
+    if (terms.length === 0) {
+      let active = true;
       void fetchAllTerms().then((res) => {
+        if (!active) return;
         setTerms(res);
         if (res.length > 0) setSelectedTermId(res[0].id);
+        else setFormError('No terms are available yet.');
+      }).catch(() => {
+        if (active) setFormError('The term list couldn’t load. Reopen this form to retry.');
       });
+      return () => { active = false; };
     }
   }, [askModalOpen, terms.length]);
 
@@ -90,58 +114,58 @@ export function LessonQuestionsPanel({ userId, onOpenTerm, answerer }: LessonQue
 
   async function handleAnswer(question: LessonQuestionRecord) {
     if (answeringId) return;
+    setFailedId(null);
     setAnsweringId(question.id);
     try {
-      const termDef = terms.find((t) => t.id === question.context.termId);
-      const effectiveAnswerer =
-        answerer ??
-        createLessonQuestionAnswerer(supabase, {
-          fallbackDefinition: () => ({
-            term: termDef?.term ?? question.context.term,
-            definition:
-              termDef?.one_line_definition ??
-              'Explanation based on your dictionary definition.',
-          }),
-        });
-      await answerQueuedLessonQuestion(question.id, userId, {
-        answerer: effectiveAnswerer,
+      // The original lesson stays available via "open term". A dictionary
+      // definition cannot stand in for a response to the learner's question.
+      const pending = pendingExplanation(question);
+      if (pending) await pending;
+      else await answerQueuedLessonQuestion(question.id, userId, {
+        answerer: answerer ?? createLessonQuestionAnswerer(supabase),
       });
-      setState(readQuestionState(userId));
+      const updated = readQuestionState(userId);
+      const saved = updated.questions.find(q => q.id === question.id);
+      if (saved && (saved.status !== 'answered' || saved.answerMode !== 'api')) {
+        setFailedId(question.id);
+      }
+      setState(updated);
+      if (saved?.status === 'answered' && filter === 'queued') setFilter('all');
     } finally {
       setAnsweringId(null);
     }
   }
 
-
   async function handleCreateQuestion() {
-    if (!selectedTermId || !newQuestionText.trim() || submittingNew) return;
+    const termObj = terms.find((t) => t.id === selectedTermId);
+    if (!termObj || !newQuestionText.trim() || submittingNew || answeringId) return;
     setSubmittingNew(true);
+    setFormError('');
     try {
-      const termObj = terms.find((t) => t.id === selectedTermId);
-      const termName = termObj?.term ?? selectedTermId;
-      const answerer = createLessonQuestionAnswerer(supabase, {
-        fallbackDefinition: termObj
-          ? () => ({ term: termObj.term, definition: termObj.one_line_definition })
-          : undefined,
-      });
-      await submitLessonQuestion(
-        {
-          userId,
-          question: newQuestionText.trim(),
-          context: {
-            lessonId: 'inbox',
-            sessionMode: 'lesson',
-            pathId: termObj?.path || null,
-            termId: selectedTermId,
-            term: termName,
-            cardMode: 'learn',
-          },
+      // Queue before the network call so closing this screen cannot lose a
+      // question and an archive during generation cannot resurrect it.
+      const { record } = await submitLessonQuestion({
+        userId,
+        question: newQuestionText.trim(),
+        context: {
+          lessonId: 'inbox',
+          sessionMode: 'lesson',
+          pathId: termObj.path || null,
+          termId: termObj.id,
+          term: termObj.term,
+          cardMode: 'learn',
         },
-        { answerer },
-      );
-      setState(readQuestionState(userId));
+      });
+      const queued = readQuestionState(userId);
+      if (!queued.questions.some(q => q.id === record.id)) {
+        setFormError('This browser couldn’t save the question. Your draft is still here.');
+        return;
+      }
+      setState(queued);
+      setFilter('all');
       setNewQuestionText('');
       setAskModalOpen(false);
+      await handleAnswer(record);
     } finally {
       setSubmittingNew(false);
     }
@@ -196,7 +220,9 @@ export function LessonQuestionsPanel({ userId, onOpenTerm, answerer }: LessonQue
                 <li key={question.id}>
                   <QuestionCard
                     question={question}
-                    isAnswering={answeringId === question.id}
+                    isAnswering={answeringId === question.id || !!pendingExplanation(question)}
+                    busy={!!answeringId}
+                    failed={failedId === question.id}
                     onOpenTerm={onOpenTerm}
                     onAnswer={() => handleAnswer(question)}
                     onArchive={() => archive(question)}
@@ -217,8 +243,10 @@ export function LessonQuestionsPanel({ userId, onOpenTerm, answerer }: LessonQue
           ask a question
         </h3>
         <p className="mt-2 text-center text-sm leading-relaxed text-text-secondary">
-          Pick a term from your dictionary and ask a question.
+          Your question is saved in this browser and sent to AI with the selected term.
+          Leave out private, workplace and patient details.
         </p>
+        {formError && <p role="alert" className="mt-2 text-sm text-text-secondary">{formError}</p>}
 
         <div className="mt-4 space-y-4">
           <div>
@@ -271,10 +299,10 @@ export function LessonQuestionsPanel({ userId, onOpenTerm, answerer }: LessonQue
           <button
             type="button"
             onClick={handleCreateQuestion}
-            disabled={submittingNew || !newQuestionText.trim() || !selectedTermId}
+            disabled={!!answeringId || submittingNew || !newQuestionText.trim() || !selectedTermId}
             className="min-h-[44px] rounded-md bg-accent-jargon px-4 text-sm font-semibold text-text-primary transition-colors active:bg-accent-jargon-lo disabled:opacity-50"
           >
-            {submittingNew ? 'saving…' : 'save question'}
+            {answeringId ? 'answering…' : submittingNew ? 'saving…' : 'save question'}
           </button>
         </div>
       </BottomSheet>
@@ -455,7 +483,7 @@ function QuestionsContent() {
       <main className="flex-1 px-4 py-4 max-w-2xl lg:max-w-3xl mx-auto w-full">
         <LessonQuestionsPanel
           userId={user.id}
-          onOpenTerm={(termId) => navigate(`/term/${termId}`)}
+          onOpenTerm={(termId) => navigate(lessonTarget(termId).href)}
         />
       </main>
     </div>
@@ -465,17 +493,24 @@ function QuestionsContent() {
 function QuestionCard({
   question,
   isAnswering = false,
+  busy,
+  failed,
   onOpenTerm,
   onAnswer,
   onArchive,
 }: {
   question: LessonQuestionRecord;
   isAnswering?: boolean;
+  busy: boolean;
+  failed: boolean;
   onOpenTerm: (termId: string) => void;
   onAnswer?: () => void;
   onArchive: () => void;
 }) {
   const isAnswered = question.status === 'answered';
+  const isDictionary = question.answerMode === 'dictionary';
+  const subject = lessonTarget(question.context.termId).kind;
+  const action = isAnswering ? 'answering…' : isDictionary || failed ? 'retry with AI' : 'get answer';
   const termMark = question.context.term.slice(0, 2).toUpperCase();
 
   return (
@@ -530,37 +565,46 @@ function QuestionCard({
               </p>
             </section>
 
-            {question.answer && (
+            {isAnswered && question.answer && (
               <section className="mt-4 border-l-2 border-accent-jargon px-4">
                 <p className="font-mono text-2xs uppercase tracking-wider text-accent-jargon-hi">
-                  answer ready
+                  {isDictionary ? 'saved dictionary definition' :
+                    question.answerMode === 'api' ? 'AI explanation' : 'saved response'}
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-text-secondary">
                   {question.answer}
                 </p>
+                {question.answerMode === 'api' && (
+                  <p className="mt-2 text-xs text-text-secondary">AI can make mistakes. Open the {subject} to check the explanation.</p>
+                )}
               </section>
+            )}
+            {failed && (
+              <p role="status" className="mt-3 text-sm text-text-secondary">
+                No AI answer came through. You can retry or open the original {subject}.
+              </p>
             )}
           </div>
 
           <div className="grid grid-cols-2 gap-2 self-start sm:grid-cols-1">
-            {!isAnswered && onAnswer && (
+            {(!isAnswered || isDictionary) && onAnswer && (
               <button
                 type="button"
                 onClick={onAnswer}
-                disabled={isAnswering}
+                disabled={busy || isAnswering}
                 className="col-span-2 min-h-[44px] rounded-md bg-accent-jargon px-4 text-sm font-semibold text-text-primary transition-colors hover:bg-accent-jargon-lo active:bg-accent-jargon-lo disabled:opacity-50 sm:col-span-1"
-                aria-label={`get answer for ${question.context.term}`}
+                aria-label={`${action} for ${question.context.term}`}
               >
-                {isAnswering ? 'answering…' : 'get answer'}
+                {action}
               </button>
             )}
             <button
               type="button"
               onClick={() => onOpenTerm(question.context.termId)}
               className="min-h-[44px] rounded-md border border-border-default bg-surface-card px-4 text-sm font-medium text-text-secondary transition-colors hover:border-accent-jargon/40 hover:bg-surface-card-hi hover:text-text-primary active:bg-bg-base"
-              aria-label={`open ${question.context.term}`}
+              aria-label={subject === 'term' ? `open ${question.context.term}` : `open ${subject} for ${question.context.term}`}
             >
-              open term
+              open {subject}
             </button>
             <button
               type="button"

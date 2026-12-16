@@ -17,6 +17,7 @@ import { useUserStore } from '../stores/user-store';
 import { fetchAllTerms } from '../lib/data';
 import type { TermRow } from '../lib/database.types';
 import type { Command } from '../lib/command-palette';
+import { exampleCommands } from '../practice/analytics/examples';
 import { searchPlaces } from '../lib/search-places';
 import { CommandPalette } from './command-palette';
 
@@ -107,6 +108,7 @@ export function CommandPaletteHost() {
         open={open}
         onClose={() => setOpen(false)}
         commands={commands}
+        suggestions={exampleCommands}
       />
     </>
   );

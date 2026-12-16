@@ -10,10 +10,11 @@
  *    Enable Google provider, paste Client ID + Client Secret, and save.
  */
 
+import { studySignInReturn } from '../practice/study-path';
 import { supabase } from './supabase';
 
 export async function signInWithGoogle() {
-  const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/` : undefined;
+  const redirectTo = typeof window !== 'undefined' ? studySignInReturn(window.location) : undefined;
   return supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {

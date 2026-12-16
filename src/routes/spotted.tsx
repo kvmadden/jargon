@@ -1,16 +1,8 @@
 // /spotted — "spotted in the wild" paste mode (B+1.6 Batch 2).
 //
-// Paste a Claude Code transcript / Hacker News comment / anything
-// containing developer vocabulary. The page scans the text for
-// dictionary terms, summarizes how many you've mastered vs are
-// learning vs haven't seen, and renders the original text with
-// status-aware violet underlines on every match. Tap any matched
-// term to inspect its definition + your personalized rendering.
-//
-// Pure client-side — no Edge Function, no new RLS, no migration.
-// Uses existing `terms` (full dictionary) + `user_progress` (mastery
-// per term) + `user_term_renderings` (cached personalization, lazy
-// fetched on tap).
+// Dictionary and case matching run locally. Pasted text never goes to the
+// practice engine, history API or AI. A selected term can use the learner's
+// existing vetted explanation and an explicitly requested follow-up.
 //
 // Brand-coherent: typographic, lowercase, monochrome. Underlines are
 // the only visual signal. No new colors. No new icons. Uses the
@@ -45,8 +37,12 @@ import { isMastered } from '../lib/lesson-engine';
 import type { TermRow, UserProgressRow } from '../lib/database.types';
 import { GlossaryText } from '../components/glossary-text';
 import { ErrorBoundary } from './error-boundary';
+import { PracticeEntry } from '../practice/entry';
+import { ChangeDetail } from '../practice/range/ChangeDetail';
+import { CaseMatches } from '../practice/CaseMatches';
+import { ExplainTerm } from '../practice/ExplainTerm';
 
-const PLACEHOLDER = `paste a claude code transcript, a slack thread, anything with dev vocabulary. then tap "scan."`;
+const PLACEHOLDER = `paste a claude code transcript, meeting note or sentence with unfamiliar terms.`;
 
 interface InspectedTerm {
   term: TermRow;
@@ -57,9 +53,10 @@ interface InspectedTerm {
 }
 
 export default function Spotted() {
+  const userId = useUserStore((s) => s.user?.id);
   return (
     <ErrorBoundary>
-      <SpottedContent />
+      <SpottedContent key={userId} />
     </ErrorBoundary>
   );
 }
@@ -137,30 +134,26 @@ function SpottedContent() {
   }, [scannedText, terms, progress]);
 
   const summary = useMemo(() => summarizeMatches(matches), [matches]);
+  // Repeated mentions become one card. Only dictionary records leave this
+  // selection, never the pasted substrings or their surrounding sentences.
+  const selected = useMemo(() => {
+    const byId = new Map(terms.map(t => [t.id, t]));
+    const rows = new Map<string, TermRow>();
+    for (const hit of matches) {
+      const row = byId.get(hit.termId);
+      if (row && (statusFilter === 'all' || hit.status === statusFilter)) rows.set(row.id, row);
+    }
+    return [...rows.values()];
+  }, [terms, matches, statusFilter]);
   const learningCount = useMemo(
     () => summary.knownCount - summary.masteredCount,
     [summary],
   );
 
-  // B+1.18: persist a scan-log row so /profile can surface "X recognized
-  // in Y transcripts" stats. Fire-and-forget — if the row insert fails
-  // (network / RLS / auth), the scan still completes and shows results.
-  // Errors only land in console (see logSpottedScan).
-  //
-  // Effect-based instead of inline-after-handleScan because the matches
-  // are derived via useMemo from scannedText — they aren't available yet
-  // inside handleScan. Watching scannedText + matches + summary captures
-  // the post-scan snapshot exactly once per scan (the StrictMode double-
-  // mount on a fresh paste-and-scan is benign — we get one duplicate row
-  // per session, the count tile rounds correctly).
-  //
-  // term_ids only contains recognized (mastered + learning) IDs by
-  // convention of the read path: unseen terms don't count toward growth,
-  // so storing them would inflate `recognized` later. The unseen_count
-  // column still records the magnitude for future analytics if needed.
+  // A page-local digest suppresses duplicate summaries. Only counts and
+  // recognized dictionary IDs enter scan history. Unknowns stay uncredited.
   useEffect(() => {
     if (!user || !scannedText) return;
-    if (!claimSpottedScanLog(user.id, scannedText)) return;
     const recognizedTermIds = Array.from(
       new Set(
         matches
@@ -169,6 +162,7 @@ function SpottedContent() {
       ),
     );
     void (async () => {
+      if (!(await claimSpottedScanLog(user.id, scannedText))) return;
       await logSpottedScan({
         userId: user.id,
         totalWords: summary.totalDictionaryHits,
@@ -198,6 +192,7 @@ function SpottedContent() {
       setInspected(null);
       return;
     }
+    setCopied(false);
     setScannedText(trimmed);
     setInspected(null);
     setStatusFilter('all');
@@ -270,11 +265,10 @@ function SpottedContent() {
       term,
       status: match.status,
       personalizedOneLine: null,
-      loading: match.status !== 'unseen',
+      loading: true,
     });
-    if (match.status === 'unseen') return;
-    // Lazy-fetch personalization for known terms only — unseen terms
-    // have no rendering and would just trigger a fallback call.
+    // A learner can have opened term detail without answering a lesson.
+    // This is a cache read only. Never trigger generation on a scan.
     try {
       const r = await fetchPersonalizedRendering(term.id);
       setInspected((prev) => {
@@ -364,17 +358,29 @@ function SpottedContent() {
       </header>
 
       <main className="flex-1 px-4 py-4 max-w-2xl lg:max-w-3xl mx-auto w-full flex flex-col gap-4">
-        <p className="text-xs text-text-muted leading-relaxed">
-          paste anything — a claude code transcript, a slack thread, a hacker news comment.
-          Jargon highlights every term it knows. mastered terms are solid; learning is dotted;
-          new terms are muted. tap any underline to inspect.
-        </p>
+        <div className="space-y-2">
+          <label htmlFor="spotted-note" className="block text-xl font-semibold text-text-primary">
+            translate a phrase
+          </label>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            leave out private details. scan a sentence, then tap an underlined term for an explanation.
+          </p>
+        </div>
 
         <textarea
+          id="spotted-note"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            if (scannedText !== null && e.target.value.trim() !== scannedText) {
+              setScannedText(null);
+              setInspected(null);
+              setStatusFilter('all');
+              setCopied(false);
+            }
+          }}
           placeholder={PLACEHOLDER}
-          rows={8}
+          rows={4}
           className="w-full bg-surface-card border border-border-default rounded-lg px-3 py-3 text-sm text-text-primary font-mono leading-relaxed placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent-jargon"
           spellCheck={false}
         />
@@ -388,7 +394,13 @@ function SpottedContent() {
           >
             scan
           </button>
-          {scannedText !== null && (
+          {!text.trim() && (
+            <button type="button" className="min-h-[44px] px-3 text-sm font-semibold text-accent-jargon-hi"
+              onClick={() => setText('PDC improved this quarter. Does a single statin fill that counts toward SUPD also show that someone stayed covered?')}>
+              try an example
+            </button>
+          )}
+          {text.length > 0 && (
             <button
               type="button"
               onClick={handleClear}
@@ -408,6 +420,11 @@ function SpottedContent() {
           )}
         </div>
 
+        <p className="text-xs text-text-secondary leading-relaxed">
+          your pasted text stays on this device. scan history saves counts and the IDs of terms you already know or are learning.
+        </p>
+        {scannedText !== null && <CaseMatches text={scannedText} />}
+
         {scannedText !== null && (
           <SummaryLine
             knownCount={summary.knownCount}
@@ -419,7 +436,7 @@ function SpottedContent() {
 
         {scannedText !== null && summary.totalDictionaryHits > 0 && (
           <div className="flex flex-wrap gap-2 items-center">
-            <span className="text-2xs uppercase tracking-wider text-text-muted font-mono mr-1">// filter:</span>
+            <span className="text-2xs uppercase tracking-wider text-text-muted font-mono mr-1">practice</span>
             <FilterChip
               label={`all (${summary.totalDictionaryHits})`}
               active={statusFilter === 'all'}
@@ -449,8 +466,10 @@ function SpottedContent() {
           </div>
         )}
 
-        {inspected && (
+        {inspected && user && (
           <InspectedPanel
+            key={inspected.term.id}
+            userId={user.id}
             inspected={inspected}
             glossary={glossaryMap}
             onChipTap={handleInspectById}
@@ -469,6 +488,12 @@ function SpottedContent() {
           />
         )}
 
+        {selected.length > 0 && (
+          <>
+            <ChangeDetail termIds={selected.map(t=>t.id)} />
+            <PracticeEntry terms={selected.map(t => t.id)} words={selected} peers={terms} />
+          </>
+        )}
         <RecentSpottedScans scans={recentScans} />
       </main>
     </div>
@@ -500,7 +525,7 @@ export function RecentSpottedScans({ scans }: { scans: RecentSpottedScan[] }) {
             </p>
             <time
               dateTime={scan.scan_at}
-              className="shrink-0 pt-0.5 text-2xs font-mono text-text-muted"
+              className="shrink-0 pt-[2px] text-2xs font-mono text-text-muted"
             >
               {scan.scan_at.slice(0, 10)}
             </time>
@@ -645,7 +670,7 @@ function MatchSpan({
       : 'underline decoration-text-muted decoration-dotted decoration-2 underline-offset-4';
 
   const inspectedRing = isInspected
-    ? 'bg-accent-jargon/[0.12] rounded-sm px-0.5'
+    ? 'bg-accent-jargon/[0.12] rounded-sm px-[2px]'
     : '';
 
   const dimOpacity = isDimmed ? 'opacity-30' : '';
@@ -663,12 +688,14 @@ function MatchSpan({
 }
 
 function InspectedPanel({
+  userId,
   inspected,
   glossary,
   onChipTap,
   onViewTermDetail,
   onClose,
 }: {
+  userId: string;
   inspected: InspectedTerm;
   glossary: Map<string, string>;
   onChipTap: (termId: string) => void;
@@ -680,7 +707,7 @@ function InspectedPanel({
     <div className="bg-surface-card border border-accent-jargon rounded-lg px-4 py-4 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-baseline gap-2 min-w-0 flex-1">
-          <p className="text-base font-semibold text-text-primary truncate">{term.term}</p>
+          <p className="text-base font-semibold text-text-primary [overflow-wrap:anywhere]">{term.term}</p>
           <p className="text-2xs font-mono uppercase tracking-wider text-text-muted shrink-0">
             {status === 'mastered'
               ? '// mastered'
@@ -729,12 +756,13 @@ function InspectedPanel({
           </p>
         </div>
       )}
+      <ExplainTerm term={term} user={userId} />
       {onViewTermDetail && (
         <div className="pt-2 border-t border-border-default flex justify-end">
           <button
             type="button"
             onClick={() => onViewTermDetail(term.id)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-accent-jargon-hi min-h-[44px] px-2 active:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon transition-colors"
+            className="inline-flex items-center gap-2 text-xs font-medium text-accent-jargon-hi min-h-[44px] px-2 active:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon transition-colors"
           >
             open term detail
             <span aria-hidden="true">→</span>

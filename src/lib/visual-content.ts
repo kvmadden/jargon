@@ -1,3 +1,5 @@
+import { lessonDiagrams } from './lesson-diagrams';
+
 // Visual cards: small diagrams that show how terms connect.
 //
 // A diagram is DATA, not a picture. Each spec lists nodes, how they connect and
@@ -298,8 +300,8 @@ export const VISUALS: readonly VisualSpec[] = [
 
   // A retail pharmacy claim. The card's BIN names the processor and the PCN
   // the benefit, so the claim reaches the right PBM. The PBM adjudicates it
-  // against the plan's benefit in real time and answers paid or rejected with
-  // the copay to collect. The plan pays the PBM later, on its own billing
+  // against the plan's benefit in real time. This diagram follows a paid
+  // response through collection of any member liability. The plan pays the PBM later, on its own billing
   // cycle, so that step is in the caption, not in the graded order.
   // Source: https://www.drugchannels.net/2025/09/cracking-code-of-binpcngroup-data-for.html (BIN, PCN)
   // Source: https://www.law.cornell.edu/cfr/text/45/162.1102 (NCPDP Telecommunication Standard for retail pharmacy claims)
@@ -307,7 +309,7 @@ export const VISUALS: readonly VisualSpec[] = [
   {
     id: 'pharmacy-claim-flow',
     kind: 'flow',
-    title: 'how a pharmacy claim moves',
+    title: 'how a paid pharmacy claim moves',
     caption:
       'the round trip to the PBM takes seconds at the counter. the plan pays the PBM for the claim later, on its own billing cycle.',
     termIds: ['pbm-ncpdp-telecom', 'pbm-bin-pcn'],
@@ -315,8 +317,8 @@ export const VISUALS: readonly VisualSpec[] = [
       { id: 'send', label: 'pharmacy sends claim' },
       { id: 'route', label: 'routed by BIN and PCN' },
       { id: 'adjudicate', label: 'PBM checks plan rules' },
-      { id: 'reply', label: 'paid or rejected reply' },
-      { id: 'copay', label: 'pharmacy collects copay' },
+      { id: 'reply', label: 'paid reply, cost share' },
+      { id: 'copay', label: 'collect any amount due' },
     ],
     interaction: 'order',
   },
@@ -377,7 +379,7 @@ export const VISUALS: readonly VisualSpec[] = [
     kind: 'flow',
     title: 'the Part D year after the IRA',
     caption:
-      'the member pays the full cost until the deductible is met, then a share until a yearly out of pocket cap, then nothing more that year. the old coverage gap is gone.',
+      'since 2025 the standard Part D benefit has three phases. some drugs bypass the deductible. after the annual limit, cost sharing for covered Part D drugs is zero for the rest of that year.',
     termIds: ['pbm-ira-part-d-redesign'],
     nodes: [
       { id: 'deductible', label: 'deductible' },
@@ -494,7 +496,7 @@ export const VISUALS: readonly VisualSpec[] = [
     kind: 'hierarchy',
     title: 'the two prices behind a Medicaid rebate',
     caption:
-      'for a brand drug the basic rebate is the larger of 23.1% of AMP or AMP minus best price, per unit. an inflation add-on can raise it.',
+      'in this standard innovator example, take the larger of 23.1% of quarterly AMP or quarterly AMP minus best price, per unit. an inflation amount may apply.',
     termIds: ['phc-amp', 'phc-best-price'],
     nodes: [
       { id: 'rebate', label: 'Medicaid basic rebate' },
@@ -886,6 +888,7 @@ export const VISUALS: readonly VisualSpec[] = [
     ],
     interaction: 'tap-node',
   },
+  ...lessonDiagrams,
 ];
 
 /** The edges of a spec. Flow and cycle derive them from node order. */

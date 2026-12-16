@@ -151,6 +151,15 @@ describe('Splash route', () => {
     });
   });
 
+  it('returns to the requested case only after the invite check succeeds', async () => {
+    window.history.replaceState({}, '', '/?study=mc-safety');
+    useUserStore.setState({ user: { id: 'case-reader' } as any, loading: false });
+    vi.mocked(checkAllowlist).mockResolvedValue({ allowed: true });
+    render(<MemoryRouter><Splash /></MemoryRouter>);
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/practice/mc-safety', { replace: true }));
+    expect(checkAllowlist).toHaveBeenCalled();
+  });
+
   it('restarts an authenticated check after StrictMode cleanup', async () => {
     useUserStore.setState({ user: { id: 'strict-user' } as any, loading: false });
     vi.mocked(checkAllowlist).mockResolvedValue({ allowed: true });

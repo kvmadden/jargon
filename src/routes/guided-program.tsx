@@ -1,3 +1,4 @@
+import { PracticeEntry } from '../practice/entry';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ProgressBar } from '../components/progress-bar';
@@ -18,7 +19,7 @@ import {
   type GuidedProgramModule,
 } from '../lib/guided-programs';
 import { isMastered, LESSON_SIZE } from '../lib/lesson-engine';
-import { useLessonStore } from '../stores/lesson-store';
+import { lessonCheckpoint, useLessonStore } from '../stores/lesson-store';
 import { useUserStore } from '../stores/user-store';
 import { ErrorBoundary } from './error-boundary';
 
@@ -166,6 +167,14 @@ function GuidedProgramContent() {
 
   function beginModule(item: ModuleProgress) {
     if (!program || item.terms.length === 0) return;
+    const checkpoint = lessonCheckpoint(useLessonStore.getState(), user?.id);
+    if (checkpoint) {
+      useToastStore.getState().push(checkpoint.summary
+        ? 'open your results before starting another module.'
+        : 'resuming your saved session. finish it or discard it from the pause menu to start a new one.', 'default');
+      navigate(checkpoint.to);
+      return;
+    }
     const unmastered = item.terms.filter(
       (term) => !isMastered(progress[term.id]),
     );
@@ -278,6 +287,7 @@ function GuidedProgramContent() {
           )}
         </section>
 
+        <PracticeEntry program={program.id} words={nextModule?.terms ?? terms} />
         {assigned ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-jargon/40 bg-accent-jargon/[0.08] p-4 text-sm">
             <div className="flex items-center gap-2 text-accent-jargon-hi">

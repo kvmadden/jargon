@@ -4,7 +4,7 @@ import { supabase } from './supabase';
 import { updateMastery, nextSrs, justMastered, isMastered, DEFAULT_EASE } from './lesson-engine';
 import { todayLocalDate } from './streak-engine';
 import { XP } from './xp';
-import { getOrFetchTerms, invalidateTermsCache, fetchTermIndex, type TermIndexItem } from './terms-cache';
+import { getOrFetchTerms, invalidateTermsCache, fetchTermIndex, type TermIndexItem, type TermsCacheOptions } from './terms-cache';
 import { asGuidedProgramId, type GuidedProgramId } from './guided-programs';
 import type {
   TermRow,
@@ -1287,8 +1287,8 @@ async function fetchAllTermsFromDb(): Promise<TermRow[]> {
   return (rows as TermRow[]).map(plainLessonFields);
 }
 
-export async function fetchAllTerms(): Promise<TermRow[]> {
-  return getOrFetchTerms(fetchAllTermsFromDb);
+export async function fetchAllTerms(options?: TermsCacheOptions): Promise<TermRow[]> {
+  return getOrFetchTerms(fetchAllTermsFromDb, options);
 }
 
 export async function fetchPathTerms(pathId: PathId): Promise<TermRow[]> {

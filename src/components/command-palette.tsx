@@ -29,6 +29,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   commands: Command[];
+  suggestions?: (query: string) => Command[];
   /**
    * Optional override for routing. Default is react-router's navigate.
    * Tests inject a mock so we don't need a Router wrapping the palette.
@@ -38,7 +39,7 @@ interface Props {
 
 const MAX_RESULTS = 20;
 
-export function CommandPalette({ open, onClose, commands, onSelectAction }: Props) {
+export function CommandPalette({ open, onClose, commands, suggestions, onSelectAction }: Props) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -47,8 +48,11 @@ export function CommandPalette({ open, onClose, commands, onSelectAction }: Prop
   const ref = useModalA11y(open, onClose);
 
   const results = useMemo<RankedCommand[]>(
-    () => rankCommands(query, commands, MAX_RESULTS),
-    [query, commands],
+    () => {
+      const extra = suggestions && query.trim() ? suggestions(query) : [];
+      return rankCommands(query, [...commands, ...extra], MAX_RESULTS);
+    },
+    [query, commands, suggestions],
   );
 
   // Reset query + active row whenever the palette opens fresh.

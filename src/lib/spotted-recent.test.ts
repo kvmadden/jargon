@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { webcrypto } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchRecentSpottedScans } from './data';
 import {
   _resetClaimedSpottedScanLogsForTest,
@@ -28,7 +29,7 @@ vi.mock('./supabase', () => ({
     }),
     auth: { getSession: vi.fn() },
   },
-  ALLOWED_EMAIL: 'owner@example.com',
+  ALLOWED_EMAIL: 'learner@example.test',
 }));
 
 beforeEach(() => {
@@ -78,11 +79,28 @@ describe('fetchRecentSpottedScans', () => {
 });
 
 describe('claimSpottedScanLog', () => {
-  it('returns false for the same user/text pair after it has already been claimed', () => {
-    expect(claimSpottedScanLog('user-1', 'commit branch')).toBe(true);
-    expect(claimSpottedScanLog('user-1', 'commit branch')).toBe(false);
-    expect(claimSpottedScanLog('user-1', 'different text')).toBe(true);
-    expect(claimSpottedScanLog('user-2', 'commit branch')).toBe(true);
+  beforeEach(() => { vi.stubGlobal('crypto', webcrypto); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('handles concurrent scans and lets old keys expire', async () => {
+    const results = await Promise.all([
+      claimSpottedScanLog('u', 'PDC '), claimSpottedScanLog('u', ' PDC'),
+    ]);
+    expect(results.filter(Boolean)).toHaveLength(1);
+    for (let i = 0; i < 64; i++) await claimSpottedScanLog('u', 'different ' + i);
+    expect(await claimSpottedScanLog('u', 'PDC')).toBe(true);
+  });
+
+  it('skips optional history if no digest is available', async () => {
+    vi.stubGlobal('crypto', {});
+    expect(await claimSpottedScanLog('u', 'PDC')).toBe(false);
+  });
+
+  it('returns false for the same user/text pair after it has already been claimed', async () => {
+    expect(await claimSpottedScanLog('user-1', 'commit branch')).toBe(true);
+    expect(await claimSpottedScanLog('user-1', 'commit branch')).toBe(false);
+    expect(await claimSpottedScanLog('user-1', 'different text')).toBe(true);
+    expect(await claimSpottedScanLog('user-2', 'commit branch')).toBe(true);
   });
 });
 

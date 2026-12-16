@@ -548,6 +548,9 @@ export interface LessonFormatArgs {
   progress?: { mastery_score?: number; correct_count?: number; incorrect_count?: number } | null;
   /** Formats already used in this lesson, oldest first. */
   history?: readonly QuizType[];
+  /** Formats already encountered for this word in this sitting. */
+  termHistory?: readonly QuizType[];
+  canMatch?: boolean;
   /** Which applied formats have content for this term. */
   eligible?: {
     scenario?: boolean;
@@ -576,7 +579,8 @@ export interface LessonFormatArgs {
  * The crossword joins from the seen stages on. It is built from terms the
  * learner has already met, so it cannot lead a first sitting.
  *
- * Among the candidates, the choice is:
+ * On a repeat, prefer formats the learner hasn't tried for this word.
+ * Among the remaining candidates, the choice is:
  *   1. never the format of the card just before, when anything else is open
  *   2. the format used least so far this lesson
  *   3. list order (applied first once a term is seen), rotated by card position
@@ -588,6 +592,8 @@ export function pickLessonFormat({
   hasFillBlank,
   progress,
   history = [],
+  termHistory = [],
+  canMatch = true,
   eligible = {},
 }: LessonFormatArgs): QuizType {
   const safeIndex =
@@ -635,6 +641,17 @@ export function pickLessonFormat({
     else if (developing) basic = [hasFillBlank ? 'fill' : 'mc', 'match', 'sentence'];
     else basic = hasFillBlank ? ['mc', 'fill', 'match'] : ['mc', 'match'];
     candidates = [...rotate(applied), ...rotate(basic)];
+  }
+
+  if (!canMatch) candidates = candidates.filter(c => c !== 'match');
+  if (termHistory.length) {
+    // Progress can still be in flight after a wrong first attempt. Use the
+    // local card history, and only offer matching when peers are loaded.
+    if (canMatch && !seen) candidates.push('match');
+    const fresh = candidates.filter(c => !termHistory.includes(c));
+    const different = candidates.filter(c => c !== termHistory[termHistory.length - 1]);
+    if (fresh.length) candidates = fresh;
+    else if (different.length) candidates = different;
   }
 
   const previous = history.length > 0 ? history[history.length - 1] : undefined;

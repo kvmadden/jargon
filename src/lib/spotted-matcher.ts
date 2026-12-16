@@ -5,7 +5,8 @@
 // treatments per status.
 //
 // Algorithm:
-//   1. Sort terms by canonical-string length descending so multi-word
+//   1. Scan official term names before their aliases so direct names win.
+//      Sort terms by canonical-string length descending so multi-word
 //      terms ("context window," "tool call") win over their shorter
 //      substrings ("context," "tool") in overlap arbitration.
 //   2. For each term, scan the text for word-boundary-aware
@@ -89,6 +90,43 @@ function buildPattern(term: string): RegExp | null {
   }
 }
 
+// Read both halves of "earned value (EV)" or "RLS (row-level security)".
+// A label such as "schema (database)" is a qualifier, not a synonym.
+// Treat the expansion as an alias only for a standalone abbreviation, so a
+// mention of "AI" cannot turn into every entry with AI in its title.
+function aliasesFor(term: TermRow): string[] {
+  const label = term.term.trim();
+  const aliases = new Set<string>();
+  const pieces = /^(.+?)\s+\(([^()]+)\)(?:\s+(.+))?$/.exec(label);
+  if (pieces) {
+    const [, left, right, tail] = pieces;
+    const abbreviation = /^(?=.*[A-Z].*[A-Z])[A-Za-z0-9]{2,10}$/;
+    if (abbreviation.test(right)) {
+      aliases.add(right);
+      aliases.add(left);
+      if (tail) aliases.add(left + ' ' + tail);
+    } else if (abbreviation.test(left)) {
+      aliases.add(left);
+      aliases.add(right);
+    }
+  }
+  if (!term.expansion?.not_abbreviation && Array.isArray(term.expansion?.parts)) {
+    for (const part of term.expansion.parts) {
+      if (typeof part?.abbr !== 'string' || typeof part.expansion !== 'string') continue;
+      if (part.abbr.toLowerCase() === label.toLowerCase() && part.expansion.trim().length > 2) {
+        aliases.add(part.expansion.trim());
+      }
+    }
+  }
+  // Some entries include a qualifying program or a longer official label.
+  // The short forms below belong to the whole concept.
+  if (term.id === 'pbm-mtm-cmr') aliases.add('comprehensive medication review');
+  if (term.id === 'pbm-340b') aliases.add('340B');
+  if (term.id === 'phc-acip') aliases.add('ACIP');
+  if (term.id === 'pmp-raci-chart') aliases.add('RACI');
+  return [...aliases];
+}
+
 function deriveStatus(progress: UserProgressRow | undefined): SpottedStatus {
   if (!progress) return 'unseen';
   if (isMastered(progress)) {
@@ -125,9 +163,9 @@ export function findSpottedMatches(
     .sort((a, b) => b.term.length - a.term.length);
 
   const candidates: SpottedMatch[] = [];
-  for (const t of sortedTerms) {
-    const pattern = buildPattern(t.term);
-    if (!pattern) continue;
+  function collect(t: TermRow, spelling: string) {
+    const pattern = buildPattern(spelling);
+    if (!pattern) return;
     let m: RegExpExecArray | null;
     while ((m = pattern.exec(text)) !== null) {
       if (m[0].length === 0) {
@@ -146,6 +184,13 @@ export function findSpottedMatches(
         masteryScore: safeProgress[t.id]?.mastery_score ?? null,
       });
     }
+  }
+
+  // The stable position sort below keeps a direct match ahead of an alias
+  // with the same span. This matters when two fields share an abbreviation.
+  for (const t of sortedTerms) collect(t, t.term);
+  for (const t of sortedTerms) {
+    for (const alias of aliasesFor(t)) collect(t, alias);
   }
 
   // Resolve overlaps: scan in start-order, keep a candidate only if it

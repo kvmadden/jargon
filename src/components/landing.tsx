@@ -1,4 +1,4 @@
-
+import { UMBRELLA_BRAND_NAME } from '../lib/umbrellaBrand';
 import { Link } from 'react-router-dom';
 import { DRAFT_TWO, TERM } from '../lib/showcase-content';
 import { Wordmark } from './wordmark';
@@ -51,7 +51,7 @@ export function Landing({ onContinue }: LandingProps) {
         </article>
       </main>
       <footer className="mx-auto w-full max-w-6xl px-6 py-4 font-mono text-xs text-text-muted md:px-12">
-        a <span className="lowercase">side reaction</span> by kevin madden
+        a <span className="lowercase">{UMBRELLA_BRAND_NAME}</span> by kevin madden
       </footer>
     </div>
   );

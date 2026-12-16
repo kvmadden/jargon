@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { studyAfterSignIn, studySignInReturn } from '../practice/study-path';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useUserStore } from '../stores/user-store';
@@ -7,7 +8,7 @@ import { signInWithGoogle } from '../lib/google-auth';
 import { Wordmark } from '../components/wordmark';
 import { Landing } from '../components/landing';
 import { ErrorBoundary } from './error-boundary';
-
+import { UMBRELLA_BRAND_NAME } from '../lib/umbrellaBrand';
 import { forgetInvite, inviteRemembered, recheckInvite, rememberInvite, takeInviteDenied } from '../lib/invite-cache';
 import { readPastedSignIn } from '../lib/sign-in-link';
 
@@ -117,7 +118,7 @@ function SplashContent() {
     // the user tables stays the real boundary either way.
     if (inviteRemembered(user.id)) {
       checkedRef.current = user.id;
-      navigate('/home', { replace: true });
+      navigate(studyAfterSignIn(url), { replace: true });
       void recheckInvite(user.id);
       return;
     }
@@ -138,7 +139,7 @@ function SplashContent() {
         if (!active) return;
         if (result.allowed) {
           rememberInvite(user.id);
-          navigate('/home', { replace: true });
+          navigate(studyAfterSignIn(url), { replace: true });
         } else {
           forgetInvite();
           // Showing the "invite-only" card is NOT enough on its own. Without
@@ -187,7 +188,7 @@ function SplashContent() {
     setError(null);
     const { error: err } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: window.location.origin + '/' },
+      options: { emailRedirectTo: studySignInReturn(window.location) },
     });
     if (err) {
       setError(err.message);
@@ -204,7 +205,7 @@ function SplashContent() {
     setError(null);
     const { error: err } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: window.location.origin + '/' },
+      options: { emailRedirectTo: studySignInReturn(window.location) },
     });
     if (err) {
       setError(err.message);
@@ -535,7 +536,7 @@ function SplashContent() {
       </div>
 
       <p className="text-center text-xs text-text-muted">
-        a <span className="lowercase">side reaction</span> by kevin madden
+        a <span className="lowercase">{UMBRELLA_BRAND_NAME}</span> by kevin madden
       </p>
     </div>
   );

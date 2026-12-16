@@ -1,23 +1,3 @@
-// transcript-content.ts — POC content pool for the "transcript" quiz card.
-//
-// The transcript card tests REAL-WORLD RECOGNITION: show the user a 2-4 line
-// snippet of an actual-feeling AI/dev conversation (slack DM, terminal log,
-// PR review, error dump), blank one term, MC for which term fills the blank.
-// This ties into jargon's "spotted in the wild" loop — the muscle of seeing
-// jargon used naturally and clocking what it means.
-//
-// Operating principle (Kevin's words): "above all else, do not lie. do not
-// hallucinate. teach accurate knowledge." Every claim in every snippet here
-// must be defensibly true. A reader who works in the field should NOT spot
-// an invented Anthropic feature, an invented OpenAI behavior, a fake stat,
-// or a "could-be-multiple" blank.
-//
-// Stage A: hand-written, baked into source. Stage B (post-spec) moves these
-// into a `transcripts` table on the term row (or a sidecar table) and lets
-// the ingestion pipeline generate + verify them like the rest of the term
-// content. The shape here is the wire shape — when the table lands, the
-// payload structure stays the same so the card component doesn't change.
-
 import { plainPunctuation } from './lesson-text';
 
 export interface Transcript {
@@ -45,2130 +25,1156 @@ export interface Transcript {
   correctIndex: 0 | 1 | 2 | 3;
 }
 
-// ─── content pool ────────────────────────────────────────────────────────────
-//
-// Five hand-written transcripts covering high-frequency-in-the-wild AI terms.
-// Each picked to be (a) plausible voice, (b) factually accurate, and
-// (c) unambiguously fillable by exactly one of the four options.
-//
-// Distractor selection rule: the three wrong options are TERMS THE USER
-// COULD PLAUSIBLY KNOW (not invented words and not from a totally different
-// domain). The discrimination has to come from understanding the term's
-// MEANING in context, not from "which of these is real."
-
+// The surrounding exchange should distinguish the terms without naming the answer.
 const TRANSCRIPTS: Transcript[] = [
-  // ─── aid-context-window ───────────────────────────────────────────────────
-  // Real claim: Gemini 2.x's context window is in the 1M-2M token range,
-  // significantly larger than Claude's 200K and GPT-4's 128K. Practitioners
-  // routinely switch tools for very long documents. The blank cannot be
-  // "temperature" (sampling parameter, not a length constraint), "system
-  // prompt" (per-request instructions, not what cuts a long doc off), or
-  // "token cap" (not a real product term — informal at best, and the
-  // standard term is "context window").
   {
-    termId: 'aid-context-window',
-    contextLabel: 'slack #eng — late afternoon',
-    snippet:
-      'maya: tried to get claude to summarize the whole 200-page filing\n' +
-      'maya: it cut off halfway. think we hit the ___ limit\n' +
-      'rohan: yeah, gemini handles the longer ones. switch tools for that one',
-    options: ['context window', 'temperature', 'token cap', 'system prompt'],
-    correctIndex: 0,
+    termId: "aid-context-window", contextLabel: "support review",
+    snippet: "maya: three long attachments fit separately. together the request is rejected before generation.\neli: check the ___ first. count the instructions and the space reserved for the reply too.",
+    options: ["output token cap", "retrieval depth", "request rate limit", "context window"], correctIndex: 3,
   },
-
-  // ─── aid-rag ──────────────────────────────────────────────────────────────
-  // Real claim: RAG (retrieval-augmented generation) is the standard pattern
-  // for grounding a model's answers in your own documents — embed the docs,
-  // retrieve the most relevant chunks at query time, stuff them into the
-  // prompt. "Just paste the whole handbook every time" hits context-window
-  // limits + costs scale linearly with prompt size, which is exactly why
-  // teams reach for RAG. Distractors: "fine-tuning" is the OTHER common
-  // approach (and a real debate — RAG vs fine-tune), but fine-tuning bakes
-  // knowledge into model weights via training, which doesn't match "pulling
-  // the right doc into context." "Prompt chaining" is multi-step LLM calls.
-  // "Vector search" is a COMPONENT of RAG, but RAG is the named pattern;
-  // "vector search" alone wouldn't include the generation step.
   {
-    termId: 'aid-rag',
-    contextLabel: 'product slack — planning the support bot',
-    snippet:
-      'dev: do we just paste the whole handbook into every prompt?\n' +
-      'lead: that hits the context limit and costs a fortune. we want ___\n' +
-      'lead: index the handbook, pull the relevant section per question, then answer',
-    options: ['rag', 'fine-tuning', 'prompt chaining', 'vector search'],
-    correctIndex: 0,
+    termId: "aid-rag", contextLabel: "policy search",
+    snippet: "pm: how will it cite a paragraph that changed this morning?\ndev: our ___ pipeline looks it up for each question and gives the passage to the writer.",
+    options: ["rag", "document indexing", "prompt caching", "fine-tuning"], correctIndex: 0,
   },
-
-  // ─── aid-fine-tuning ──────────────────────────────────────────────────────
-  // Real claim: fine-tuning is the training-based approach to specializing
-  // a model. You pay to train on a curated dataset of input/output examples
-  // and the model adjusts its weights. OpenAI offers it on several models;
-  // it's generally the right call when you need consistent style/format the
-  // base model won't reliably produce from prompting alone. Distractors:
-  // "few-shot prompting" is the prompt-only alternative (cheaper, no
-  // training), "RAG" is for grounding in retrieved facts (not style), and
-  // "distillation" is teacher-student model compression (different goal).
-  // The dollar amount + "training set" + "thousand examples" is the giveaway
-  // for fine-tuning specifically.
   {
-    termId: 'aid-fine-tuning',
-    contextLabel: 'slack #ml — tuesday morning',
-    snippet:
-      'priya: we keep telling the model to write in our brand voice but it drifts\n' +
-      'priya: thinking we ___ on a thousand of our edited replies\n' +
-      'sam: openai supports it. budget will be a few hundred bucks for the training run',
-    options: ['fine-tune', 'few-shot prompt', 'rag-ify', 'distill'],
-    correctIndex: 0,
+    termId: "aid-fine-tuning", contextLabel: "model review",
+    snippet: "dev: we've split the approved rewrites into training and holdout sets.\nlead: let's ___ the model on the first set, then test the updated weights on the second.",
+    options: ["prompt", "quantize", "benchmark", "fine-tune"], correctIndex: 3,
   },
-
-  // ─── aid-llm ──────────────────────────────────────────────────────────────
-  // Real claim: "LLM" is the generic category — GPT, Claude, Gemini, Llama,
-  // Mistral all are LLMs. When someone says "swap the LLM behind the agent"
-  // they mean the underlying model the agent calls. Distractors are
-  // adjacent but wrong: "API" is the interface, not the thing behind the
-  // agent. "Vector store" is RAG infrastructure, not the reasoning engine.
-  // "Tokenizer" is the text→tokens pre-processor, not what generates the
-  // response. The "swap to claude / gpt / gemini" line forces the right
-  // pick — only LLM names get swapped that way.
   {
-    termId: 'aid-llm',
-    contextLabel: 'standup notes — thursday',
-    snippet:
-      'eli: the agent is solid but the reasoning feels weak on edge cases\n' +
-      'eli: easiest experiment is to swap the ___ behind it — try claude, gpt, gemini\n' +
-      'mira: keep the prompts the same so we can compare apples-to-apples',
-    options: ['llm', 'api', 'vector store', 'tokenizer'],
-    correctIndex: 0,
+    termId: "aid-llm", contextLabel: "incident chat",
+    snippet: "lead: the search results and ranked order are correct. what wrote the summary?\ndev: the ___ took those five passages and generated the reply.",
+    options: ["retriever", "reranker", "embedding model", "llm"], correctIndex: 3,
   },
-
-  // ─── aid-system-prompt ────────────────────────────────────────────────────
-  // Real claim: the system prompt is the persistent up-front instruction
-  // that shapes a model's behavior across a conversation — voice, format,
-  // refusal rules, role definition. In claude code it's the CLAUDE.md file;
-  // in the api it's the `system` field. Editing it is the standard knob
-  // when an assistant is "drifting back to" a default behavior — that's
-  // what system prompts are FOR. Distractors: "user prompt" is the per-
-  // turn message, "context window" is the size limit (wrong frame), and
-  // "few-shot example" is in-context examples within a turn (closer, but
-  // not "the up-front instructions" — those examples live INSIDE the
-  // system or user prompt, not as a separate type).
   {
-    termId: 'aid-system-prompt',
-    contextLabel: 'pr review — assistant changes',
-    snippet:
-      "reviewer: the assistant keeps reverting to bullet points even when we ask for prose\n" +
-      "author: i'll tighten the ___ — add a line about preferring full paragraphs by default\n" +
-      "reviewer: makes sense. that's the right place for a default like that",
-    options: ['system prompt', 'user prompt', 'context window', 'few-shot example'],
-    correctIndex: 0,
+    termId: "aid-system-prompt", contextLabel: "design review",
+    snippet: "dev: users get a fresh chat each time. where does our app put the permanent behavior rules?\nlead: in the ___ it sends at the top level before any user messages.",
+    options: ["retrieved passage", "system prompt", "user prompt", "tool description"], correctIndex: 1,
   },
-
-  // ─── aid-token ────────────────────────────────────────────────────────────
-  // Real claim: anthropic + openai bill per-token (input and output rates
-  // listed separately on every pricing page). A token is roughly 0.75 of
-  // an english word; the unit pricing is the literal line item on the
-  // invoice. Distractors: "request" is wrong because a 100k-input call and
-  // a 1k-input call get charged radically differently — billing is NOT
-  // flat per-call. "Character" is wrong (the unit is tokens, not chars).
-  // "Word" is wrong same reason — "0.75 of a word" is the rough conversion
-  // BECAUSE the unit isn't words. The "input/output rate" detail forces
-  // the right pick — only tokens have that asymmetric pricing structure.
   {
-    termId: 'aid-token',
-    contextLabel: 'slack #finance — month-end',
-    snippet:
-      'maya: anthropic bill jumped 3x this month\n' +
-      'sam: we 10x-ed the prompt size when we added rag context\n' +
-      'sam: each ___ is billed, input and output have different rates — so longer prompts hit hard',
-    options: ['token', 'request', 'character', 'word'],
-    correctIndex: 0,
+    termId: "aid-token", contextLabel: "cost review",
+    snippet: "finance: one word showed up as three units in our input bill.\nengineer: each piece is billed as one ___ even when it's just part of a word.",
+    options: ["token", "character", "embedding", "byte"], correctIndex: 0,
   },
-
-  // ─── aid-prompt ───────────────────────────────────────────────────────────
-  // Real claim: prompt iteration / prompt engineering is the standard
-  // workflow when output quality is off — change the wording, add
-  // examples, restructure the instruction, retest. The "rewrote it three
-  // times this morning" + "what we ask the model" pattern is unmistakable.
-  // Distractors: "model" is wrong because swapping the model is a
-  // different lever (heavier, slower iteration loop). "Dataset" is for
-  // training/fine-tuning. "Function" is for tool-use schemas. The phrase
-  // "what we ask" + iterative rewriting in a morning maps to prompt only.
   {
-    termId: 'aid-prompt',
-    contextLabel: 'slack #ai-team — wednesday',
-    snippet:
-      "rohan: the summaries are still missing the action items\n" +
-      "priya: rewrote the ___ three times this morning. adding an explicit 'list every action item' line helped\n" +
-      "rohan: nice. iterating on what we ask the model is faster than swapping the model itself",
-    options: ['prompt', 'model', 'dataset', 'function'],
-    correctIndex: 0,
+    termId: "aid-prompt", contextLabel: "writing desk",
+    snippet: "writer: same output schema. i changed the wording of the question and added an example.\neditor: save the complete ___ so we can replay the request.",
+    options: ["output schema", "completion", "prompt", "tool result"], correctIndex: 2,
   },
-
-  // ─── aid-agent ────────────────────────────────────────────────────────────
-  // Real claim: an agent is an llm-driven loop that picks tools, calls
-  // them, reads the results, and decides the next step toward a goal —
-  // the defining property is autonomous tool-use in a loop, not just a
-  // single llm call. Searching docs, drafting, then posting to a ticket
-  // is exactly that pattern. Distractors: "chatbot" is single-turn
-  // conversational, no tool loop. "pipeline" is a fixed deterministic
-  // sequence (the model doesn't decide steps). "function" is a single
-  // unit of execution. The "decides what to call next" framing forces
-  // agent specifically.
   {
-    termId: 'aid-agent',
-    contextLabel: 'standup notes — monday',
-    snippet:
-      "eli: the support ___ now searches docs, drafts a reply, then posts to the ticket\n" +
-      "eli: it picks which tool to call next based on what it found, not a fixed sequence\n" +
-      "mira: nice. that's the whole point of the loop",
-    options: ['agent', 'chatbot', 'pipeline', 'function'],
-    correctIndex: 0,
+    termId: "aid-agent", contextLabel: "ticket triage",
+    snippet: "pm: when does it decide whether to look up the order or ask for more details?\ndev: the ___ chooses the next action after seeing each result. the steps aren't fixed.",
+    options: ["agent", "retriever", "rule table", "scheduled job"], correctIndex: 0,
   },
-
-  // ─── aid-temperature ──────────────────────────────────────────────────────
-  // Real claim: temperature controls sampling randomness — lower (0-0.3)
-  // is more deterministic / consistent, higher (0.7-1.0+) is more varied
-  // / creative. For brainstorming you nudge it up; for structured
-  // extraction you set it to 0 or near-0. This is anthropic + openai api
-  // standard parameter. Distractors: "top_p" is also a sampling parameter
-  // BUT it's nucleus sampling (probability mass cutoff), not the
-  // creativity dial people reach for first — and the snippet says "knob"
-  // singular and "more varied" which is the textbook temperature framing.
-  // "max_tokens" is length, not creativity. "system prompt" is
-  // instructions, not a numeric knob. Only temperature is THE creativity
-  // dial in casual usage.
   {
-    termId: 'aid-temperature',
-    contextLabel: 'slack #ai-channel',
-    snippet:
-      "dev: outputs feel super samey when we ask for brainstorm ideas\n" +
-      "lead: bump the ___ up to 0.9 for that endpoint, keep it at 0 for the structured extraction one\n" +
-      "dev: makes sense. one knob, two different jobs",
-    options: ['temperature', 'top_p', 'max_tokens', 'system prompt'],
-    correctIndex: 0,
+    termId: "aid-temperature", contextLabel: "experiment log",
+    snippet: "dev: we left the nucleus cutoff fixed and scaled the logits before sampling.\nlead: so the only setting we changed was ___.",
+    options: ["top-k", "presence penalty", "temperature", "top-p"], correctIndex: 2,
   },
-
-  // ─── aid-vector-database ──────────────────────────────────────────────────
-  // Real claim: rag infrastructure stores document embeddings in a vector
-  // database (pinecone, weaviate, qdrant, pgvector, etc.). At query time
-  // you embed the query and do a similarity search — that IS what a
-  // vector database is for. Pinecone is the prototypical hosted one; the
-  // "self-host pgvector vs pinecone" tradeoff is a real ongoing eng debate
-  // in 2025-2026. Distractors: "graph database" is for relationship
-  // traversal (neo4j etc.), not embedding similarity. "key-value store"
-  // (redis) doesn't do similarity search natively. "data warehouse"
-  // (snowflake/bigquery) is olap analytics, not low-latency embedding
-  // lookup. The "embeddings" + "similarity search" detail forces vector
-  // database specifically.
   {
-    termId: 'aid-vector-database',
-    contextLabel: 'slack #infra — friday',
-    snippet:
-      "sam: we need somewhere to store the doc embeddings for rag\n" +
-      "maya: pinecone or self-host pgvector. either way it's a ___\n" +
-      "sam: right — we just need fast similarity search at query time",
-    options: ['vector database', 'graph database', 'key-value store', 'data warehouse'],
-    correctIndex: 0,
+    termId: "aid-vector-database", contextLabel: "architecture review",
+    snippet: "lee: we need a persistent store with nearest-neighbor search over millions of document embeddings.\njo: let's size the ___ before we choose the index.",
+    options: ["retrieval cache", "embedding model", "vector database", "full-text index"], correctIndex: 2,
   },
-
-  // ─── aid-hallucination ────────────────────────────────────────────────────
-  // Real claim: a hallucination is when an llm generates plausible-
-  // sounding output that's factually wrong — invented citations, invented
-  // case law, invented apis, invented paper titles. The legal-research
-  // bug-report frame is real: lawyers have been sanctioned for filing
-  // briefs with fake citations from chatgpt. "Looks real, doesn't exist"
-  // is the textbook definition. Distractors: "regression" is a model
-  // performance dropping across a release (a bug TYPE, but not this one).
-  // "false positive" is classifier terminology, not generative output.
-  // "drift" is data/distribution shift over time. The "made up the case
-  // entirely" detail is a hallucination, full stop.
   {
-    termId: 'aid-hallucination',
-    contextLabel: 'qa ticket — legal research bot',
-    snippet:
-      "tester: the bot cited 'smith v jones 2019' as precedent. that case doesn't exist\n" +
-      "tester: it made up the citation, judge, and quote — classic ___\n" +
-      "eng: yeah. we need to add a citation-verifier pass before it returns anything",
-    options: ['hallucination', 'regression', 'false positive', 'drift'],
-    correctIndex: 0,
+    termId: "aid-hallucination", contextLabel: "citation audit",
+    snippet: "editor: that volume exists, but the model invented the article, pages and authors.\nreviewer: log a case of ___ in the report. nothing in the retrieved text supports the citation.",
+    options: ["retrieval failure", "hallucination", "citation drift", "prompt injection"], correctIndex: 1,
   },
-
-  // ─── aid-streaming ────────────────────────────────────────────────────────
-  // Real claim: streaming sends tokens to the client as they're generated
-  // (server-sent events / sse in anthropic + openai apis), instead of
-  // waiting for the full response. Perceived latency is dramatically
-  // better — users see the first token in <1s even when the full response
-  // takes 20s. This is exactly the chatgpt typewriter effect. Distractors:
-  // "caching" is reusing prior responses (different problem). "batching"
-  // is grouping requests (server-side, slower not faster for one user).
-  // "pagination" is for chunked LIST results, not generative output.
-  // The "watch the response come in word by word" pattern only fits
-  // streaming.
   {
-    termId: 'aid-streaming',
-    contextLabel: 'design review — chat ui',
-    snippet:
-      "designer: users bounce when the response takes 15s. the loading spinner kills it\n" +
-      "dev: turn on ___ — they'll watch the response come in word by word, feels instant\n" +
-      "designer: yes. perceived latency is what matters",
-    options: ['streaming', 'caching', 'batching', 'pagination'],
-    correctIndex: 0,
+    termId: "aid-streaming", contextLabel: "performance review",
+    snippet: "design: the last word still takes ten seconds. the first sentence appears after one.\ndev: that's ___ at work. the browser draws each piece while generation continues.",
+    options: ["prompt caching", "streaming", "batching", "pagination"], correctIndex: 1,
   },
-
-  // ─── aid-multimodal ───────────────────────────────────────────────────────
-  // Real claim: multimodal models accept inputs beyond text — images,
-  // audio, video, pdfs — in the same prompt. Claude (3+ and 4+) and gpt-4o
-  // both support image input alongside text. "Drag a screenshot in" is
-  // the canonical multimodal use case. Distractors: "fine-tuned" is the
-  // training-customization concept (orthogonal to input modalities).
-  // "Open-source" is licensing/availability (orthogonal). "Quantized" is
-  // weights compression for inference (orthogonal). Only multimodal
-  // describes "accepts images alongside text."
   {
-    termId: 'aid-multimodal',
-    contextLabel: 'slack #design-eng',
-    snippet:
-      "designer: can users upload a screenshot of their dashboard and have the model explain what's wrong?\n" +
-      "pm: only if we use a ___ model — claude and gpt-4o both take images alongside text\n" +
-      "designer: perfect. images are the unlock here",
-    options: ['multimodal', 'fine-tuned', 'open-source', 'quantized'],
-    correctIndex: 0,
+    termId: "aid-multimodal", contextLabel: "prototype demo",
+    snippet: "pm: we removed the text extraction step. it can still compare a sketch to a written brief?\ndev: yes. the model itself is ___ and accepts both inputs together.",
+    options: ["multi-agent", "instruction-tuned", "multimodal", "multilingual"], correctIndex: 2,
   },
-
-  // ─── aid-deep-research ────────────────────────────────────────────────────
-  // Real claim: "deep research" is the named product mode in chatgpt
-  // (released 2025) and the workflow pattern in claude where the model
-  // spends meaningfully longer (5-30+ min), runs many tool calls / web
-  // searches, and produces a long synthesized report. It's the right
-  // call for "comprehensive market scan with citations" — that's
-  // literally the use case it's marketed for. Distractors: "quick chat"
-  // is single-turn casual. "code interpreter" is sandboxed python
-  // execution (different mode). "image generation" is dalle/etc. The
-  // "20+ minutes" + "scan dozens of sources" detail uniquely matches
-  // deep research.
   {
-    termId: 'aid-deep-research',
-    contextLabel: 'slack #strategy — tuesday',
-    snippet:
-      "lead: i need a full landscape scan on competitor pricing across 30 vendors with citations\n" +
-      "researcher: that's a ___ job — it'll spend 20+ minutes, hit dozens of sources, return a real report\n" +
-      "lead: perfect. kick it off, i'll grab coffee",
-    options: ['deep research', 'quick chat', 'code interpreter', 'image generation'],
-    correctIndex: 0,
+    termId: "aid-deep-research", contextLabel: "research desk",
+    snippet: "analyst: it has to plan searches, follow citations, reconcile conflicting numbers and write a sourced brief.\nlead: use the product's ___ mode for a multi-stage investigation.",
+    options: ["deep research", "citation formatting", "page summary", "document lookup"], correctIndex: 0,
   },
-
-  // ─── aid-evals ────────────────────────────────────────────────────────────
-  // Real claim: evals (evaluations) are test suites for llm output —
-  // graded automatically (or with judge models / humans) on a fixed
-  // dataset of inputs + expected outputs. You run them on every prompt
-  // change, every model swap, every release. This is THE standard ml/llm
-  // pre-deploy gate. Distractors: "benchmarks" is closer (and overlapping
-  // in casual usage) but typically means published academic suites
-  // (mmlu, humaneval) — not "our internal test suite of 200 cases." The
-  // snippet's "our 200 case suite" + "before we ship" forces evals
-  // specifically. "Unit tests" is code-level testing (not output
-  // grading). "Linter" is static analysis. Evals is the named pattern
-  // for "did our prompt change make outputs better or worse."
   {
-    termId: 'aid-evals',
-    contextLabel: 'slack #ml — pre-release',
-    snippet:
-      "priya: prompt change looked good in spot-checking\n" +
-      "rohan: ran the ___ — accuracy on our 200-case suite went from 82 to 87\n" +
-      "priya: ship it. spot-check is no substitute for the full suite",
-    options: ['evals', 'benchmarks', 'unit tests', 'linter'],
-    correctIndex: 0,
+    termId: "aid-evals", contextLabel: "release review",
+    snippet: "dev: the new version sounds better on my examples.\nreviewer: run the same task-specific ___ on our internal cases for both versions. i want failure rates by task.",
+    options: ["training runs", "forecasts", "load tests", "evals"], correctIndex: 3,
   },
-
-  // ─── aid-mcp ──────────────────────────────────────────────────────────────
-  // Real claim: mcp (model context protocol) is the open standard
-  // anthropic introduced in late 2024 for connecting llms to tools / data
-  // sources. An mcp server exposes tools/resources and the host (claude
-  // desktop, claude code, cursor, etc.) calls them. "Standing up an mcp
-  // server" so claude can hit your internal api is the textbook adoption
-  // pattern. Distractors: "rest api" is what your internal tool already
-  // exposes — the question is what wraps/exposes it TO claude. A direct
-  // rest call from claude code is also possible but the named pattern
-  // for tool-integration is mcp. "Webhook" is async event push (wrong
-  // direction). "Cron job" is scheduled execution (wrong concept). The
-  // "expose a tool to claude" framing forces mcp.
   {
-    termId: 'aid-mcp',
-    contextLabel: 'slack #platform — integration planning',
-    snippet:
-      "dev: how do we let claude query our internal incident api?\n" +
-      "lead: stand up an ___ server in front of it. claude code + claude desktop both speak it\n" +
-      "dev: nice. one wrapper, every host gets the tool",
-    options: ['mcp', 'rest api', 'webhook', 'cron job'],
-    correctIndex: 0,
+    termId: "aid-mcp", contextLabel: "design meeting",
+    snippet: "dev: which shared protocol lets different assistant clients discover our server's tools and resources?\nlead: we're implementing ___ for that interface. the underlying service still uses HTTP.",
+    options: ["openapi", "oauth", "grpc", "mcp"], correctIndex: 3,
   },
-
-  // ─── aid-chain-of-thought ─────────────────────────────────────────────────
-  // Real claim: chain-of-thought (cot) is the pattern of having the model
-  // produce intermediate reasoning steps before its final answer. It
-  // measurably improves performance on multi-step problems (math, logic,
-  // multi-hop questions). When debugging "the model's getting it wrong"
-  // on a multi-step task, asking it to "show its work" / "think step by
-  // step" before answering is the standard fix. Anthropic's extended-
-  // thinking / reasoning models do this internally. Distractors: "few-
-  // shot" gives examples (different lever, also useful, but doesn't
-  // produce intermediate reasoning at runtime). "Self-consistency" is
-  // the related pattern of sampling multiple cot traces and voting —
-  // closely related but a separate technique. "Top-k" is sampling
-  // parameter. The "show its work step by step" framing is cot exactly.
   {
-    termId: 'aid-chain-of-thought',
-    contextLabel: 'pr review — math tutor agent',
-    snippet:
-      "reviewer: it gets the final answer wrong on word problems half the time\n" +
-      "author: added ___ prompting — asks it to show its work step by step before the final answer\n" +
-      "reviewer: that should fix the multi-step ones. accuracy was the obvious win",
-    options: ['chain-of-thought', 'few-shot', 'self-consistency', 'top-k'],
-    correctIndex: 0,
+    termId: "aid-chain-of-thought", contextLabel: "paper discussion",
+    snippet: "sam: the paper's worked examples include a sequence of intermediate reasoning steps before each answer.\nlee: the authors call that ___ prompting. the steps still need independent verification.",
+    options: ["chain-of-thought", "self-consistency", "retrieval-augmented", "zero-shot"], correctIndex: 0,
   },
-
-  // ─── coding domain ─────────────────────────────────────────────────────────
-  //
-  // Ten transcripts spanning the seven coding paths (git-cli, dev-concepts,
-  // claude-code, agile, systems, enterprise). Same accuracy + ambiguity bar
-  // as the ai-domain set above: every claim in every snippet is defensibly
-  // true, and the blank has exactly one fillable answer given the context.
-  // Distractors are adjacent real terms a learner could plausibly know —
-  // never invented words, never from a wildly different domain.
-
-  // ─── git-merge ────────────────────────────────────────────────────────────
-  // Real claim: when two branches changed the same lines differently, git
-  // can't auto-reconcile and you get a merge conflict — the conflicted file
-  // gets `<<<<<<<` / `=======` / `>>>>>>>` markers and you fix it by hand,
-  // then commit. The terminal output here is the literal git CLI message
-  // ("Automatic merge failed; fix conflicts and then commit the result.").
-  // Distractors: "rebase" is a separate operation (replays commits onto a
-  // new base) — and importantly, the snippet shows the operation that just
-  // failed, which was a merge attempt; rebase would have produced "could
-  // not apply" wording. "Cherry-pick" copies one specific commit onto the
-  // current branch — different command, different verb. "Stash" temporarily
-  // shelves uncommitted changes — has nothing to do with two-branch
-  // reconciliation. The "automatic ___ failed" phrasing forces merge.
   {
-    termId: 'git-merge',
-    contextLabel: 'terminal — wednesday afternoon',
-    snippet:
-      'maya: bringing feature/auth onto main\n' +
-      'maya: > automatic ___ failed. fix conflicts and then commit the result\n' +
-      'maya: > conflict markers in src/login.tsx\n' +
-      "maya: ugh. fixing it by hand now",
-    options: ['merge', 'rebase', 'cherry-pick', 'stash'],
-    correctIndex: 0,
+    termId: "git-merge", contextLabel: "branch review",
+    snippet: "dev: keep the two histories intact. i want a new commit with both tips as parents.\nlead: use a non-fast-forward ___ here.",
+    options: ["cherry-pick", "rebase", "squash", "merge"], correctIndex: 3,
   },
-
-  // ─── git-pr ───────────────────────────────────────────────────────────────
-  // Real claim: a pull request (PR) is the github/gitlab proposal-to-merge
-  // unit — bundles up commits on a branch, opens a review thread, lets
-  // teammates leave inline comments, and gates the merge on approval. The
-  // snippet's "left two comments" + "request changes vs approve" is the
-  // exact PR review UX. Distractors: "issue" is a github issue (bug/feature
-  // tracking — no code attached, no merge gate). "commit" is the unit of
-  // saved change but doesn't host review (you review commits INSIDE a PR).
-  // "fork" is a personal copy of a repo (the prerequisite for an
-  // outside-contributor PR but not the review object itself). The "please
-  // take a look" + inline comments + "merge it" sequence forces PR.
   {
-    termId: 'git-pr',
-    contextLabel: 'slack #eng — thursday morning',
-    snippet:
-      "rohan: opened a ___ for the rate-limit fix — please take a look\n" +
-      "priya: left two comments on the retry logic. otherwise lgtm\n" +
-      "rohan: addressed both. green checks, going to merge it",
-    options: ['pr', 'issue', 'commit', 'fork'],
-    correctIndex: 0,
+    termId: "git-pr", contextLabel: "code review",
+    snippet: "sam: on GitHub, where can i review the proposed diff, request changes, and approve integration into main?\nlee: open the ___ linked from the issue.",
+    options: ["release", "commit", "pr", "branch"], correctIndex: 2,
   },
-
-  // ─── dev-api ──────────────────────────────────────────────────────────────
-  // Real claim: an API is the contract between two pieces of software —
-  // "send this kind of request, get this kind of response." Rate limits,
-  // request/response shape, and auth are core API concerns. Stripe's API
-  // really does enforce rate limits (100 read/sec in live mode by default
-  // per their public docs); that's a textbook example of a third-party API
-  // boundary. Distractors: "sdk" is a client library that WRAPS an API —
-  // not the contract itself (you can hit an API without an sdk). "webhook"
-  // is the reverse direction (server pushes events to YOU) — wrong
-  // direction for "we hit X". "cli" is a command-line tool — not what an
-  // app talks to over HTTP. The "rate-limited" + "we hit" + "their" framing
-  // forces API.
   {
-    termId: 'dev-api',
-    contextLabel: 'slack #payments — friday',
-    snippet:
-      "sam: invoices are timing out at the end of the month\n" +
-      "eli: we're hitting stripe's ___ too hard during batch runs\n" +
-      "eli: their rate limit is 100 reads a second — we need to throttle our retries",
-    options: ['api', 'sdk', 'webhook', 'cli'],
-    correctIndex: 0,
+    termId: "dev-api", contextLabel: "integration desk",
+    snippet: "sam: we need the contract for how an outside program requests an invoice and what comes back.\ndev: read the ___ spec. our client library wraps that interface.",
+    options: ["database", "sdk", "event", "api"], correctIndex: 3,
   },
-
-  // ─── cc-claude-md ─────────────────────────────────────────────────────────
-  // Real claim: CLAUDE.md is the markdown file at the root of a project (or
-  // ~/.claude/CLAUDE.md for global rules) that Claude Code reads at session
-  // start and injects into the system prompt. It's the canonical place for
-  // project conventions, voice rules, "never do X." When Claude keeps
-  // making the same mistake every session, the fix is to write the rule
-  // INTO the file so it ships with every future session. Distractors:
-  // "settings.json" is the harness config — permissions, hooks, env — not
-  // the place for prose conventions. "README.md" is for human readers
-  // (project intro, install steps); claude code does not auto-read it as
-  // system-prompt context. "package.json" is npm metadata. The "writes it
-  // into the system prompt every session" detail forces CLAUDE.md.
   {
-    termId: 'cc-claude-md',
-    contextLabel: 'claude code, friday',
-    snippet:
-      "kev: claude keeps using inter instead of plex sans across sessions\n" +
-      "dev: add the rule to the project's ___ — claude code reads it at every session start\n" +
-      "kev: right, that writes it into the system prompt every time. fixing it forever",
-    options: ['CLAUDE.md', 'settings.json', 'README.md', 'package.json'],
-    correctIndex: 0,
+    termId: "cc-claude-md", contextLabel: "project setup",
+    snippet: "dev: where should i put written project conventions so Claude Code picks them up as project instructions?\nlead: use the ___ file at the repo root. keep personal preferences elsewhere.",
+    options: ["CLAUDE.md", ".claudeignore", "CONTRIBUTING.md", "README.md"], correctIndex: 0,
   },
-
-  // ─── cc-mcp ───────────────────────────────────────────────────────────────
-  // Real claim: MCP (Model Context Protocol) is anthropic's open standard
-  // (released nov 2024) for connecting AI assistants to external tools and
-  // data sources. An MCP server exposes tools/resources; the host (claude
-  // code, claude desktop, cursor, zed) calls them over the protocol. Once
-  // you stand up an MCP server, EVERY MCP-speaking host can use it — the
-  // "one wrapper, every host" framing is the explicit selling point.
-  // Distractors: "rest api" is the underlying HTTP contract style — but
-  // "claude code + cursor + claude desktop all speak it" is specifically
-  // about the MCP standard, not about REST in general. "graphql" is a
-  // query-language for APIs (also a transport, also unrelated to AI
-  // tool-calling). "soap" is a legacy XML protocol. The "open standard…
-  // every AI host speaks it" framing is MCP exactly.
   {
-    termId: 'cc-mcp',
-    contextLabel: 'slack #platform — integration sync',
-    snippet:
-      "lead: we want every ai assistant on the team to query our internal incident tracker\n" +
-      "dev: stand up an ___ server in front of it once. claude code, cursor, claude desktop all speak it\n" +
-      "lead: nice. open standard, every host gets the tool for free",
-    options: ['mcp', 'rest', 'graphql', 'soap'],
-    correctIndex: 0,
+    termId: "cc-mcp", contextLabel: "tools review",
+    snippet: "dev: can Claude Code list our inventory server’s tools without a custom client?\nlead: yes. register that server through ___ so its tools can be discovered.",
+    options: ["sdk", "lsp", "rpc", "mcp"], correctIndex: 3,
   },
-
-  // ─── agile-standup ────────────────────────────────────────────────────────
-  // Real claim: a standup (daily scrum) is a 10-15 min daily sync where
-  // each person says yesterday/today/blockers. Held same time every
-  // weekday. The "i'll bring it up at ___ tomorrow" + "10am" cadence is
-  // textbook standup. Distractors: "retro" is the end-of-sprint reflection
-  // meeting (every 1-4 weeks, not daily). "demo" is the sprint review /
-  // showcase (also end of sprint). "1:1" is a manager-direct private
-  // meeting (different shape, different participants). The "morning
-  // every day at 10" detail forces standup.
   {
-    termId: 'agile-standup',
-    contextLabel: 'slack dm — tuesday evening',
-    snippet:
-      "mira: hit a snag on the search index, will probably slip past friday\n" +
-      "lead: bring it up at ___ tomorrow morning at 10 — see if anyone has bandwidth to pair\n" +
-      "mira: yeah, it's the right place to surface it before it becomes a real problem",
-    options: ['standup', 'retro', 'demo', '1:1'],
-    correctIndex: 0,
+    termId: "agile-standup", contextLabel: "team chat",
+    snippet: "dev: the release slipped overnight. when can we adapt today's work together?\nlead: at tomorrow’s ___. save the design debate for a smaller group afterward.",
+    options: ["backlog refinement", "standup", "sprint review", "retrospective"], correctIndex: 1,
   },
-
-  // ─── agile-blocker ────────────────────────────────────────────────────────
-  // Real claim: a blocker is anything stopping a ticket from moving — a
-  // pending decision, a broken dependency, an unanswered question. The
-  // standup format explicitly asks for blockers; the SM/EM is supposed to
-  // chase them down. "Can't finish until X lands" is the classic
-  // dependency-blocker shape. Distractors: "bug" is a defect IN code
-  // (different category — a bug is what you're tracking, not what's
-  // stopping you). "sprint" is the time window (wrong category — a sprint
-  // doesn't stop work, things WITHIN it do). "ticket" is the unit of work
-  // itself (the thing being blocked, not the block). The "waiting on
-  // design" + "can't finish until" framing forces blocker.
   {
-    termId: 'agile-blocker',
-    contextLabel: 'standup notes — tuesday',
-    snippet:
-      "rohan: yesterday — finished the auth refactor pr\n" +
-      "rohan: today — would start the checkout flow but i'm a ___, waiting on design for the empty state\n" +
-      "sm: i'll chase mira on it after this so you're unstuck by noon",
-    options: ['blocker', 'bug', 'sprint', 'ticket'],
-    correctIndex: 0,
+    termId: "agile-blocker", contextLabel: "delivery chat",
+    snippet: "lee: we have the designs now. can we finish checkout?\nmina: no. the missing sandbox access is a ___. there's no other way to run the required test.",
+    options: ["risk", "defect", "blocker", "scope change"], correctIndex: 2,
   },
-
-  // ─── sys-load-balancer ────────────────────────────────────────────────────
-  // Real claim: a load balancer sits in front of a pool of servers,
-  // distributes incoming requests across them, and uses health checks to
-  // skip dead nodes. When health checks misfire and the LB sends ALL
-  // traffic to one node, that node gets crushed — a real and common
-  // incident shape. Distractors: "cdn" is a globally-distributed cache for
-  // static assets, not a request distributor across an origin pool.
-  // "proxy" is broader (any intermediary that forwards requests) — but
-  // the snippet is specifically about distributing across a pool with
-  // health checks, which is the LB's job. "dns" resolves names to IPs
-  // (different layer entirely — runs once at request start, not on every
-  // request). The "all traffic to one node" + "health checks" detail
-  // forces load balancer.
   {
-    termId: 'sys-load-balancer',
-    contextLabel: 'incident-chat — 3am',
-    snippet:
-      "ops: node-3 is at 100% cpu, the other two are idle\n" +
-      "sre: ___ is sending everything to node-3. health checks are failing on the other two for some reason\n" +
-      "ops: so the pool is technically up but we're acting like a single server. fix the checks first",
-    options: ['load balancer', 'cdn', 'proxy', 'dns'],
-    correctIndex: 0,
+    termId: "sys-load-balancer", contextLabel: "operations review",
+    snippet: "ops: each app node works alone, but all inbound traffic lands on one of them.\nsre: inspect the pool weights and health checks on the ___.",
+    options: ["load balancer", "service registry", "connection pool", "autoscaler"], correctIndex: 0,
   },
-
-  // ─── sys-cache ────────────────────────────────────────────────────────────
-  // Real claim: a cache stores results of expensive work so future requests
-  // can grab the answer instantly. The classic "deployed but the change
-  // isn't showing up" + "stale data" symptom is almost always a cache
-  // serving an old entry past when the underlying data changed
-  // (cache-invalidation problem — famously hard). Bypassing the cache or
-  // explicitly purging it is the textbook fix. Distractors: "session" is
-  // per-user state, not a shared result store. "cookie" is browser-side
-  // tiny state, not server-side computed-result storage. "log" is
-  // append-only event history — has nothing to do with serving stale
-  // data. The "stale" + "invalidate" + "ttl" detail forces cache.
   {
-    termId: 'sys-cache',
-    contextLabel: 'pr review — perf work',
-    snippet:
-      "reviewer: dashboard numbers are stale for a couple minutes after a write\n" +
-      "author: the ___ has a 5-min ttl on the leaderboard query — that's the lag you're seeing\n" +
-      "reviewer: makes sense. invalidate on write or shorten the ttl, depending on how fresh we need it",
-    options: ['cache', 'session', 'cookie', 'log'],
-    correctIndex: 0,
+    termId: "sys-cache", contextLabel: "dashboard support",
+    snippet: "dev: a direct read sees today's total. the next page refresh still shows yesterday's stored query result.\nlead: evict that entry from the ___ and compare the next two reads.",
+    options: ["write log", "read replica", "cache", "queue"], correctIndex: 2,
   },
-
-  // ─── ent-jira ─────────────────────────────────────────────────────────────
-  // Real claim: JIRA is atlassian's enterprise ticket-tracking tool. Every
-  // piece of work at most large companies gets a JIRA number — a stable
-  // ID like ABC-1234 that points to one ticket with assignee, status,
-  // and history. "What's the JIRA number?" is the literal question every
-  // enterprise pm/em asks before a piece of work is real. Distractors:
-  // "confluence" is also atlassian — but it's the WIKI for long-form docs,
-  // not the ticket tracker (no ABC-1234 ID per page). "slack" is messaging
-  // (no ticket IDs). "github" tracks code+issues but enterprises typically
-  // use it for PRs and keep the work-tracking source-of-truth in JIRA.
-  // The "ticket number" + "assigned to" framing forces JIRA.
   {
-    termId: 'ent-jira',
-    contextLabel: 'slack #pm — monday',
-    snippet:
-      "pm: can you take a look at the dashboard sort order bug?\n" +
-      "dev: sure — what's the ___ number?\n" +
-      "pm: ABC-4521. assigned it to you, in the current sprint",
-    options: ['JIRA', 'Confluence', 'Slack', 'GitHub'],
-    correctIndex: 0,
+    termId: "ent-jira", contextLabel: "sprint planning",
+    snippet: "dev: the repository is on GitHub, but we're tracking the sprint on Atlassian's issue board.\npm: move PAY-42 to the current sprint in ___.",
+    options: ["Trello", "Confluence", "GitHub Projects", "JIRA"], correctIndex: 3,
   },
-
-  // ─── git-worktree ────────────────────────────────────────────────────────
   {
-    termId: 'git-worktree',
-    contextLabel: 'agent handoff — branch juggling',
-    snippet:
-      "agent: current PR has uncommitted layout edits\n" +
-      "agent: i'll create a ___ for the stack branch so i can run both versions side by side\n" +
-      "kev: good. don't lose the current diff",
-    options: ['worktree', 'stash', 'fork', 'tag'],
-    correctIndex: 0,
+    termId: "git-worktree", contextLabel: "branch switch",
+    snippet: "dev: i need both branches open in separate directories with a shared Git object store and separate indexes.\nlead: add another linked ___ so you can keep the local edits here.",
+    options: ["clone", "worktree", "stash", "submodule"], correctIndex: 1,
   },
-
-  // ─── dev-typecheck ───────────────────────────────────────────────────────
   {
-    termId: 'dev-typecheck',
-    contextLabel: 'terminal — before build',
-    snippet:
-      "agent: running tsc before vite build\n" +
-      "agent: the ___ caught a prop shape mismatch in version-pill.tsx\n" +
-      "kev: nice, fix the type first and then look at the screen",
-    options: ['typecheck', 'smoke test', 'webhook', 'deployment alias'],
-    correctIndex: 0,
+    termId: "dev-typecheck", contextLabel: "build log",
+    snippet: "dev: the TypeScript compiler rejected a string where the prop expected a number. no test ran.\nreviewer: the ___ failed before the bundle step.",
+    options: ["formatter", "runtime assertion", "typecheck", "unit test"], correctIndex: 2,
   },
-
-  // ─── dev-monorepo ────────────────────────────────────────────────────────
   {
-    termId: 'dev-monorepo',
+    termId: "dev-monorepo",
     contextLabel: 'repo tour — product ecosystem',
-    snippet:
-      "agent: this folder has apps, shared packages, and registry scripts all near each other\n" +
-      "agent: that's a ___ shape, so changes in one package can affect several apps\n" +
-      "kev: right, scout read-only before copying anything",
-    options: ['monorepo', 'fork', 'cdn', 'queue'],
-    correctIndex: 0,
-  },
-
-  // ─── ent-stack-preview ───────────────────────────────────────────────────
-  {
-    termId: 'ent-stack-preview',
-    contextLabel: 'pr review — combined branch',
-    snippet:
-      "kev: keep the PRs separate, but i want one link for how they feel together\n" +
-      "agent: i'll make a ___ that merges the review branches into one deployed surface\n" +
-      "kev: exactly. that is the thing i need to click",
-    options: ['stack preview', 'draft PR', 'release tag', 'smoke test'],
-    correctIndex: 0,
-  },
-
-  // ─── ent-preview-deployment ──────────────────────────────────────────────
-  {
-    termId: 'ent-preview-deployment',
-    contextLabel: 'github pr — checks finished',
-    snippet:
-      "agent: tests passed locally, but this needs eyes in a real browser\n" +
-      "agent: the ___ is live now, open it on mobile before merge\n" +
-      "kev: good. code green is not visual green",
-    options: ['preview deployment', 'typecheck', 'migration', 'context window'],
-    correctIndex: 0,
-  },
-
-  // ─── ent-deployment-alias ────────────────────────────────────────────────
-  {
-    termId: 'ent-deployment-alias',
-    contextLabel: 'vercel review — link drift',
-    snippet:
-      "agent: the raw deployment URL changed after the latest push\n" +
-      "agent: updating the ___ so the PR link points at the current build\n" +
-      "kev: yes. i don't want to review yesterday's version by accident",
-    options: ['deployment alias', 'worktree', 'acceptance criteria', 'RLS policy'],
-    correctIndex: 0,
-  },
-
-  // ─── cc-handoff ──────────────────────────────────────────────────────────
-  {
-    termId: 'cc-handoff',
-    contextLabel: 'session end — clean pause',
-    snippet:
-      "agent: branch is pushed, pre-deploy passed, actions are failing from billing only\n" +
-      "agent: writing a ___ with files changed, validation, and next steps\n" +
-      "kev: perfect. next agent should not have to dig for all that",
-    options: ['handoff', 'cherry-pick', 'benchmark', 'cache'],
-    correctIndex: 0,
-  },
-
-  // ─── cc-compaction ───────────────────────────────────────────────────────
-  {
-    termId: 'cc-compaction',
-    contextLabel: 'codex resume — long thread',
-    snippet:
-      "agent: i resumed from a summary instead of the whole chat\n" +
-      "agent: after ___, i'll verify git state before trusting any remembered detail\n" +
-      "kev: yes. newest instruction wins",
-    options: ['compaction', 'squash', 'codegen', 'standup'],
-    correctIndex: 0,
-  },
-
-  // ─── agile-visual-qa ─────────────────────────────────────────────────────
-  {
-    termId: 'agile-visual-qa',
-    contextLabel: 'mobile screenshot review',
-    snippet:
-      "kev: the build can pass and still be painful to look at\n" +
-      "agent: agreed. i'm doing ___ on mobile: spacing, wrapping, alignment, and empty space\n" +
-      "kev: start there. treat it like an app",
-    options: ['visual QA', 'RLS', 'model routing', 'codegen'],
-    correctIndex: 0,
-  },
-
-  // ─── agile-regression-test ───────────────────────────────────────────────
-  {
-    termId: 'agile-regression-test',
-    contextLabel: 'pr comment — old bug returned',
-    snippet:
-      "reviewer: we fixed the footer padding last week, and now it collapsed again\n" +
-      "author: i'll add a ___ around the spacing so this bug has a gate next time\n" +
-      "reviewer: good. make the memory executable",
-    options: ['regression test', 'draft PR', 'deployment alias', 'agent loop'],
-    correctIndex: 0,
-  },
-
-  // ─── sys-rls ─────────────────────────────────────────────────────────────
-  {
-    termId: 'sys-rls',
-    contextLabel: 'supabase debug — empty rows',
-    snippet:
-      "agent: auth session exists and the row is in the table\n" +
-      "agent: checking ___ next; the policy may be hiding it from this user\n" +
-      "kev: that sounds like the right layer",
-    options: ['RLS', 'CDN', 'cron', 'squash'],
-    correctIndex: 0,
-  },
-
-  // ─── sys-idempotent ──────────────────────────────────────────────────────
-  {
-    termId: 'sys-idempotent',
-    contextLabel: 'migration review — safe rerun',
-    snippet:
-      "reviewer: what happens if the SQL gets pasted twice in the dashboard?\n" +
-      "author: it is ___; on conflict does nothing, so the second run leaves the same state\n" +
-      "reviewer: good. retries happen",
-    options: ['idempotent', 'multimodal', 'monorepo', 'preview-only'],
-    correctIndex: 0,
-  },
-
-  // ─── sys-edge-function ───────────────────────────────────────────────────
-  {
-    termId: 'sys-edge-function',
-    contextLabel: 'architecture note — personalization',
-    snippet:
-      "agent: the browser should not call the model with secrets directly\n" +
-      "agent: send the request to an ___, validate it there, then write the result\n" +
-      "kev: right. frontend asks, backend does the trusted part",
-    options: ['Edge Function', 'iframe', 'deployment alias', 'worktree'],
-    correctIndex: 0,
-  },
-
-  // ─── Copilot Studio lab and PL-300 backfill ───
-  // Generic first names only. Every blank has exactly one right option.
-  {
-    termId: "cps-copilot-harness",
-    contextLabel: "teams thread, lab prep",
-    snippet:
-      "sam: the click paths in the task email don't match my screen\n" +
-      "ana: did you start from the Agent tile? that opens the Build tab, the ___\n" +
-      "ana: if you went through Other ways to build you're in an older agent type",
-    options: ["Copilot harness", "knowledge source", "agent workflow", "tool"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-agent-instructions",
-    contextLabel: "teams thread, lab prep",
-    snippet:
-      "kai: how do I tell it to only answer from the policy pages?\n" +
-      "mei: put that in the ___ under Build and save\n" +
-      "mei: publish is blocked while that field is empty anyway",
-    options: ["agent instructions", "suggested prompts", "moderation level", "skill description"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-suggested-prompts",
-    contextLabel: "lab debrief chat",
-    snippet:
-      "jo: lost points on the greeting task\n" +
-      "lee: the ___? you have to add each one and choose Done\n" +
-      "lee: then save the agent, people forget that part",
-    options: ["suggested prompts", "agent instructions", "workflow inputs", "knowledge sources"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-primary-language-solution",
-    contextLabel: "teams thread, lab prep",
-    snippet:
-      "ana: careful on task one\n" +
-      "ana: set the ___ before you hit save the first time\n" +
-      "ben: why? ana: both go read-only after that first save",
-    options: ["primary language and solution", "moderation level", "suggested prompts", "model selection"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-moderation-level",
-    contextLabel: "lab debrief chat",
-    snippet:
-      "raj: email asked for High under AI and behavior\n" +
-      "raj: I changed the ___ but the grader still saw Medium\n" +
-      "zoe: did you save and publish after? it doesn't apply until then",
-    options: ["moderation level", "model selection", "tool input fill mode", "primary language"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-model-selection",
-    contextLabel: "teams thread, lab prep",
-    snippet:
-      "tom: task four names a specific model\n" +
-      "liv: that's just ___, open the Model list on Build, pick it, save\n" +
-      "liv: editing the instructions won't count for that one",
-    options: ["model selection", "moderation level", "skill description", "knowledge source"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-knowledge-source",
-    contextLabel: "teams thread, building the returns agent",
-    snippet:
-      "nia: it keeps quoting the old SharePoint page instead of the policy file\n" +
-      "raj: give each ___ a specific name and description\n" +
-      "raj: right now both are just called 'docs'",
-    options: ["knowledge source", "tool", "skill", "suggested prompt"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-public-website-search",
-    contextLabel: "lab debrief chat",
-    snippet:
-      "eli: couldn't add the help site, the option was blocked\n" +
-      "may: was ___ still on? turn Search all websites Off first\n" +
-      "may: the email said no web search anyway",
-    options: ["public website search", "moderation level", "human handoff", "tool input fill mode"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-skill",
-    contextLabel: "teams thread, lab prep",
-    snippet:
-      "dan: Create keeps rejecting Refund-Check\n" +
-      "kim: names for a ___ are lowercase, numbers and hyphens only\n" +
-      "kim: try refund-check, and don't delete the wrong one, that's permanent",
-    options: ["skill", "tool", "agent workflow", "knowledge source"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-skill-description",
-    contextLabel: "teams thread, debugging the agent",
-    snippet:
-      "ivy: refund skill fires on shipping questions now\n" +
-      "leo: the steps are right when it runs though?\n" +
-      "ivy: yes. leo: then fix the ___, that's what decides when it applies",
-    options: ["skill description", "skill instructions", "agent instructions", "tool inputs"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-agent-workflow",
-    contextLabel: "teams thread, lab prep",
-    snippet:
-      "sam: my ___ doesn't show up under Add a tool\n" +
-      "ana: did you Publish and wait for status Ready?\n" +
-      "ana: only Ready ones show up, and errors block publishing",
-    options: ["agent workflow", "knowledge source", "skill", "suggested prompt"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-workflow-trigger-response",
-    contextLabel: "review comment on a workflow",
-    snippet:
-      "pat: you deleted the Respond to the agent card\n" +
-      "pat: never remove either half of the ___, the agent loses the connection\n" +
-      "pat: and with async off you have 100 seconds to reply",
-    options: ["agent trigger and response", "human handoff", "tool input fill", "workflow input"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-workflow-input",
-    contextLabel: "teams thread, building a workflow",
-    snippet:
-      "max: how does the agent pass the order amount in?\n" +
-      "rio: open the trigger card, Add an input, type Number\n" +
-      "rio: that ___ is then in the dynamic content picker for later steps",
-    options: ["workflow input", "workflow output", "knowledge source", "suggested prompt"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-human-handoff",
-    contextLabel: "teams thread, workflow design",
-    snippet:
-      "gus: I don't want the agent closing low-confidence cases alone\n" +
-      "lia: add a ___, request human assistance when unsure\n" +
-      "lia: it emails the owner and the run waits for a reply",
-    options: ["human handoff", "moderation level", "skill description", "public website search"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-tool",
-    contextLabel: "lab debrief chat",
-    snippet:
-      "ken: added the connector, agent never calls it\n" +
-      "ami: did you name the ___ in the instructions and save?\n" +
-      "ami: it picks mostly by name and description",
-    options: ["tool", "skill", "knowledge source", "suggested prompt"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-tool-input-fill",
-    contextLabel: "teams thread, lab prep",
-    snippet:
-      "joe: the region code has to be the same every time\n" +
-      "ana: then change the ___ to Custom value\n" +
-      "ana: dynamically fill with AI would let it guess",
-    options: ["tool input fill mode", "moderation level", "workflow output", "primary language"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-publish",
-    contextLabel: "lab debrief chat",
-    snippet:
-      "tia: my last change didn't count\n" +
-      "bo: did you ___ again after saving?\n" +
-      "bo: every change after the first needs it before it takes effect",
-    options: ["publish", "share", "save draft", "add a tool"],
-    correctIndex: 0,
-  },
-  {
-    termId: "cps-share",
-    contextLabel: "teams thread, after the lab",
-    snippet:
-      "cal: the ___ button keeps asking me to publish first\n" +
-      "emi: it needs Teams and Microsoft 365 with Authenticate with Microsoft\n" +
-      "emi: publish there, then add the group",
-    options: ["share", "publish", "skills", "knowledge"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-storage-mode",
-    contextLabel: "email from the bi lead",
-    snippet:
-      "nora: the sales table is too big to copy in and they want current numbers\n" +
-      "nora: set the ___ to DirectQuery for that table\n" +
-      "nora: keep the small lookups on Dual",
-    options: ["storage mode", "row-level security", "endorsement", "cross-filter direction"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-column-profiling",
-    contextLabel: "teams thread, data prep",
-    snippet:
-      "ray: Power Query showed zero nulls but the model has blanks\n" +
-      "sue: ___ only reads the first 1,000 rows by default\n" +
-      "sue: switch it to the entire dataset in the status bar",
-    options: ["column profiling", "unpivot", "storage mode", "drillthrough"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-merge-append",
-    contextLabel: "teams thread, study group",
-    snippet:
-      "ola: stacking 2025 and 2026 sales files, and pulling product names from another table\n" +
-      "pia: that's the ___ pair, one adds rows and one adds columns\n" +
-      "pia: stack first, then match on product key",
-    options: ["merge and append", "reference and duplicate", "pivot and unpivot", "measures and columns"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-reference-duplicate",
-    contextLabel: "review comment on a pbix",
-    snippet:
-      "vic: the summary has to follow the cleaned sales query when it changes\n" +
-      "vic: you copied the steps instead. know your ___\n" +
-      "vic: and uncheck Enable load on the staging query",
-    options: ["reference and duplicate", "merge and append", "import and DirectQuery", "measure and column"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-unpivot",
-    contextLabel: "email from the bi lead",
-    snippet:
-      "nora: budget file came in with a column per month again\n" +
-      "nora: select the twelve months and ___ them\n" +
-      "nora: we want month and amount as two columns",
-    options: ["unpivot", "pivot", "group by", "append"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-star-schema",
-    contextLabel: "design review notes",
-    snippet:
-      "amy: one giant table with customers, products and dates mixed in\n" +
-      "ben: split it into a ___, sales fact in the middle\n" +
-      "ben: dimensions one-to-many, single direction filters",
-    options: ["star schema", "role-playing dimension", "paginated report", "data gateway"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-role-playing-dimension",
-    contextLabel: "teams thread, study group",
-    snippet:
-      "liz: order date and ship date both point at one Date table\n" +
-      "liz: classic ___, only one relationship can be active\n" +
-      "mo: so ship date needs USERELATIONSHIP inside CALCULATE",
-    options: ["role-playing dimension", "star schema", "semi-additive measure", "marked date table"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-measure-vs-column",
-    contextLabel: "review comment on a pbix",
-    snippet:
-      "vic: margin doesn't move when I change the region slicer\n" +
-      "vic: you stored it per row at refresh. this is the ___ question\n" +
-      "vic: it has to be calculated at query time",
-    options: ["measure versus calculated column", "reference versus duplicate", "import versus DirectQuery", "merge versus append"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-calculate",
-    contextLabel: "teams thread, dax help",
-    snippet:
-      "joy: need total sales for all regions even with the slicer on\n" +
-      "raf: wrap it in ___ and add ALL on the region column\n" +
-      "raf: that changes the filter context for just that expression",
-    options: ["CALCULATE", "SUM", "USERPRINCIPALNAME", "CALENDARAUTO"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-marked-date-table",
-    contextLabel: "teams thread, dax help",
-    snippet:
-      "kai: SAMEPERIODLASTYEAR keeps returning blanks\n" +
-      "raf: is your calendar a ___? one row per day, no gaps\n" +
-      "raf: Table tools, Mark as date table",
-    options: ["marked date table", "star schema", "paginated report", "role-playing dimension"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-semi-additive",
-    contextLabel: "email from finance",
-    snippet:
-      "gail: the yearly inventory total is bigger than the warehouse\n" +
-      "gail: inventory is a ___, take the last date, don't sum months\n" +
-      "gail: sales can add up across time, balances can't",
-    options: ["semi-additive measure", "calculated column", "forecast", "key influencer"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-edit-interactions",
-    contextLabel: "report review notes",
-    snippet:
-      "dee: clicking a bar wipes out the trend chart\n" +
-      "hal: use ___ and set the trend to Highlight\n" +
-      "hal: it'll dim instead of filter",
-    options: ["edit interactions", "drillthrough", "sync slicers", "drill down"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-drillthrough",
-    contextLabel: "teams thread, report build",
-    snippet:
-      "max: managers want to right-click a region and land on detail\n" +
-      "ivy: put region in the ___ well on the detail page\n" +
-      "ivy: you get the back button for free",
-    options: ["drillthrough", "drill down", "edit interactions", "decomposition tree"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-key-influencers",
-    contextLabel: "email from the service lead",
-    snippet:
-      "rae: what's driving the low satisfaction scores?\n" +
-      "bo: drop in a ___ visual, it ranks the factors\n" +
-      "bo: decomposition tree is for breaking a total down",
-    options: ["key influencers", "decomposition tree", "forecast", "paginated report"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-paginated-report",
-    contextLabel: "email from finance",
-    snippet:
-      "gail: monthly statement, about 40 pages, must print exactly\n" +
-      "hal: that's a ___, not an interactive report\n" +
-      "hal: the mobile layout won't help here",
-    options: ["paginated report", "dashboard", "drillthrough page", "mobile layout"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-forecast",
-    contextLabel: "teams thread, report build",
-    snippet:
-      "tess: Analytics pane won't give me the ___ option\n" +
-      "sol: is the x-axis a continuous date?\n" +
-      "sol: switch it from categorical and it shows up",
-    options: ["forecast", "reference line", "key influencers", "drillthrough"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-workspace-roles",
-    contextLabel: "email from the bi lead",
-    snippet:
-      "nora: leadership should only read, never see drafts\n" +
-      "nora: give them the app, not one of the four ___\n" +
-      "nora: Viewer still puts them in the workspace",
-    options: ["workspace roles", "endorsements", "storage modes", "gateways"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-row-level-security",
-    contextLabel: "teams thread, after a security review",
-    snippet:
-      "pat: the region manager sees every region\n" +
-      "zed: they're a Member. ___ only filters Viewers\n" +
-      "zed: move them to Viewer and test with View as",
-    options: ["row-level security", "endorsement", "edit interactions", "workspace app"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-gateway",
-    contextLabel: "teams thread, refresh failure",
-    snippet:
-      "ian: refresh failed overnight on the SQL Server report\n" +
-      "mo: that server is on our network, is the ___ online?\n" +
-      "mo: cloud sources don't need one, that's why the others refreshed",
-    options: ["data gateway", "storage mode", "semantic model", "endorsement"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pl300-endorsement",
-    contextLabel: "teams thread, dataset cleanup",
-    snippet:
-      "lou: I can mark it Promoted today with write access\n" +
-      "lou: Certified needs an authorized reviewer\n" +
-      "kay: right, that's ___, different from sensitivity labels",
-    options: ["endorsement", "row-level security", "workspace roles", "data gateway"],
-    correctIndex: 0,
-  },
-
-  // ─── Evaluating AI Agents ───
-  // Generic first names only. Every blank has exactly one right option.
-  {
-    termId: "eva-eval-vs-testing",
-    contextLabel: "teams thread, agent review",
-    snippet:
-      "sam: the unit test passes every time\n" +
-      "nia: it only checks the reply is not empty. wrong answers pass too\n" +
-      "nia: for agents we need ___ with scored examples, not one exact match",
-    options: ["evaluation", "load testing", "linting", "tracing"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-router",
-    contextLabel: "slack #agent-dev",
-    snippet:
-      "omar: why did it answer the sales question from memory?\n" +
-      "lee: the ___ never sent it to the lookup skill\n" +
-      "lee: it decided to respond directly",
-    options: ["router", "skill", "span", "judge"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-skill",
-    contextLabel: "code review comment",
-    snippet:
-      "ana: routing looks right, it picked the chart step\n" +
-      "ana: but that ___ returns code that will not run\n" +
-      "ben: so we fix the chart logic, not the router",
-    options: ["skill", "router", "trace", "eval set"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-agent-memory",
-    contextLabel: "teams thread, debugging a loop",
-    snippet:
-      "kai: it ran the same query three times in one run\n" +
-      "mei: the first result never made it into ___\n" +
-      "mei: so each step thought it had nothing yet",
-    options: ["agent memory", "the eval set", "the span", "the rubric"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-eval-set",
-    contextLabel: "sprint planning notes",
-    snippet:
-      "jo: how do we know the prompt change helps?\n" +
-      "raj: pull forty real questions from last week into an ___\n" +
-      "raj: then rerun it after every change",
-    options: ["eval set", "experiment", "trace", "span"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-observability",
-    contextLabel: "incident channel",
-    snippet:
-      "dee: user says yesterday's answer was wrong\n" +
-      "tom: we cannot see what steps it took\n" +
-      "dee: we need ___ before we can debug anything",
-    options: ["observability", "a judge", "convergence", "a regression"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-instrumentation",
-    contextLabel: "slack #phoenix-setup",
-    snippet:
-      "liv: phoenix is running but i see zero traces\n" +
-      "max: did you add ___? the app has to emit spans\n" +
-      "liv: ah, never registered the instrumentor",
-    options: ["instrumentation", "an eval set", "a judge", "label design"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-trace",
-    contextLabel: "standup notes",
-    snippet:
-      "pat: open the ___ for that request\n" +
-      "pat: it shows the router pick, both tool calls and the answer in order\n" +
-      "zoe: found it, second tool call failed",
-    options: ["trace", "span", "experiment", "eval set"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-span",
-    contextLabel: "code review comment",
-    snippet:
-      "eli: attach the router check to the ___ for that one call\n" +
-      "eli: not the whole trace\n" +
-      "kim: got it, per-call scoring",
-    options: ["span", "session", "dataset", "experiment"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-opentelemetry",
-    contextLabel: "architecture review",
-    snippet:
-      "vp: are we locked into this tracing vendor?\n" +
-      "noor: no, we emit ___ traces over otlp\n" +
-      "noor: any compatible backend can read them",
-    options: ["opentelemetry", "json", "csv", "markdown"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-code-based-eval",
-    contextLabel: "slack #evals",
-    snippet:
-      "ivy: do we need a judge for the chart check?\n" +
-      "leo: no, just a ___ that parses the code\n" +
-      "leo: there is a clear right answer",
-    options: ["code-based evaluator", "llm judge", "human reviewer", "convergence score"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-llm-as-judge",
-    contextLabel: "teams thread, eval design",
-    snippet:
-      "ash: relevance has no single right string\n" +
-      "bea: so we use an ___ with a rubric\n" +
-      "bea: it labels each answer relevant or irrelevant and says why",
-    options: ["llm-as-a-judge", "exact match", "unit test", "load test"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-human-annotation",
-    contextLabel: "project update email",
-    snippet:
-      "next week two reviewers will do ___ on fifty tricky answers\n" +
-      "those labels are the ground truth we test the judge against",
-    options: ["human annotation", "instrumentation", "tracing", "routing"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-router-eval",
-    contextLabel: "slack #agent-dev",
-    snippet:
-      "gus: right tool, wrong date range again\n" +
-      "fay: add a ___ that checks tool choice and the parameters it pulled",
-    options: ["router evaluation", "skill evaluation", "convergence score", "regression"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-skill-eval",
-    contextLabel: "standup notes",
-    snippet:
-      "ray: routing is fine now\n" +
-      "ray: but the analysis step gets averages wrong\n" +
-      "sue: then we need a ___ on that step's output",
-    options: ["skill evaluation", "router evaluation", "trajectory evaluation", "trace"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-trajectory-eval",
-    contextLabel: "code review comment",
-    snippet:
-      "lin: final answer is right but look at the path\n" +
-      "lin: three identical tool calls before it answered\n" +
-      "dan: a ___ over the ordered calls would flag that",
-    options: ["trajectory evaluation", "code-based check", "skill evaluation", "span"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-convergence-score",
-    contextLabel: "experiment summary",
-    snippet:
-      "after the prompt change the ___ went from 0.6 to 0.9\n" +
-      "runs on similar questions now take close to the fewest steps",
-    options: ["convergence score", "judge agreement", "pass rate", "token count"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-experiment",
-    contextLabel: "teams thread, model choice",
-    snippet:
-      "ken: which model should we ship?\n" +
-      "ana: run an ___ per model on the same eval set\n" +
-      "ana: same evaluators, then compare",
-    options: ["experiment", "trace", "span", "annotation"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-regression",
-    contextLabel: "release check",
-    snippet:
-      "average score is up two points\n" +
-      "but three refund questions that passed last run now fail\n" +
-      "that is a ___, so we hold the release",
-    options: ["regression", "convergence", "trajectory", "instrumentation"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-judge-validation",
-    contextLabel: "slack #evals",
-    snippet:
-      "ola: judge agrees with reviewers 92 percent\n" +
-      "ben: how many real failures does it catch though?\n" +
-      "ben: do proper ___ on held-out labels first",
-    options: ["judge validation", "tracing", "routing", "instrumentation"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-label-design",
-    contextLabel: "teams thread, noisy judge",
-    snippet:
-      "uma: same answer scored 6 then 8\n" +
-      "vic: drop the 1 to 10 scale\n" +
-      "vic: better ___ is correct or incorrect with a definition for each",
-    options: ["label design", "tracing", "routing", "span design"],
-    correctIndex: 0,
-  },
-  {
-    termId: "eva-production-monitoring",
-    contextLabel: "post-launch review",
-    snippet:
-      "experiments looked great before launch\n" +
-      "now we run the same evals on live traces as ___\n" +
-      "scores dropped the day the data source changed",
-    options: ["production monitoring", "an eval set", "instrumentation", "a regression"],
-    correctIndex: 0,
-  },
-
-  // ─── Payer and PBM ───
-  // Generic first names only. Every blank has exactly one right option.
-  {
-    termId: "pbm-star-ratings",
-    contextLabel: "email from the plan cfo",
-    snippet:
-      "we finished at 3.5 overall\n" +
-      "under ___ we need 4 or more for the quality bonus\n" +
-      "what would it take to get there next year",
-    options: ["star ratings", "mlr", "cut points", "pdc"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-cutpoints",
-    contextLabel: "stars team thread",
-    snippet:
-      "ana: our statin rate went up two points\n" +
-      "ben: we still lost the fifth star\n" +
-      "ben: the ___ moved up again this year",
-    options: ["cut points", "weights", "rebates", "tiers"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-pdc",
-    contextLabel: "pharmacy outreach huddle",
-    snippet:
-      "kim: her fills covered 300 of 365 days\n" +
-      "lou: so ___ is 82 percent\n" +
-      "kim: she still counts as adherent",
-    options: ["pdc", "mlr", "cmr", "supd"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-adherence-measures",
-    contextLabel: "stars strategy email",
-    snippet:
-      "the three ___ for diabetes drugs, ras antagonists and statins each carry a weight of 3\n" +
-      "that is where pharmacy outreach moves the overall rating most",
-    options: ["adherence measures", "cahps measures", "process measures", "access measures"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-supd",
-    contextLabel: "gap list review",
-    snippet:
-      "raj: 400 members with diabetes and no statin fill this year\n" +
-      "mo: that hits ___\n" +
-      "mo: let's send the prescriber letters this month",
-    options: ["supd", "cmr", "pdc", "mlr"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-mtm-cmr",
-    contextLabel: "mtm program update",
-    snippet:
-      "only 60 percent of enrolled members got a full medication review\n" +
-      "we are adding pharmacist phone calls to raise the ___ completion rate",
-    options: ["cmr", "pdc", "supd", "dir"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-mlr",
-    contextLabel: "finance review notes",
-    snippet:
-      "part d spend on care and quality came in at 82 percent\n" +
-      "that is under the 85 percent ___ floor\n" +
-      "we owe the difference back to cms",
-    options: ["mlr", "pdc", "star", "mac"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-rebate",
-    contextLabel: "p&t prep note",
-    snippet:
-      "list price is 600 a month\n" +
-      "net cost after the maker's ___ is closer to 350\n" +
-      "the offer depends on preferred tier placement",
-    options: ["rebate", "copay", "dispensing fee", "chargeback"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-spread-pricing",
-    contextLabel: "state medicaid audit summary",
-    snippet:
-      "the pbm billed the state 40 dollars for the generic\n" +
-      "it paid the pharmacy 12 and kept the rest\n" +
-      "this is ___",
-    options: ["spread pricing", "pass-through pricing", "a chargeback", "a rebate"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-pass-through",
-    contextLabel: "contract renewal thread",
-    snippet:
-      "lea: no more spread\n" +
-      "sam: then we move to ___ and pay a flat admin fee per claim\n" +
-      "lea: plan pays exactly what the pharmacy gets",
-    options: ["pass-through pricing", "spread pricing", "a mac list", "step therapy"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-mac-list",
-    contextLabel: "independent pharmacy owner email",
-    snippet:
-      "we were paid 8 dollars on a generic we bought for 11\n" +
-      "the pbm ___ price has not moved in weeks\n" +
-      "can we appeal it",
-    options: ["mac", "wac", "best", "dir"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-dir-fees",
-    contextLabel: "pharmacy finance chat",
-    snippet:
-      "eve: we used to get clawed back months after the claim\n" +
-      "fin: since 2024 those ___ have to be in the price at the counter\n" +
-      "eve: at least now we see it on the claim",
-    options: ["dir fees", "copay cards", "chargebacks", "admin fees"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-formulary-tier",
-    contextLabel: "p&t committee note",
-    snippet:
-      "moving the brand from 4 to 3 drops the member copay by half\n" +
-      "the maker raised its rebate to win the lower ___",
-    options: ["tier", "pdc", "cut point", "mac"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-formulary-exclusion",
-    contextLabel: "member services script",
-    snippet:
-      "starting january this brand is a ___ on your plan\n" +
-      "your doctor can switch you to the preferred drug or request an exception",
-    options: ["formulary exclusion", "step therapy", "prior authorization", "quantity limit"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-protected-classes",
-    contextLabel: "p&t committee note",
-    snippet:
-      "we cannot drop the new antipsychotic\n" +
-      "it sits in one of the ___\n" +
-      "part d has to cover all or substantially all of them",
-    options: ["six protected classes", "specialty tiers", "adherence measures", "mac lists"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-prior-authorization",
-    contextLabel: "pharmacy counter chat",
-    snippet:
-      "tech: claim rejected for the glp-1\n" +
-      "rph: reject says ___ required\n" +
-      "rph: call the office for the diagnosis paperwork",
-    options: ["prior authorization", "refill too soon", "step therapy", "dir fee"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-step-therapy",
-    contextLabel: "formulary change notice",
-    snippet:
-      "the new diabetes drug pays only after a trial of metformin\n" +
-      "this ___ edit checks claims history automatically",
-    options: ["step therapy", "quantity limit", "specialty tier", "spread pricing"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-specialty-pharmacy",
-    contextLabel: "care team thread",
-    snippet:
-      "ivy: the biologic needs cold shipping and injection training\n" +
-      "max: the plan routes it to its ___\n" +
-      "ivy: ok, i'll send the script there",
-    options: ["specialty pharmacy", "retail pharmacy", "mail-order generic pharmacy", "clinic stockroom"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-ira-part-d-redesign",
-    contextLabel: "strategy offsite notes",
-    snippet:
-      "since the ___ our share above the cap is 60 percent\n" +
-      "high-cost specialty management matters more than ever",
-    options: ["ira part d redesign", "dir reform", "mlr rule", "340b expansion"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-prescription-payment-plan",
-    contextLabel: "member services chat",
-    snippet:
-      "member: i can't pay 2,000 dollars on one fill\n" +
-      "rep: you can join the ___\n" +
-      "rep: you pay nothing at the counter and get monthly bills",
-    options: ["medicare prescription payment plan", "copay card", "extra help", "step therapy"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-drug-price-negotiation",
-    contextLabel: "rebate team email",
-    snippet:
-      "the maximum fair price on that brand started january 2026\n" +
-      "after ___ our rebate on it is worth far less",
-    options: ["drug price negotiation", "dir reform", "spread pricing", "step therapy"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-ncpdp-telecom",
-    contextLabel: "claims design meeting",
-    snippet:
-      "dev: what does the pharmacy actually send us?\n" +
-      "ops: a claim in the ___ format\n" +
-      "ops: we answer paid or rejected with a reject code",
-    options: ["ncpdp telecommunication", "ncpdp script", "x12 837", "hl7 fhir"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-bin-pcn",
-    contextLabel: "pharmacy counter chat",
-    snippet:
-      "tech: keeps going to the wrong processor\n" +
-      "rph: did you enter the ___ from the back of the card?\n" +
-      "tech: no, that fixed it",
-    options: ["bin and pcn", "npi", "ndc", "dea number"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pbm-340b",
-    contextLabel: "health center board update",
-    snippet:
-      "our ___ savings fund the sliding-fee pharmacy\n" +
-      "we dispense through two contract pharmacies\n" +
-      "we check every claim for duplicate medicaid discounts",
-    options: ["340b", "mlr", "dir", "mac"],
-    correctIndex: 0,
-  },
-
-  // ─── Pharma trade and channel ───
-  // Generic first names only. Every blank has exactly one right option.
-  {
-    termId: "phc-wac",
-    contextLabel: "brand team email",
-    snippet:
-      "pricing committee approved the launch ___ at 600 a month\n" +
-      "that is the list price before any rebates or discounts\n" +
-      "it loads to compendia on approval day",
-    options: ["wac", "amp", "best price", "net price"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-amp",
-    contextLabel: "government pricing team chat",
-    snippet:
-      "lee: quarterly medicaid rebate is figured off ___\n" +
-      "lee: 23.1 percent or the best price gap, whichever is bigger\n" +
-      "dev: plus inflation since our increase",
-    options: ["amp", "wac", "asp", "awp"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-best-price",
-    contextLabel: "contract review thread",
-    snippet:
-      "ana: the account wants 60 percent off for one health system\n" +
-      "raj: that could reset medicaid ___\n" +
-      "raj: model it before we answer",
-    options: ["best price", "wac", "amp", "mac"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-gross-to-net",
-    contextLabel: "quarterly business review notes",
-    snippet:
-      "gross sales up 10 percent\n" +
-      "net flat because ___ widened\n" +
-      "rebates and copay support grew faster than volume",
-    options: ["gross-to-net", "wac", "chargeback", "best price"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-chargeback",
-    contextLabel: "trade operations chat",
-    snippet:
-      "kim: wholesaler sold to the hospital at contract price\n" +
-      "lou: so they'll file a ___ for the gap to wac\n" +
-      "kim: matching it against the 867 now",
-    options: ["chargeback", "rebate", "copay card", "service fee"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-wholesalers",
-    contextLabel: "launch readiness checklist",
-    snippet:
-      "distribution agreements signed with mckesson, cencora and cardinal health\n" +
-      "the ___ have stock in every region before day one",
-    options: ["big three wholesalers", "big three pbms", "specialty pharmacies", "gpos"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-edi-852",
-    contextLabel: "trade team thread",
-    snippet:
-      "mo: one dc is down to four days on hand\n" +
-      "zoe: saw it in the ___ feed this morning\n" +
-      "mo: let's ship extra before the weekend",
-    options: ["852", "867", "ncpdp", "x12 837"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-edi-867",
-    contextLabel: "launch week update",
-    snippet:
-      "the ___ data shows which pharmacies bought us in week one\n" +
-      "we also use it to validate chargebacks against contract prices",
-    options: ["867", "852", "pde", "star"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-bona-fide-service-fee",
-    contextLabel: "legal review email",
-    snippet:
-      "the pharmacy data agreement passes as a ___\n" +
-      "fair market value, itemized reports, nothing passed on to customers\n" +
-      "so it is not a price concession",
-    options: ["bona fide service fee", "chargeback", "rebate", "copay subsidy"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-specialty-distribution",
-    contextLabel: "channel strategy meeting",
-    snippet:
-      "pia: tablet goes open retail through the wholesalers\n" +
-      "nat: and the injectable?\n" +
-      "pia: cold chain plus training, so it follows ___",
-    options: ["specialty distribution", "retail distribution", "mail order", "direct to consumer"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-limited-distribution",
-    contextLabel: "rare disease launch plan",
-    snippet:
-      "rems requires certified pharmacies only\n" +
-      "we will run a ___ with two specialty pharmacies\n" +
-      "fewer access points but much richer data",
-    options: ["limited distribution network", "open distribution", "pbm mail order", "retail network"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-copay-card",
-    contextLabel: "patient services update",
-    snippet:
-      "commercial patients were walking away at a 150 dollar copay\n" +
-      "with the ___ most now pay 25\n" +
-      "it runs as a secondary claim at the counter",
-    options: ["copay card", "chargeback", "prior authorization", "hub referral"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-federal-program-exclusion",
-    contextLabel: "pharmacy call center script",
-    snippet:
-      "caller has medicare part d\n" +
-      "the offer terms carry a ___ for medicare, medicaid and other government plans\n" +
-      "refer them to the independent charity list instead",
-    options: ["federal program exclusion", "formulary exclusion", "best price exclusion", "rems restriction"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-hub-services",
-    contextLabel: "field team email",
-    snippet:
-      "offices can refer new patients to ___\n" +
-      "they verify benefits, help with the prior authorization and set up the copay program\n" +
-      "they do not promote the drug",
-    options: ["hub services", "the wholesaler", "the pbm", "the p&t committee"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-anti-kickback-statute",
-    contextLabel: "compliance training thread",
-    snippet:
-      "eli: what if we pay pharmacies per new medicare script?\n" +
-      "ann: that is exactly what the ___ forbids\n" +
-      "ann: paying to induce federally paid business",
-    options: ["anti-kickback statute", "phrma code", "rems", "sunshine act"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-safe-harbor",
-    contextLabel: "legal review email",
-    snippet:
-      "the data agreement fits the personal services ___\n" +
-      "written contract, at least a year, fee method set in advance at fair market value",
-    options: ["safe harbor", "best price", "rems", "cut point"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-phrma-code",
-    contextLabel: "field team chat",
-    snippet:
-      "sam: can we take the pharmacy team to a game?\n" +
-      "kia: no, the ___ bars entertainment for hcps\n" +
-      "kia: a short educational session is fine",
-    options: ["phrma code", "x12 standard", "medicaid rule", "rems"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-launch-readiness",
-    contextLabel: "launch war room notes",
-    snippet:
-      "approval in 30 days\n" +
-      "stock is in, but wac is not in compendia and the hub vendor is not signed\n" +
-      "___ is red until both are done",
-    options: ["launch readiness", "lifecycle management", "gross-to-net", "best price"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-lifecycle-management",
-    contextLabel: "brand strategy offsite",
-    snippet:
-      "year three plan: once-daily form plus a new indication\n" +
-      "that is our ___ path\n" +
-      "the new studies may also earn three years of exclusivity",
-    options: ["lifecycle management", "launch readiness", "channel data", "gross-to-net"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-brand-plan",
-    contextLabel: "budget review email",
-    snippet:
-      "the pharmacy program ties to the new patient starts goal in the ___\n" +
-      "finance funded it in the aop for next year",
-    options: ["brand plan", "p&t note", "rems", "label"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-market-access-vs-account-management",
-    contextLabel: "org chart walkthrough",
-    snippet:
-      "access won the pbm formulary deal\n" +
-      "the pharmacy chains sit with the account team\n" +
-      "knowing the split between ___ tells you who to call",
-    options: ["market access and account management", "medical and legal", "sales and marketing", "fda and cms"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-pharmacy-kpi-review",
-    contextLabel: "account manager agenda",
-    snippet:
-      "q3 ___ with the chain\n" +
-      "abandonment, time to fill and refill adherence versus targets\n" +
-      "then compare to last quarter",
-    options: ["kpi review", "p&t review", "pbm audit", "board inspection"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-acip",
-    contextLabel: "vaccine team thread",
-    snippet:
-      "max: uptake jumps once the ___ is adopted by cdc\n" +
-      "ivy: then most plans have to cover it at no cost\n" +
-      "max: and part d too",
-    options: ["acip recommendation", "fda approval", "wac change", "rems"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-pharmacist-immunization-authority",
-    contextLabel: "state rollout planning",
-    snippet:
-      "in state a pharmacists vaccinate adults under protocol\n" +
-      "in state b kids need a prescription\n" +
-      "___ is set state by state",
-    options: ["pharmacist immunization authority", "acip", "part d coverage", "rems"],
-    correctIndex: 0,
-  },
-  {
-    termId: "phc-vaccines-part-b-vs-part-d",
-    contextLabel: "pharmacy billing question",
-    snippet:
-      "tech: flu and shingles for the same medicare patient?\n" +
-      "rph: flu bills to part b\n" +
-      "rph: shingles bills to ___",
-    options: ["part d", "part b", "part a", "medicaid"],
-    correctIndex: 0,
-  },
-
-  // ─── PMP exam drill ───
-  // Each snippet follows the term row in 20261208220000_add_pmp_drill.sql,
-  // which names the public source for every term.
-  {
-    termId: "pmp-servant-leadership",
-    contextLabel: "pmp study group",
-    snippet:
-      "ana: question 12 says the team is blocked by a tooling problem\n" +
-      "raj: pick the answer where the pm clears the blocker\n" +
-      "ana: right, ___ over command and control",
-    options: ["servant leadership", "transactional leadership", "laissez faire", "micromanagement"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-team-charter",
-    contextLabel: "district project channel",
-    snippet:
-      "pm: we keep fighting about meeting times and who decides\n" +
-      "lead: let's write our ground rules down together\n" +
-      "pm: good, that goes in the ___",
-    options: ["team charter", "project charter", "risk register", "issue log"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-stakeholder-register",
-    contextLabel: "rollout planning",
-    snippet:
-      "kim: facilities says nobody told them about the installs\n" +
-      "pm: they were never listed with their interests or how to reach them\n" +
-      "pm: adding them to the ___ today",
-    options: ["stakeholder register", "issue log", "work breakdown structure", "product backlog"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-power-interest-grid",
-    contextLabel: "pmp study group",
-    snippet:
-      "sam: high power, low interest goes where?\n" +
-      "lee: keep satisfied\n" +
-      "sam: and the store teams are high interest, low power on the ___",
-    options: ["power interest grid", "raci chart", "risk matrix", "burndown chart"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-raci-chart",
-    contextLabel: "vendor approval thread",
-    snippet:
-      "ops: three of us thought someone else was signing\n" +
-      "pm: let's mark who does it, who owns it, who weighs in and who just hears\n" +
-      "pm: one a per row on the ___",
-    options: ["raci chart", "gantt chart", "power interest grid", "control chart"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-wbs",
-    contextLabel: "remodel planning",
-    snippet:
-      "lead: fixtures, technology, signage, staffing\n" +
-      "lead: then each of those down to work packages\n" +
-      "pm: perfect, that is our ___",
-    options: ["work breakdown structure", "product backlog", "risk register", "network diagram"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-critical-path",
-    contextLabel: "go-live status",
-    snippet:
-      "pm: signage is late but it has ten days of float\n" +
-      "pm: the install slip is the real problem\n" +
-      "pm: install is on the ___",
-    options: ["critical path", "product backlog", "issue log", "scope baseline"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-total-float",
-    contextLabel: "schedule review",
-    snippet:
-      "sched: early start day 10, late start day 16\n" +
-      "pm: so a four day slip does not touch the finish\n" +
-      "sched: right, six days of ___",
-    options: ["total float", "lag", "lead time", "velocity"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-schedule-compression",
-    contextLabel: "steering call notes",
-    snippet:
-      "sponsor: two weeks earlier, same scope\n" +
-      "pm: we can overlap training with install and pay for a second crew\n" +
-      "pm: that is ___, with more cost and more risk",
-    options: ["schedule compression", "scope creep", "resource leveling", "rolling wave planning"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-management-reserve",
-    contextLabel: "budget thread",
-    snippet:
-      "pm: the warehouse flood was never on our risk list\n" +
-      "pm: so contingency does not cover it\n" +
-      "pm: asking the sponsor to release ___",
-    options: ["management reserve", "planned value", "earned value", "sprint budget"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-planned-value",
-    contextLabel: "month two status",
-    snippet:
-      "fin: baseline says ten conversions done by now at 10k each\n" +
-      "fin: so ___ is 100k\n" +
-      "pm: and we finished eight",
-    options: ["planned value", "earned value", "actual cost", "budget at completion"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-earned-value",
-    contextLabel: "month two status",
-    snippet:
-      "fin: eight conversions finished, budgeted at 10k each\n" +
-      "fin: ___ is 80k no matter what we spent\n" +
-      "pm: and actual cost is 100k",
-    options: ["earned value", "planned value", "actual cost", "estimate at completion"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-cpi",
-    contextLabel: "pmp study group",
-    snippet:
-      "ana: ev 80k, ac 100k\n" +
-      "raj: ev over ac is 0.8\n" +
-      "ana: so ___ is 0.8, over budget",
-    options: ["cpi", "spi", "tcpi", "eac"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-spi",
-    contextLabel: "pmp study group",
-    snippet:
-      "ana: ev 80k, pv 100k\n" +
-      "raj: ev over pv is 0.8\n" +
-      "ana: so ___ is 0.8, behind plan",
-    options: ["spi", "cpi", "bac", "vac"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-eac",
-    contextLabel: "forecast email",
-    snippet:
-      "fin: budget at completion is 190k and the index is 0.8\n" +
-      "fin: if the overrun keeps going, 190 divided by 0.8\n" +
-      "fin: ___ is 237.5k",
-    options: ["eac", "bac", "pv", "etc"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-product-owner",
-    contextLabel: "dashboard team chat",
-    snippet:
-      "dev: two store leaders want their feature first\n" +
-      "sm: not our call\n" +
-      "sm: the ___ orders the backlog",
-    options: ["product owner", "scrum master", "sponsor", "project coordinator"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-product-backlog",
-    contextLabel: "dashboard team chat",
-    snippet:
-      "dev: a store leader just emailed a new chart idea\n" +
-      "sm: don't pull it into this sprint\n" +
-      "sm: add it to the ___ and the po will order it",
-    options: ["product backlog", "issue log", "change log", "sprint review"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-sprint",
-    contextLabel: "dashboard team chat",
-    snippet:
-      "po: the refill report is the goal for this one\n" +
-      "dev: two weeks, demo on friday\n" +
-      "po: anything new waits for the next ___",
-    options: ["sprint", "phase gate", "milestone", "release train"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-velocity",
-    contextLabel: "forecast thread",
-    snippet:
-      "sm: we finished 28, 31 and 30 points the last three sprints\n" +
-      "sm: 120 points left in the backlog\n" +
-      "sm: at this ___ that is about four sprints",
-    options: ["velocity", "burn rate", "cycle time", "lead time"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-hybrid-approach",
-    contextLabel: "kickoff notes",
-    snippet:
-      "pm: installs run on a fixed plan with dates\n" +
-      "pm: the dashboard runs in two week sprints\n" +
-      "pm: so this is a ___",
-    options: ["hybrid approach", "waterfall approach", "kanban approach", "phase gate approach"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-change-control-board",
-    contextLabel: "change request thread",
-    snippet:
-      "sponsor: can we add one more store to the rollout?\n" +
-      "pm: writing up the cost and schedule impact now\n" +
-      "pm: the ___ reviews it thursday",
-    options: ["change control board", "scrum team", "product owner", "pmo audit"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-risk-register",
-    contextLabel: "vendor thread",
-    snippet:
-      "vendor: shipping might run late next month\n" +
-      "pm: nothing has slipped yet\n" +
-      "pm: adding it to the ___ with an owner and a backup supplier",
-    options: ["risk register", "issue log", "change log", "lessons learned register"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-threat-responses",
-    contextLabel: "pmp study group",
-    snippet:
-      "lee: avoid, transfer, mitigate, accept\n" +
-      "sam: plus escalate when it is above the project\n" +
-      "lee: those are the ___",
-    options: ["threat responses", "opportunity responses", "conflict modes", "quality tools"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-opportunity-responses",
-    contextLabel: "pmp study group",
-    snippet:
-      "lee: exploit, enhance, share, accept\n" +
-      "sam: each mirrors one on the threat side\n" +
-      "lee: those are the ___",
-    options: ["opportunity responses", "threat responses", "contract types", "estimating methods"],
-    correctIndex: 0,
-  },
-  {
-    termId: "pmp-issue-log",
-    contextLabel: "install day",
-    snippet:
-      "lead: the truck did not show\n" +
-      "pm: that risk just happened, running the backup plan\n" +
-      "pm: moving it to the ___ with an owner and a date",
-    options: ["issue log", "risk register", "product backlog", "stakeholder register"],
-    correctIndex: 0,
+    snippet: "lead: do the app and the shared library each have their own commit history in a different repository?\ndev: it's a ___. one commit changes both projects together.",
+    options: ["submodule setup", "monorepo", "polyrepo", "package registry"], correctIndex: 1,
+  },
+  {
+    termId: "ent-stack-preview", contextLabel: "release review",
+    snippet: "pm: three dependent branches, three separate reviews. i want one build that combines their effects.\ndev: i'll send the ___ once all three changes are deployed together.",
+    options: ["release tag", "branch preview", "stack preview", "production alias"], correctIndex: 2,
+  },
+  {
+    termId: "ent-preview-deployment", contextLabel: "mobile review",
+    snippet: "designer: can i check just this unmerged branch on my phone without replacing the shared staging build?\ndev: open its isolated ___ from the review page.",
+    options: ["preview deployment", "staging environment", "local build", "production canary"], correctIndex: 0,
+  },
+  {
+    termId: "ent-deployment-alias", contextLabel: "release chat",
+    snippet: "pm: this build already exists. can we point the usual review URL at it without a rebuild?\ndev: i'll repoint the ___ and leave the build-specific URL alone.",
+    options: ["build identifier", "source branch", "deployment alias", "commit tag"], correctIndex: 2,
+  },
+  {
+    termId: "cc-handoff", contextLabel: "shift change",
+    snippet: "lead: a different operator takes over tomorrow. how will they know what was tested and what still needs work?\ndev: i'm writing a ___ with the current state and next decision.",
+    options: ["handoff", "changelog", "test report", "release note"], correctIndex: 0,
+  },
+  {
+    termId: "cc-compaction", contextLabel: "assistant session",
+    snippet: "dev: we're still in the same conversation but the earlier turns were condensed to free up context space.\nlead: after ___ check any exact figures against the source again.",
+    options: ["truncation", "compaction", "session reset", "prompt caching"], correctIndex: 1,
+  },
+  {
+    termId: "agile-visual-qa", contextLabel: "release checklist",
+    snippet: "design: the button still works, but two lines of text overlap on a narrow phone.\nreviewer: add that viewport to ___ so we inspect the rendered layout.",
+    options: ["load testing", "unit testing", "schema validation", "visual QA"], correctIndex: 3,
+  },
+  {
+    termId: "agile-regression-test", contextLabel: "defect follow-up",
+    snippet: "dev: this checkout bug escaped twice. how do we catch it if a future edit brings it back?\nlead: keep the reproducer in CI as a ___ for that exact failure.",
+    options: ["regression test", "load test", "smoke test", "one-time retest"], correctIndex: 0,
+  },
+  {
+    termId: "sys-rls", contextLabel: "data access review",
+    snippet: "dev: both roles have table read access. the same query returns different records depending on tenant membership.\nlead: review the database's ___ policies. the app didn't add a filter.",
+    options: ["RBAC", "RLS", "column masking", "table grants"], correctIndex: 1,
+  },
+  {
+    termId: "sys-idempotent", contextLabel: "retry review",
+    snippet: "ops: after a timeout we resent the same request twice. the account has exactly one credit either way.\ndev: that effect is what we mean by ___ processing.",
+    options: ["reversible", "idempotent", "ordered", "atomic"], correctIndex: 1,
+  },
+  {
+    termId: "sys-edge-function", contextLabel: "hosting review",
+    snippet: "dev: the handler runs on demand in a provider region close to the caller, outside the browser and away from our central origin.\nlead: the hosting plan labels that runtime ___.",
+    options: ["Background Job", "Service Worker", "Edge Function", "Origin Function"], correctIndex: 2,
+  },
+  {
+    termId: "cps-copilot-harness", contextLabel: "studio setup",
+    snippet: "maker: i used the standard Agent tile instead of the customer conversation option.\ncoach: then your agent runs on the ___.",
+    options: ["Copilot harness", "prompt builder", "Customer Conversation harness", "workflow designer"], correctIndex: 0,
+  },
+  {
+    termId: "cps-agent-instructions", contextLabel: "answer style review",
+    snippet: "editor: the refund replies look good. i need that tone on every other topic too.\nmaker: i’ll update the ___ that apply across conversations.",
+    options: ["source descriptions", "agent instructions", "suggested prompts", "skill instructions"], correctIndex: 1,
+  },
+  {
+    termId: "cps-suggested-prompts", contextLabel: "welcome page test",
+    snippet: "tester: before typing anything, i clicked “track my return” and it started the chat.\nmaker: that’s one of our ___.",
+    options: ["follow-up questions", "suggested prompts", "topic triggers", "instruction examples"], correctIndex: 1,
+  },
+  {
+    termId: "cps-primary-language-solution", contextLabel: "creation checklist",
+    snippet: "lead: before saving, check the response locale and the package this agent will belong to.\nmaker: i’ll verify the ___.",
+    options: ["language and model selection", "environment and solution", "display name and schema name", "primary language and solution"], correctIndex: 3,
+  },
+  {
+    termId: "cps-moderation-level", contextLabel: "behavior settings",
+    snippet: "tester: same model, same reference file. fewer responses cleared the safety filter.\nmaker: we moved the ___ from Medium to High.",
+    options: ["moderation level", "alert threshold", "reasoning effort", "retrieval depth"], correctIndex: 0,
+  },
+  {
+    termId: "cps-model-selection", contextLabel: "pilot comparison",
+    snippet: "lead: both builds use identical prompts, tools and sources. what changed?\nmaker: only ___ changed. we used a different underlying language model for the second run.",
+    options: ["moderation level", "model selection", "skill routing", "source selection"], correctIndex: 1,
+  },
+  {
+    termId: "cps-knowledge-source", contextLabel: "citation check",
+    snippet: "reviewer: which component supplied the text quoted in this answer?\nmaker: the policy PDF is attached as a ___.",
+    options: ["knowledge source", "custom connector", "workflow input", "prompt template"], correctIndex: 0,
+  },
+  {
+    termId: "cps-public-website-search", contextLabel: "knowledge settings",
+    snippet: "tester: our approved site is listed, but unrelated domains still appear.\nmaker: check the ___ settings for a broad search option.",
+    options: ["source refresh", "connector discovery", "file indexing", "public website search"], correctIndex: 3,
+  },
+  {
+    termId: "cps-skill", contextLabel: "component review",
+    snippet: "maker: i’m bundling instructions for one type of request. the description will help decide when to load those steps.\nreviewer: show me the ___ you created.",
+    options: ["suggested prompt", "topic", "knowledge source", "skill"], correctIndex: 3,
+  },
+  {
+    termId: "cps-skill-description", contextLabel: "routing review",
+    snippet: "tester: shipment tracking launches the refund procedure. once started, it follows every step correctly.\nmaker: keep those steps. i’ll narrow the activation criteria in the ___.",
+    options: ["skill instructions", "agent greeting", "workflow response", "skill description"], correctIndex: 3,
+  },
+  {
+    termId: "cps-agent-workflow", contextLabel: "integration review",
+    snippet: "maker: this component takes an order id, looks up two systems and returns one result. i built it as a sequence of actions in the designer.\nlead: add the ___ to our agent as a tool.",
+    options: ["connector action", "knowledge source", "prompt template", "agent workflow"], correctIndex: 3,
+  },
+  {
+    termId: "cps-workflow-trigger-response", contextLabel: "flow designer review",
+    snippet: "reviewer: keep the first and last cards. one takes the call and the other returns its result to the caller.\nmaker: i’ll preserve the ___ while replacing the middle steps.",
+    options: ["flow input and variable", "manual start and email", "schedule and notification", "agent trigger and response"], correctIndex: 3,
+  },
+  {
+    termId: "cps-workflow-input", contextLabel: "testing the order check",
+    snippet: "tester: the amount changes every time the agent calls us. where does it enter the flow?\nmaker: the trigger declares it as a ___.",
+    options: ["workflow input", "connector response", "local variable", "workflow output"], correctIndex: 0,
+  },
+  {
+    termId: "cps-human-handoff", contextLabel: "exception review",
+    snippet: "lead: when the evidence conflicts, stop the run until the case owner replies.\nmaker: i’ll route those cases through the ___ step.",
+    options: ["audit logging", "human handoff", "retry", "notification"], correctIndex: 1,
+  },
+  {
+    termId: "cps-tool", contextLabel: "reviewing a run",
+    snippet: "tester: that live stock count came straight from a connector action. no flow ran.\nmaker: look for the ___ invocation in the agent’s trace.",
+    options: ["skill", "prompt", "tool", "workflow"], correctIndex: 2,
+  },
+  {
+    termId: "cps-tool-input-fill", contextLabel: "input mapping",
+    snippet: "lead: the connector already takes a region string. why is it asking the user to supply one?\nmaker: i’ll switch the ___ from dynamic to a fixed value.",
+    options: ["tool output format", "connector data type", "workflow trigger type", "tool input fill mode"], correctIndex: 3,
+  },
+  {
+    termId: "cps-publish", contextLabel: "release checklist",
+    snippet: "tester: preview shows the new behavior. the channel still serves the prior release.\nmaker: the last step after testing is to ___ the agent.",
+    options: ["publish", "preview", "duplicate", "share"], correctIndex: 0,
+  },
+  {
+    termId: "cps-share", contextLabel: "pilot onboarding",
+    snippet: "lead: the release is already live for our first team. let the next group chat without editing.\nmaker: i’ll use the ___ command to add them.",
+    options: ["publish", "export", "test", "share"], correctIndex: 3,
+  },
+  {
+    termId: "pl300-storage-mode", contextLabel: "reviewing the sales model",
+    snippet: "analyst: products can use the cache. transactions must stay in SQL.\nlead: check the ___ property on each table.",
+    options: ["refresh policy", "column encoding", "query folding", "storage mode"], correctIndex: 3,
+  },
+  {
+    termId: "pl300-column-profiling", contextLabel: "query editor review",
+    snippet: "maker: i need error rates and distinct counts before loading.\nreviewer: use ___ on the full dataset. the preview stops early.",
+    options: ["schema validation", "data type detection", "column profiling", "query tracing"], correctIndex: 2,
+  },
+  {
+    termId: "pl300-merge-append", contextLabel: "combining exports",
+    snippet: "analyst: match product names by SKU, then stack another store’s enriched rows.\nlead: use ___ in that order.",
+    options: ["append and merge", "merge and expand", "append and group", "merge and append"], correctIndex: 3,
+  },
+  {
+    termId: "pl300-reference-duplicate", contextLabel: "Power Query handoff",
+    snippet: "maker: inventory follows staging, but the sandbox needs its own copy of today’s steps.\nlead: use ___ respectively for those branches.",
+    options: ["merge and append", "reference and duplicate", "append and merge", "duplicate and reference"], correctIndex: 1,
+  },
+  {
+    termId: "pl300-unpivot", contextLabel: "reshaping a budget",
+    snippet: "analyst: months are headings, but i need one row per department and month.\nlead: ___ the month columns and rename the two output fields.",
+    options: ["unpivot", "merge", "transpose", "pivot"], correctIndex: 0,
+  },
+  {
+    termId: "pl300-star-schema", contextLabel: "semantic model review",
+    snippet: "lead: every lookup filters the central sales table directly. no lookup filters another lookup.\nanalyst: so we’re drawing a ___ here.",
+    options: ["single-table model", "snowflake schema", "star schema", "fact constellation"], correctIndex: 2,
+  },
+  {
+    termId: "pl300-role-playing-dimension", contextLabel: "relationships view",
+    snippet: "reviewer: the same calendar describes both order date and dispatch date.\nanalyst: that makes it a ___ even though the two paths serve different measures.",
+    options: ["role-playing dimension", "factless fact table", "many-to-many bridge", "degenerate dimension"], correctIndex: 0,
+  },
+  {
+    termId: "pl300-measure-vs-column", contextLabel: "model design debate",
+    snippet: "developer: should we store a ratio on every sale or recompute it for the selected region?\nlead: that’s the ___ decision.",
+    options: ["implicit versus explicit totals", "calculated column versus table", "measure versus calculated column", "measure versus quick measure"], correctIndex: 2,
+  },
+  {
+    termId: "pl300-calculate", contextLabel: "DAX review",
+    snippet: "analyst: the denominator should keep product filters but ignore store.\ncode: ___([Sales], REMOVEFILTERS(Store))",
+    options: ["CALCULATETABLE", "CALCULATE", "SUMX", "DIVIDE"], correctIndex: 1,
+  },
+  {
+    termId: "pl300-marked-date-table", contextLabel: "calendar review",
+    snippet: "lead: unique dates, no gaps, full years. what did you register in Table tools for classic time intelligence?\nanalyst: our calendar is now a ___.",
+    options: ["role-playing dimension", "date hierarchy", "marked date table", "disconnected slicer"], correctIndex: 2,
+  },
+  {
+    termId: "pl300-semi-additive", contextLabel: "inventory reconciliation",
+    snippet: "controller: across stores, add the balances. across dates, take the closing snapshot.\nanalyst: i’ll document stock on hand as a ___.",
+    options: ["weighted average", "fully additive measure", "running total", "semi-additive measure"], correctIndex: 3,
+  },
+  {
+    termId: "pl300-edit-interactions", contextLabel: "report layout review",
+    snippet: "analyst: when i click the map, filter the table but leave the totals card alone.\nlead: select the map first, then use ___.",
+    options: ["sync slicers", "manage relationships", "selection pane", "edit interactions"], correctIndex: 3,
+  },
+  {
+    termId: "pl300-drillthrough", contextLabel: "report walkthrough",
+    snippet: "reviewer: i want a different page filtered to the selected district, with a way back.\nmaker: i’ll use the district key for the ___ feature.",
+    options: ["bookmark", "report tooltip", "drill down", "drillthrough"], correctIndex: 3,
+  },
+  {
+    termId: "pl300-key-influencers", contextLabel: "survey analysis",
+    snippet: "lead: rank attributes by how much more likely a low rating becomes.\nanalyst: i’ll set low as the target in the ___ visual.",
+    options: ["decomposition tree", "scatter chart", "ribbon chart", "key influencers"], correctIndex: 3,
+  },
+  {
+    termId: "pl300-paginated-report", contextLabel: "month-end output",
+    snippet: "finance: statements need fixed margins, repeating headers and a page break per account.\nauthor: i’ll build the layout in Report Builder as a ___.",
+    options: ["dashboard tile", "paginated report", "mobile layout", "multi-row card"], correctIndex: 1,
+  },
+  {
+    termId: "pl300-forecast", contextLabel: "planning review",
+    snippet: "planner: can the line extend beyond June, with an interval for each future month?\nanalyst: i’ll use the ___ option in Analytics.",
+    options: ["anomaly detection", "median line", "forecast", "trend line"], correctIndex: 2,
+  },
+  {
+    termId: "pl300-workspace-roles", contextLabel: "release planning",
+    snippet: "lead: writers need Contributor and a reviewer needs Viewer. readers outside the team get the app.\nowner: i’ll update the ___ for the first two groups.",
+    options: ["model roles", "sharing links", "app audiences", "workspace roles"], correctIndex: 3,
+  },
+  {
+    termId: "pl300-row-level-security", contextLabel: "regional access test",
+    snippet: "analyst: we can both open this report, but the same table shows different districts for each of us.\nowner: the semantic model evaluates your assigned territory through ___.",
+    options: ["workspace permissions", "app audience targeting", "row-level security", "object-level security"], correctIndex: 2,
+  },
+  {
+    termId: "pl300-gateway", contextLabel: "service refresh log",
+    snippet: "log: internal SQL connection unavailable from the cloud.\nowner: check the ___ on our network. its service stopped during maintenance.",
+    options: ["deployment pipeline", "data gateway", "cloud connection", "refresh schedule"], correctIndex: 1,
+  },
+  {
+    termId: "pl300-endorsement", contextLabel: "catalog review",
+    snippet: "author: the model is Promoted. the review team can change it to Certified.\nowner: record the current ___ beside the model name.",
+    options: ["refresh status", "endorsement", "sensitivity label", "owner"], correctIndex: 1,
+  },
+  {
+    termId: "eva-eval-vs-testing", contextLabel: "reply quality review",
+    snippet: "qa: two valid replies share almost no words.\nlead: keep the schema test. add ___ across real questions to score factual accuracy.",
+    options: ["schema validation", "load testing", "evaluation", "request tracing"], correctIndex: 2,
+  },
+  {
+    termId: "eva-router", contextLabel: "booking incident",
+    snippet: "analyst: the cancellation service is healthy. no request reached it.\nengineer: the ___ chose to explain the policy instead of calling that service.",
+    options: ["judge", "router", "formatter", "retriever"], correctIndex: 1,
+  },
+  {
+    termId: "eva-skill", contextLabel: "weekly report walkthrough",
+    snippet: "lead: once dispatch chooses “summarize,” which component runs?\ndev: that ___ reads the rows and computes each group’s median.",
+    options: ["judge", "trace", "skill", "router"], correctIndex: 2,
+  },
+  {
+    termId: "eva-agent-memory", contextLabel: "travel assistant debug",
+    snippet: "qa: the second step needs the airport chosen in the first.\ndev: it reads ___ during the run. the audit log is only for us.",
+    options: ["trace logs", "tool definitions", "reference labels", "agent memory"], correctIndex: 3,
+  },
+  {
+    termId: "eva-eval-set", contextLabel: "release planning",
+    snippet: "qa: save these anonymized requests with their expected outcomes.\nlead: use this ___ again when the model changes.",
+    options: ["eval set", "rubric", "model snapshot", "prompt template"], correctIndex: 0,
+  },
+  {
+    termId: "eva-observability", contextLabel: "incident debrief",
+    snippet: "ops: we can now reconstruct why a particular answer was slow, all the way through two services.\nlead: that is a gain in ___ even though latency itself has stayed flat.",
+    options: ["availability", "reproducibility", "throughput", "observability"], correctIndex: 3,
+  },
+  {
+    termId: "eva-instrumentation", contextLabel: "search rollout",
+    snippet: "dev: this library has no built-in tracing. I added start and end calls around its search method.\nops: that ___ gives us one timed record for every lookup.",
+    options: ["sampling", "instrumentation", "export setting", "export policy"], correctIndex: 1,
+  },
+  {
+    termId: "eva-trace", contextLabel: "ticket investigation",
+    snippet: "engineer: these service calls have different span IDs but the same request identifier.\nanalyst: open the ___ and I can see how the three operations fit together.",
+    options: ["trace", "log entry", "metric series", "session"], correctIndex: 0,
+  },
+  {
+    termId: "eva-span", contextLabel: "timing review",
+    snippet: "dev: the request took 900 ms. I need just the second search operation.\nops: its ___ has a start time, an end time and the query attributes.",
+    options: ["event timestamp", "session", "counter", "span"], correctIndex: 3,
+  },
+  {
+    termId: "eva-opentelemetry", contextLabel: "architecture review",
+    snippet: "dev: one vendor wants its own tracing SDK. can we keep our current code?\nlead: we use ___ for spans, metrics and logs. both vendors accept its OTLP exports.",
+    options: ["OpenMetrics", "Zipkin", "opentelemetry", "OpenTracing"], correctIndex: 2,
+  },
+  {
+    termId: "eva-code-based-eval", contextLabel: "report pipeline",
+    snippet: "analyst: a quoted amount passed review. can we enforce the type on every file?\ndev: the ___ runs the same parser and assertions on each result.",
+    options: ["code-based evaluator", "model grader", "similarity scorer", "human reviewer"], correctIndex: 0,
+  },
+  {
+    termId: "eva-llm-as-judge", contextLabel: "support quality pilot",
+    snippet: "qa: the grader gets the question, answer and rubric in a prompt.\nlead: so the review method is ___.\nqa: it gives a reason and a verdict, even for new wording.",
+    options: ["embedding model", "regex", "exact matcher", "llm-as-a-judge"], correctIndex: 3,
+  },
+  {
+    termId: "eva-human-annotation", contextLabel: "policy review queue",
+    snippet: "lead: leave the model verdicts hidden while we read these appeals.\nreviewer: our ___ will give each case a decision and a short justification for the reference set.",
+    options: ["automated grading", "human annotation", "majority prediction", "trace export"], correctIndex: 1,
+  },
+  {
+    termId: "eva-router-eval", contextLabel: "tool handoff audit",
+    snippet: "qa: “all locations” became “north” before the lookup even ran.\ndev: add ___ to score the selected operation and the location it was given.",
+    options: ["trajectory scoring", "router evaluation", "response grading", "skill evaluation"], correctIndex: 1,
+  },
+  {
+    termId: "eva-skill-eval", contextLabel: "analytics review",
+    snippet: "qa: pass the same three rows straight into the summarizer and compare its median with ours.\ndev: we can run that ___ before the rest of the agent is wired up.",
+    options: ["trajectory evaluation", "end-to-end test", "router evaluation", "skill evaluation"], correctIndex: 3,
+  },
+  {
+    termId: "eva-trajectory-eval", contextLabel: "audit replay",
+    snippet: "analyst: both calls succeeded. why did the run fail review?\nlead: the ___ caught the export happening before the access check.",
+    options: ["convergence score", "skill evaluation", "trajectory evaluation", "final-answer check"], correctIndex: 2,
+  },
+  {
+    termId: "eva-convergence-score", contextLabel: "efficiency review",
+    snippet: "analyst: every task still succeeds, but the longer paths now take nearly twice the minimum steps.\nlead: that explains the drop in ___ even with the pass rate unchanged.",
+    options: ["retrieval precision", "completion rate", "convergence score", "judge agreement"], correctIndex: 2,
+  },
+  {
+    termId: "eva-experiment", contextLabel: "model selection meeting",
+    snippet: "lead: keep the cases and grading rules fixed. run each candidate once across the whole set.\nqa: each ___ will save the model’s outputs and scores for side-by-side review.",
+    options: ["experiment", "prompt template", "trace", "annotation"], correctIndex: 0,
+  },
+  {
+    termId: "eva-regression", contextLabel: "release debrief",
+    snippet: "qa: the rubric and inputs stayed fixed. one refund case passed before the edit and now fails on every rerun.\nlead: classify the change as ___ in the release log.",
+    options: ["sampling error", "regression", "label conflict", "policy change"], correctIndex: 1,
+  },
+  {
+    termId: "eva-judge-validation", contextLabel: "grading audit",
+    snippet: "lead: freeze the grader prompt. these expert labels were held back during tuning.\nqa: for ___ I’ll compare its decisions with theirs and inspect the missed failures.",
+    options: ["rubric drafting", "judge validation", "prompt tuning", "case selection"], correctIndex: 1,
+  },
+  {
+    termId: "eva-label-design", contextLabel: "rubric workshop",
+    snippet: "reviewer: does one invented detail make this “partial” or “incorrect”?\nlead: our ___ needs an example and a boundary for each category.",
+    options: ["test coverage", "case sampling", "label design", "data capture"], correctIndex: 2,
+  },
+  {
+    termId: "eva-production-monitoring", contextLabel: "operations handoff",
+    snippet: "ops: every hour we score a sample of actual customer conversations.\nqa: our ___ flagged a jump in unsupported replies right after the catalog change.",
+    options: ["offline benchmarking", "annotation guide", "production monitoring", "prelaunch experiment"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-star-ratings", contextLabel: "budget meeting",
+    snippet: "finance: two contracts have the same bid but different quality scores.\nanalyst: check their ___ before modeling the quality bonus.\nfinance: use the published one-to-five scale.",
+    options: ["cut points", "star ratings", "risk scores", "quality weights"], correctIndex: 1,
+  },
+  {
+    termId: "pbm-cutpoints", contextLabel: "annual comparison",
+    snippet: "analyst: same scoring weight as last year?\nlead: yes. pull both years’ ___ so we can compare the boundaries between four and five stars.",
+    options: ["peer groups", "cut points", "measure weights", "eligibility rules"], correctIndex: 1,
+  },
+  {
+    termId: "pbm-pdc", contextLabel: "claims validation",
+    snippet: "analyst: two products overlap for ten days.\nreviewer: for ___, give each calendar day at most one day of credit.\nanalyst: understood. the period stays fixed.",
+    options: ["refill rate", "pdc", "mpr", "gap count"], correctIndex: 1,
+  },
+  {
+    termId: "pbm-adherence-measures", contextLabel: "measure mapping",
+    snippet: "lead: which group gets the diabetes drug, RAS antagonist and statin files?\nanalyst: those feed the ___ once we count covered days for each class.",
+    options: ["adherence measures", "safety measures", "utilization measures", "access measures"], correctIndex: 0,
+  },
+  {
+    termId: "pbm-supd", contextLabel: "audit handoff",
+    snippet: "reviewer: the statin was filled once in February. the diabetes fills came later that year.\nanalyst: she already qualifies. that one statin fill closes the ___ gap.",
+    options: ["PDC-RAS", "supd", "statin pdc", "diabetes pdc"], correctIndex: 1,
+  },
+  {
+    termId: "pbm-mtm-cmr", contextLabel: "pharmacist handoff",
+    snippet: "lead: the quarterly check covered just one interaction.\npharmacist: the ___ is still open. that visit covers the whole medication list and a written action plan.",
+    options: ["tmr", "dur", "cmr", "refill review"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-mlr", contextLabel: "year-end close",
+    snippet: "controller: claims and eligible quality improvement expenses are reconciled.\nanalyst: use them in the ___ and check the contract against the 85% minimum.",
+    options: ["PMPM", "loss reserve", "expense ratio", "mlr"], correctIndex: 3,
+  },
+  {
+    termId: "pbm-rebate", contextLabel: "contract settlement",
+    snippet: "buyer: the manufacturer pays us quarterly if this brand keeps preferred status.\nfinance: book that ___ against net cost. the dispensing pharmacy’s claim amount stays put.",
+    options: ["copay offset", "service fee", "rebate", "chargeback"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-spread-pricing", contextLabel: "invoice reconciliation",
+    snippet: "auditor: the PBM billed $40 for ingredients, then paid $28 to the pharmacy. admin fees are separate.\ncontract lead: the PBM keeps the $12 under ___.",
+    options: ["pass-through pricing", "fixed-fee pricing", "rebate sharing", "spread pricing"], correctIndex: 3,
+  },
+  {
+    termId: "pbm-pass-through", contextLabel: "renewal call",
+    snippet: "sponsor: if the pharmacy payment falls by $6, what happens to our bill?\nPBM: under ___ it falls by the same $6. the separate service fee stays fixed.",
+    options: ["spread pricing", "pass-through pricing", "a rebate guarantee", "fixed claim pricing"], correctIndex: 1,
+  },
+  {
+    termId: "pbm-mac-list", contextLabel: "appeals desk",
+    snippet: "buyer: the purchase invoice is above the cap for this generic.\nnetwork: send the invoice and the PBM’s ___ entry effective on the service date.",
+    options: ["nadac", "mac", "awp", "wac"], correctIndex: 1,
+  },
+  {
+    termId: "pbm-dir-fees", contextLabel: "historical contract review",
+    snippet: "owner: performance deductions used to hit months after a Part D claim.\nanalyst: trace the old pharmacy ___ when comparing those payments with 2024 counter prices.",
+    options: ["dir fees", "dispensing fees", "chargebacks", "rebates"], correctIndex: 0,
+  },
+  {
+    termId: "pbm-formulary-tier", contextLabel: "benefit file check",
+    snippet: "analyst: same product, same pharmacy and same approval rules. why did the copay change?\nbenefits: check the ___ on the new drug list. the brand moved from 4 to 3.",
+    options: ["network status", "supply limit", "tier", "deductible"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-formulary-exclusion", contextLabel: "benefit change notice",
+    snippet: "service: even one unit rejects after prior therapies are documented.\nbenefits: the product is off the covered list. record the ___ and explain the exception process.",
+    options: ["quantity restriction", "formulary exclusion", "tier increase", "step requirement"], correctIndex: 1,
+  },
+  {
+    termId: "pbm-protected-classes", contextLabel: "formulary committee",
+    snippet: "chair: why does the antipsychotic list need broader coverage than this short list offers?\nanalyst: it falls under the ___. document any permitted exceptions separately.",
+    options: ["specialty tiers", "adherence classes", "preferred categories", "six protected classes"], correctIndex: 3,
+  },
+  {
+    termId: "pbm-prior-authorization", contextLabel: "claims queue",
+    snippet: "technician: the plan wants confirmation of the indication before it will pay.\nreviewer: route it for ___. no earlier drug trial is required.",
+    options: ["step therapy", "a refill override", "prior authorization", "a tier exception"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-step-therapy", contextLabel: "benefit testing",
+    snippet: "tester: the same claim goes through once a trial of the preferred agent appears.\nanalyst: that matches the ___ rule. no forms or dose changes were needed.",
+    options: ["quantity limit", "refill", "step therapy", "diagnosis review"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-specialty-pharmacy", contextLabel: "network handoff",
+    snippet: "buyer: the regular mail channel handles refills but lacks access to this limited-distribution product.\nlead: the ___ on our network list has access, cold shipping and patient training.",
+    options: ["mail pharmacy", "central fill center", "specialty pharmacy", "retail pickup site"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-ira-part-d-redesign", contextLabel: "actuarial review",
+    snippet: "finance: covered Part D cost sharing now stops at the annual limit.\nanalyst: model the ___ too. in 2025 the plan’s usual share in the catastrophic phase rose to 60%.",
+    options: ["ira part d redesign", "medicare billing option", "pharmacy dir reform", "mlr remittance rule"], correctIndex: 0,
+  },
+  {
+    termId: "pbm-prescription-payment-plan", contextLabel: "service call",
+    snippet: "member: I can afford the total, just not the whole amount at the counter.\nrep: the ___ lets the plan bill you monthly for those covered costs.",
+    options: ["annual out-of-pocket limit", "low-income subsidy", "medicare prescription payment plan", "manufacturer discount program"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-drug-price-negotiation", contextLabel: "pricing reconciliation",
+    snippet: "buyer: this selected brand has a maximum fair price effective January 2026.\nanalyst: keep that result of ___ separate from the PBM’s preferred placement offer.",
+    options: ["rebate talks", "drug price negotiation", "formulary tier bargaining", "pharmacy contracting"], correctIndex: 1,
+  },
+  {
+    termId: "pbm-ncpdp-telecom", contextLabel: "integration trace",
+    snippet: "developer: the store sent a real-time retail claim, and the processor returned a rejection code.\nanalyst: replay both messages against the ___ specification.",
+    options: ["x12 835 remittance", "ncpdp script", "ncpdp telecommunication", "x12 837 professional"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-bin-pcn", contextLabel: "routing trace",
+    snippet: "analyst: the claim never reaches the payer’s eligibility service.\ntechnician: the switch is still using last year’s ___. the new card lists a different destination.",
+    options: ["person code and group", "group id", "bin and pcn", "pharmacy id"], correctIndex: 2,
+  },
+  {
+    termId: "pbm-340b", contextLabel: "health center audit",
+    snippet: "auditor: the clinic is a registered covered entity buying discounted outpatient stock.\nlead: match the ___ units against Medicaid rebate records to check for duplicate discounts.",
+    options: ["full-price", "wholesale", "gpo", "340b"], correctIndex: 3,
+  },
+  {
+    termId: "phc-wac", contextLabel: "launch price file",
+    snippet: "pricing: use the published list for direct purchasers.\nanalyst: even if the invoice has a prompt-pay discount?\npricing: yes, the ___ field stays at list.",
+    options: ["nadac", "asp", "wac", "amp"], correctIndex: 2,
+  },
+  {
+    termId: "phc-amp", contextLabel: "quarterly reconciliation",
+    snippet: "finance: use the manufacturer’s average for eligible retail pharmacy sales, including sales through wholesalers.\nanalyst: I’ll pull quarterly ___ for the Medicaid calculation.",
+    options: ["amp", "asp", "awp", "wac"], correctIndex: 0,
+  },
+  {
+    termId: "phc-best-price", contextLabel: "contract desk",
+    snippet: "sales: that hospital buys fewer than ten units.\nfinance: this eligible deal could still set the lowest net price this quarter.\nanalyst: flag it for the Medicaid ___ calculation.",
+    options: ["baseline AMP", "rebate offset", "best price", "inflation adjustment"], correctIndex: 2,
+  },
+  {
+    termId: "phc-gross-to-net", contextLabel: "month-end close",
+    snippet: "controller: start with invoiced sales, then subtract rebates, discounts and returns.\nanalyst: I’ll update the ___ bridge before we post revenue.",
+    options: ["gross-to-net", "price mix", "operating margin", "cash flow"], correctIndex: 0,
+  },
+  {
+    termId: "phc-chargeback", contextLabel: "hospital reconciliation",
+    snippet: "contracts: the hospital paid its correct lower price.\ndistribution: send the manufacturer our ___ for the resale difference.",
+    options: ["chargeback", "rebate", "listing fee", "return credit"], correctIndex: 0,
+  },
+  {
+    termId: "phc-wholesalers", contextLabel: "network planning",
+    snippet: "operations: McKesson, Cencora and Cardinal Health each carry the product.\ndirector: that gets us through the ___, but verify store orders next.",
+    options: ["national buying groups", "benefit managers", "retail pharmacy chains", "big three wholesalers"], correctIndex: 3,
+  },
+  {
+    termId: "phc-edi-852", contextLabel: "morning inventory check",
+    snippet: "planner: which X12 feed lists ending balance and units sold by depot?\nanalyst: open ___ and filter to yesterday’s product activity.",
+    options: ["867", "852", "810", "850"], correctIndex: 1,
+  },
+  {
+    termId: "phc-edi-867", contextLabel: "launch-week audit",
+    snippet: "audit: the inventory totals agree, but the disputed line names a hospital.\nanalyst: I’ll check that downstream customer sale in the ___ report.",
+    options: ["856", "852", "850", "867"], correctIndex: 3,
+  },
+  {
+    termId: "phc-bona-fide-service-fee", contextLabel: "pricing review",
+    snippet: "contracts: we need these reports and would otherwise commission them elsewhere.\nfinance: itemized work delivered at market rates, with no money passed to customers.\ncontracts: document the payment as a ___.",
+    options: ["price concession", "volume rebate", "prompt-pay discount", "bona fide service fee"], correctIndex: 3,
+  },
+  {
+    termId: "phc-specialty-distribution", contextLabel: "channel selection",
+    snippet: "operations: there’s no cap on partners, but each needs monitored shipping and patient training.\nlead: budget for ___ on this product.",
+    options: ["direct clinic sales", "exclusive supply", "specialty distribution", "open retail supply"], correctIndex: 2,
+  },
+  {
+    termId: "phc-limited-distribution", contextLabel: "referral desk",
+    snippet: "office: our usual specialty pharmacy meets the handling requirements.\ncoordinator: this product has a ___. only the three contracted sites can order it.",
+    options: ["certified prescriber list", "preferred formulary tier", "specialty handling standard", "limited distribution network"], correctIndex: 3,
+  },
+  {
+    termId: "phc-copay-card", contextLabel: "checkout support",
+    snippet: "technician: the commercial plan paid first. I’ll submit the manufacturer’s secondary claim for the remaining patient share.\nlead: check the annual limit on the ___.",
+    options: ["trial supply", "cash discount card", "bridge program", "copay card"], correctIndex: 3,
+  },
+  {
+    termId: "phc-federal-program-exclusion", contextLabel: "eligibility escalation",
+    snippet: "support: the drug is covered and the card has funds left.\nlead: enrollment in Medicare still triggers the ___ under these offer terms.",
+    options: ["federal program exclusion", "formulary restriction", "commercial deductible rule", "annual benefit limit"], correctIndex: 0,
+  },
+  {
+    termId: "phc-hub-services", contextLabel: "referral work queue",
+    snippet: "office: who can handle benefit checks, paperwork and the pharmacy handoff together?\ncoordinator: send the new referral to ___ with the required consent.",
+    options: ["utilization review", "benefits appeals", "claims adjudication", "hub services"], correctIndex: 3,
+  },
+  {
+    termId: "phc-anti-kickback-statute", contextLabel: "agreement review",
+    snippet: "sales: can we pay a pharmacy for each referral it sends us on a Medicare claim?\ncounsel: the ___ addresses inducements for federally reimbursable business.",
+    options: ["anti-kickback statute", "Stark law", "False Claims Act", "drug rebate statute"], correctIndex: 0,
+  },
+  {
+    termId: "phc-safe-harbor", contextLabel: "counsel’s checklist",
+    snippet: "analyst: does every arrangement outside this provision break the law?\ncounsel: no. meeting all the conditions gives us a ___ under the federal anti-kickback rule.",
+    options: ["billing rule", "fee cap", "reporting waiver", "safe harbor"], correctIndex: 3,
+  },
+  {
+    termId: "phc-phrma-code", contextLabel: "field conduct training",
+    snippet: "lead: the game tickets are inexpensive and there’s no sales pitch.\ncompliance: our voluntary industry standard, the ___, still rules out entertainment for health professionals.",
+    options: ["Sunshine Act", "fair value standard", "phrma code", "CMS billing guide"], correctIndex: 2,
+  },
+  {
+    termId: "phc-launch-readiness", contextLabel: "go-live call",
+    snippet: "operations: inventory arrived, but the test claim still fails and the referral desk is offline.\ndirector: keep ___ red for the steering group.",
+    options: ["stock levels", "payer access", "supply coverage", "launch readiness"], correctIndex: 3,
+  },
+  {
+    termId: "phc-lifecycle-management", contextLabel: "portfolio meeting",
+    snippet: "development: we’re testing a new formulation and studying another indication for the existing product.\nfinance: I’ll group both under ___ for the portfolio review.",
+    options: ["market research", "sales targeting", "lifecycle management", "annual demand planning"], correctIndex: 2,
+  },
+  {
+    termId: "phc-brand-plan", contextLabel: "investment review",
+    snippet: "finance: the operating budget shows how much we can spend.\nlead: the ___ tells us which annual objective the product team agreed to pursue.",
+    options: ["sales mix", "account forecast", "payer contract", "brand plan"], correctIndex: 3,
+  },
+  {
+    termId: "phc-market-access-vs-account-management", contextLabel: "customer escalation",
+    snippet: "director: the payer team won coverage. the chain lead still needs to fix ordering.\nanalyst: I’ll document the handoff between ___.",
+    options: ["sales operations and medical affairs", "trade distribution and finance", "pricing and regulatory affairs", "market access and account management"], correctIndex: 3,
+  },
+  {
+    termId: "phc-pharmacy-kpi-review", contextLabel: "quarterly partner call",
+    snippet: "lead: bring the chain’s fill time and abandonment against targets, plus last quarter’s baselines.\nanalyst: I’ll add the action owners from our last ___.",
+    options: ["supply audit", "kpi review", "training session", "formulary review"], correctIndex: 1,
+  },
+  {
+    termId: "phc-acip", contextLabel: "policy tracking",
+    snippet: "regulatory: the FDA decision is logged. the US immunization advisory committee just voted on routine use.\nanalyst: I’ll track the ___ through the adoption process.",
+    options: ["benefit determination", "licensing decision", "acip recommendation", "standing order"], correctIndex: 2,
+  },
+  {
+    termId: "phc-pharmacist-immunization-authority", contextLabel: "state rollout",
+    snippet: "planner: both stores have staff training and payment contracts in place.\ncounsel: we still need to verify who can give this vaccine at each age under local law.\nplanner: I’ll check ___ by jurisdiction.",
+    options: ["immunization registry reporting", "vaccine reimbursement eligibility", "pharmacist immunization authority", "pharmacy network credentialing"], correctIndex: 2,
+  },
+  {
+    termId: "phc-vaccines-part-b-vs-part-d", contextLabel: "benefit routing",
+    snippet: "technician: this patient has Original Medicare and separate drug coverage. we billed flu to Part B.\nbilling lead: send the routine shingles vaccine claim to ___.",
+    options: ["part d", "part a", "medigap", "part b"], correctIndex: 0,
+  },
+  {
+    termId: "pmp-servant-leadership", contextLabel: "test lab handoff",
+    snippet: "tester: we can run the trial if the lab releases a bench.\nlead: i’ll settle the schedule conflict. you choose how to test.\ncoach: that’s ___ in practice.",
+    options: ["servant leadership", "transactional leadership", "delegation", "directive leadership"], correctIndex: 0,
+  },
+  {
+    termId: "pmp-team-charter", contextLabel: "design workshop",
+    snippet: "analyst: we agreed to rotate the chair and try consensus before a vote.\nlead: please add both working agreements to the ___.",
+    options: ["project charter", "engagement plan", "decision log", "team charter"], correctIndex: 3,
+  },
+  {
+    termId: "pmp-stakeholder-register", contextLabel: "site discovery",
+    snippet: "coordinator: i have two additions with contact details, interests and influence ratings.\nlead: update the ___ before we decide who attends the briefing.",
+    options: ["stakeholder register", "engagement assessment matrix", "project directory", "communications plan"], correctIndex: 0,
+  },
+  {
+    termId: "pmp-power-interest-grid", contextLabel: "planning huddle",
+    snippet: "lead: the landlord can stop construction but wants few updates. tenants want regular news but have little say.\nplanner: those groups go in different quadrants of the ___.",
+    options: ["power interest grid", "roles matrix", "engagement matrix", "influence map"], correctIndex: 0,
+  },
+  {
+    termId: "pmp-raci-chart", contextLabel: "vendor file review",
+    snippet: "buyer: i draft the agreement. legal advises, the director approves and facilities gets a copy.\nlead: put those four roles on the contract row of the ___.",
+    options: ["raci chart", "approval calendar", "communications matrix", "stakeholder register"], correctIndex: 0,
+  },
+  {
+    termId: "pmp-wbs", contextLabel: "scope check",
+    snippet: "planner: the parent deliverable covers the whole store opening.\nlead: make sure the child packages in the ___ add up to that scope exactly once.",
+    options: ["scope statement", "activity list", "work breakdown structure", "network diagram"], correctIndex: 2,
+  },
+  {
+    termId: "pmp-critical-path", contextLabel: "site readiness",
+    snippet: "planner: shipping finished early. training now waits for the permit, and every extra permit day moves opening.\nlead: the permit branch is now the ___.",
+    options: ["fallback path", "schedule baseline", "resource bottleneck", "critical path"], correctIndex: 3,
+  },
+  {
+    termId: "pmp-total-float", contextLabel: "schedule check",
+    snippet: "scheduler: we can slip one day before the next task moves, five before the opening moves.\nlead: the five days represent ___.",
+    options: ["lead time", "planned lag", "total float", "free float"], correctIndex: 2,
+  },
+  {
+    termId: "pmp-schedule-compression", contextLabel: "opening date review",
+    snippet: "planner: should we overlap testing with setup or pay for a second crew?\nlead: compare both forms of ___ before we promise an earlier date with the same scope.",
+    options: ["resource leveling", "schedule compression", "rolling wave planning", "scope reduction"], correctIndex: 1,
+  },
+  {
+    termId: "pmp-management-reserve", contextLabel: "budget reconciliation",
+    snippet: "finance: the cost baseline includes amounts for named risks. management holds another $18,000 outside it for unforeseen in-scope work.\nlead: show that $18,000 under ___.",
+    options: ["performance baseline", "contingency reserve", "management reserve", "undistributed budget"], correctIndex: 2,
+  },
+  {
+    termId: "pmp-planned-value", contextLabel: "Friday close",
+    snippet: "planner: the baseline called for nine stores by today at $7,000 each. seven of the 20 opened.\nfinance: enter $63,000 for ___ on today’s report.",
+    options: ["planned value", "budget at completion", "earned value", "actual cost"], correctIndex: 0,
+  },
+  {
+    termId: "pmp-earned-value", contextLabel: "milestone reconciliation",
+    snippet: "lead: the crew spent $34,000. accepted milestones carry $29,000 of budget against $32,000 due.\nfinance: report $29,000 under ___.",
+    options: ["earned value", "planned value", "actual cost", "schedule variance"], correctIndex: 0,
+  },
+  {
+    termId: "pmp-cpi", contextLabel: "cost review",
+    snippet: "lead: the work done carries $45,000 of budget. invoices total $50,000.\nanalyst: that puts ___ at 0.90 for spending efficiency so far.",
+    options: ["eac", "spi", "cpi", "tcpi"], correctIndex: 2,
+  },
+  {
+    termId: "pmp-spi", contextLabel: "delivery dashboard",
+    snippet: "lead: our baseline called for $80,000 of work by now. we completed $84,000 worth.\nanalyst: ___ is 1.05 even though we’re still waiting on invoices.",
+    options: ["tcpi", "cpi", "spi", "vac"], correctIndex: 2,
+  },
+  {
+    termId: "pmp-eac", contextLabel: "monthly forecast",
+    snippet: "controller: the budget was $150,000. we spent $70,000 and expect another $95,000.\nlead: put $165,000 under ___ and leave the original budget alone.",
+    options: ["vac", "bac", "eac", "etc"], correctIndex: 2,
+  },
+  {
+    termId: "pmp-product-owner", contextLabel: "feature intake",
+    snippet: "analyst: i can write up the two ideas. who owns the ordering decision across the product?\ncoach: the ___ can delegate drafting and still own that call.",
+    options: ["team lead", "Scrum Master", "product owner", "analyst"], correctIndex: 2,
+  },
+  {
+    termId: "pmp-product-backlog", contextLabel: "store feedback",
+    snippet: "designer: the beta group wants a print view. nobody has selected it for the current sprint.\nlead: put it on the ___ beside the other proposed features for ordering.",
+    options: ["sprint backlog", "product backlog", "release plan", "issue log"], correctIndex: 1,
+  },
+  {
+    termId: "pmp-sprint", contextLabel: "delivery calendar",
+    snippet: "coach: planning starts Monday. review and retrospective close the two-week cycle.\ndeveloper: then the next ___ begins immediately, even if release waits.",
+    options: ["release", "review", "planning session", "sprint"], correctIndex: 3,
+  },
+  {
+    termId: "pmp-velocity", contextLabel: "release planning",
+    snippet: "developer: we finished 18, 22 and 20 story points in the last three sprints. the number of tickets varied.\nplanner: use 20 points per sprint as our observed ___.",
+    options: ["velocity", "throughput", "cycle time", "capacity"], correctIndex: 0,
+  },
+  {
+    termId: "pmp-hybrid-approach", contextLabel: "rollout design",
+    snippet: "planner: hardware follows the approved sequence. the reporting team revises priorities after each demo.\nlead: we’re using the ___ to coordinate those two delivery methods.",
+    options: ["predictive approach", "hybrid approach", "adaptive approach", "phased rollout"], correctIndex: 1,
+  },
+  {
+    termId: "pmp-change-control-board", contextLabel: "governance call",
+    snippet: "lead: a cross-functional panel has delegated authority to approve or reject proposed baseline changes.\nplanner: the ___ votes on two requests today.",
+    options: ["procurement panel", "quality review team", "change control board", "project office"], correctIndex: 2,
+  },
+  {
+    termId: "pmp-risk-register", contextLabel: "supplier review",
+    snippet: "buyer: the shipment might miss cutoff if the port closes. i’ll track likelihood and impact weekly.\nlead: document your response and its trigger in the ___.",
+    options: ["issue log", "risk register", "assumption log", "change register"], correctIndex: 1,
+  },
+  {
+    termId: "pmp-threat-responses", contextLabel: "contingency workshop",
+    snippet: "buyer: a late delivery would cost us a week. we could change the route or insure the loss.\nlead: compare the cost and residual exposure of those ___ before we choose.",
+    options: ["threat responses", "opportunity responses", "contingency reserves", "risk triggers"], correctIndex: 0,
+  },
+  {
+    termId: "pmp-opportunity-responses", contextLabel: "pilot planning",
+    snippet: "analyst: we can improve our chance of a rebate or sign a commitment that guarantees it.\nlead: price both ___ before we choose how hard to pursue the upside.",
+    options: ["contingency reserves", "threat responses", "opportunity responses", "risk triggers"], correctIndex: 2,
+  },
+  {
+    termId: "pmp-issue-log", contextLabel: "opening day",
+    snippet: "installer: the fixtures arrived damaged. a replacement crew is due tomorrow.\nlead: put the repair owner and closure date in the ___ so we can track this until it’s fixed.",
+    options: ["change log", "decision log", "risk register", "issue log"], correctIndex: 3,
+  },
+  {
+    termId: "era-rules-based-system", contextLabel: "dispatch audit",
+    snippet: "dispatcher: after a thousand deliveries, why hasn’t it learned the new cutoff?\nengineer: the ___ applies the cutoff we wrote until we edit it.",
+    options: ["forecasting model", "similarity search", "rules-based system", "trained classifier"], correctIndex: 2,
+  },
+  {
+    termId: "era-expert-system", contextLabel: "equipment handover",
+    snippet: "technician: why did it recommend the belt?\ntrainer: open the trace. the ___ chains three rules written by our mechanics.",
+    options: ["similarity search", "expert system", "retrieval system", "prediction model"], correctIndex: 1,
+  },
+  {
+    termId: "era-machine-learning", contextLabel: "dispatch planning",
+    snippet: "analyst: the score now uses different weights for weather and mileage.\nlead: we supplied labeled trips. ___ fitted those weights from the examples.",
+    options: ["policy lookup", "machine learning", "manual weighting", "random sampling"], correctIndex: 1,
+  },
+  {
+    termId: "era-deep-learning", contextLabel: "image inspection",
+    snippet: "engineer: no one supplied a list of shapes?\ntrainer: no. the network learned them across dozens of hidden layers. this is ___.",
+    options: ["linear regression", "deep learning", "clustering", "template matching"], correctIndex: 1,
+  },
+  {
+    termId: "era-transformer", contextLabel: "architecture review",
+    snippet: "researcher: no recurrence or convolution in this translation design?\nengineer: right. the ___ stacks attention and feed-forward layers with position information.",
+    options: ["transformer", "linear model", "CNN", "RNN"], correctIndex: 0,
+  },
+  {
+    termId: "era-generative-ai", contextLabel: "training studio",
+    snippet: "producer: did those practice conversations come from support calls?\nwriter: no. ___ created original dialogue from our outline.",
+    options: ["transcription", "classification", "search", "generative AI"], correctIndex: 3,
+  },
+  {
+    termId: "era-large-language-model", contextLabel: "latency trace",
+    snippet: "engineer: search finished in 40 milliseconds. why is the reply still streaming?\nlead: the ___ is generating the explanation, token by token.",
+    options: ["passage ranker", "embedding model", "large language model", "document parser"], correctIndex: 2,
+  },
+  {
+    termId: "era-ai-assistant", contextLabel: "product walkthrough",
+    snippet: "trainer: the chat kept its attachments and editing tools after we switched models.\neditor: so the ___ is the product we talk to, and the model is one part of it.",
+    options: ["model endpoint", "AI assistant", "language model", "search index"], correctIndex: 1,
+  },
+  {
+    termId: "era-enterprise-ai", contextLabel: "workspace rollout",
+    snippet: "lead: who sets access, retention and approved connectors?\nadmin: our organization manages those centrally for the ___ rollout.",
+    options: ["enterprise AI", "personal assistant", "public chatbot", "local model"], correctIndex: 0,
+  },
+  {
+    termId: "era-context-window", contextLabel: "long document test",
+    snippet: "analyst: the PDF is saved. why can’t the model use every page in this turn?\nengineer: the combined token count would exceed its ___.",
+    options: ["response length", "retrieval quota", "context window", "file quota"], correctIndex: 2,
+  },
+  {
+    termId: "era-grounding", contextLabel: "policy desk",
+    snippet: "lead: did we teach the model these new hours during training?\nanalyst: no. we supplied the approved schedule as evidence for this reply. that’s ___.",
+    options: ["prompt caching", "output filtering", "fine-tuning", "grounding"], correctIndex: 3,
+  },
+  {
+    termId: "era-hallucination", contextLabel: "source review",
+    snippet: "editor: the AI draft names a study and quotes its conclusion.\nresearcher: the publisher confirmed that study never existed. mark the issue as ___.",
+    options: ["data drift", "version mismatch", "hallucination", "formatting error"], correctIndex: 2,
+  },
+  {
+    termId: "era-guardrail", contextLabel: "routing demo",
+    snippet: "tester: the draft still suggested region five.\nengineer: the ___ rejected the value before the queue received it.",
+    options: ["monitor", "guardrail", "quality report", "prompt example"], correctIndex: 1,
+  },
+  {
+    termId: "era-delegation-brief", contextLabel: "handoff coaching",
+    snippet: "analyst: before I start, who is this for and what should it contain?\nlead: check the ___. it sets out your role, the supplied facts, the decision and the format.",
+    options: ["delegation brief", "escalation policy", "review checklist", "completion log"], correctIndex: 0,
+  },
+  {
+    termId: "era-iteration", contextLabel: "draft review",
+    snippet: "writer: the numbers passed. I asked for a second version with the exception up front.\neditor: that round of ___ fixed the order without changing the analysis.",
+    options: ["iteration", "retrieval", "classification", "verification"], correctIndex: 0,
+  },
+  {
+    termId: "era-verification-workflow", contextLabel: "report close",
+    snippet: "reviewer: every Friday we trace quotes, recompute the totals and log exceptions.\neditor: the release record needs evidence that the ___ ran.",
+    options: ["verification workflow", "publication schedule", "drafting process", "retrieval step"], correctIndex: 0,
+  },
+  {
+    termId: "era-tool-use", contextLabel: "service desk trace",
+    snippet: "analyst: where did the stock count come from?\nengineer: the assistant called the inventory service and read its result. the trace records that as ___.",
+    options: ["tool use", "context reuse", "fine-tuning", "document indexing"], correctIndex: 0,
+  },
+  {
+    termId: "era-human-in-the-loop", contextLabel: "exception queue",
+    snippet: "lead: staff check the model’s proposed category, correct it if needed and hand it back before routing.\nanalyst: I’ll mark this design as “___” in the project brief.",
+    options: ["human in the loop", "training label", "retrospective audit", "confidence score"], correctIndex: 0,
+  },
+  {
+    termId: "era-workflow-redesign", contextLabel: "process review",
+    snippet: "supervisor: we changed who receives the request, removed double entry and assigned one owner for exceptions.\nanalyst: that’s ___ across the whole service.",
+    options: ["model selection", "prompt revision", "workflow redesign", "capacity forecasting"], correctIndex: 2,
+  },
+  {
+    termId: "era-measurable-delta", contextLabel: "pilot review",
+    snippet: "lead: we promised faster reviews. do we have more than a target?\nanalyst: on comparable files the median fell from 18 minutes to 13. that five-minute gap is our ___.",
+    options: ["service target", "forecast range", "baseline value", "measurable delta"], correctIndex: 3,
+  },
+  {
+    termId: "era-agentic-workflow", contextLabel: "order tracing",
+    snippet: "lead: is the order of checks fixed?\nanalyst: in this ___, the model reads each result and chooses which tool to call next.",
+    options: ["batch job", "automated sequence", "approval process", "agentic workflow"], correctIndex: 3,
+  },
+  {
+    termId: "era-agent", contextLabel: "run log",
+    snippet: "operator: I supplied the destination and spending limit. who compared routes after the delay?\nlead: the ___ chose another lookup and revised the plan on its own.",
+    options: ["report template", "route table", "agent", "scheduler"], correctIndex: 2,
+  },
+  {
+    termId: "era-agent-loop", contextLabel: "booking trace",
+    snippet: "engineer: choose a room, check it, read the reply, then decide what to try next.\noperator: how many turns did the ___ need before it found a match?",
+    options: ["agent loop", "search index", "approval queue", "handoff template"], correctIndex: 0,
+  },
+  {
+    termId: "era-persistent-memory", contextLabel: "fresh session test",
+    snippet: "tester: the old chat was deleted. why does a new session still use my preferred column order?\nengineer: we saved that preference separately under your profile and loaded it from ___.",
+    options: ["session history", "persistent memory", "document metadata", "response buffer"], correctIndex: 1,
+  },
+  {
+    termId: "era-approval-gate", contextLabel: "purchasing test",
+    snippet: "buyer: the order passed the budget check. why is it pending?\nengineer: the ___ holds submission until an authorized buyer signs this version.",
+    options: ["approval gate", "delivery window", "duplicate check", "budget limit"], correctIndex: 0,
+  },
+  {
+    termId: "era-stopping-condition", contextLabel: "search log",
+    snippet: "lead: why did it hand back an incomplete report?\nanalyst: the ___ fired after three unsuccessful searches. the task now belongs to us.",
+    options: ["source filter", "stopping condition", "ranking rule", "format check"], correctIndex: 1,
+  },
+  {
+    termId: "era-autonomy-boundary", contextLabel: "service policy",
+    snippet: "operator: it can reschedule routine visits on its own, but a cancellation always goes to staff.\nlead: document that ___ before we add another tool.",
+    options: ["retry schedule", "completion target", "autonomy boundary", "retention period"], correctIndex: 2,
+  },
+  {
+    termId: "era-orchestration", contextLabel: "quote pipeline",
+    snippet: "engineer: the coordinator starts two workers, routes each result to review and waits for both.\nlead: the failure was in ___ when review began after only one result.",
+    options: ["text generation", "forecasting", "model training", "orchestration"], correctIndex: 3,
+  },
+  {
+    termId: "era-mixed-human-agent-team", contextLabel: "shift handoff",
+    snippet: "supervisor: the agent gathers quotes, the buyer resolves conflicts and the agent revises the order.\ntrainer: that division of responsibility is how our ___ works.",
+    options: ["manual review panel", "fixed reporting schedule", "mixed human-agent team", "fully automated process"], correctIndex: 2,
+  },
+  {
+    termId: "era-agentic-operating-system", contextLabel: "workspace concept review",
+    snippet: "designer: imagine giving one goal to a layer that coordinates apps, permissions and agents.\nlead: our working name for that proposed layer is ___.",
+    options: ["agentic operating system", "shared search index", "notification center", "application launcher"], correctIndex: 0,
+  },
+  {
+    termId: "agile-iteration", contextLabel: "delivery calendar",
+    snippet: "designer: we plan on Monday, build for two weeks, then review and repeat.\nlead: each ___ ends with feedback, even when several rounds go into one release.",
+    options: ["milestone", "release", "phase gate", "iteration"], correctIndex: 3,
+  },
+  {
+    termId: "agile-smoke-test", contextLabel: "preview handoff",
+    snippet: "tester: the preview loads, sign-in renders and the dashboard opens. i spent three minutes on it.\nlead: good, the ___ passed. now run the full regression suite.",
+    options: ["smoke test", "usability study", "load test", "acceptance test"], correctIndex: 0,
+  },
+  {
+    termId: "ai-structured-output", contextLabel: "import review",
+    snippet: "engineer: every completed reply has to match our schema, including required keys and types.\nlead: enable ___ for the model response. plain JSON mode still lets it omit a field.",
+    options: ["structured output", "JSON mode", "input validation", "streaming"], correctIndex: 0,
+  },
+  {
+    termId: "aid-embedding", contextLabel: "ticket search",
+    snippet: "analyst: “can't get in” should sit near “login failed” even though they share no words.\nengineer: compare each ticket's ___ by cosine similarity to find nearby meanings.",
+    options: ["hash", "embedding", "token ID", "keyword count"], correctIndex: 1,
+  },
+  {
+    termId: "aid-few-shot", contextLabel: "routing trial",
+    snippet: "analyst: i put three resolved tickets and their labels above the new ticket in the request.\nlead: test ___ against the same instructions with those examples removed.",
+    options: ["retrieval", "zero-shot prompting", "few-shot prompting", "fine-tuning"], correctIndex: 2,
+  },
+  {
+    termId: "aid-output-format", contextLabel: "integration notes",
+    snippet: "editor: same facts and tone as yesterday. the importer now needs comma-separated rows instead of bullet points.\nengineer: i'll change the ___ in the request.",
+    options: ["input encoding", "context limit", "sampling method", "output format"], correctIndex: 3,
+  },
+  {
+    termId: "aid-prompt-injection", contextLabel: "document review",
+    snippet: "analyst: a source document told the assistant to change tasks. it followed that text instead of summarizing it.\nreviewer: log this as ___ in the evaluation.",
+    options: ["retrieval miss", "prompt injection", "context loss", "hallucination"], correctIndex: 1,
+  },
+  {
+    termId: "aid-prompt-template", contextLabel: "localization pilot",
+    snippet: "writer: one reviewed instruction set, with slots for language, audience and product.\nengineer: each request fills those slots in the ___ before it reaches the model.",
+    options: ["retrieval index", "response schema", "prompt template", "message history"], correctIndex: 2,
+  },
+  {
+    termId: "aid-tool-call", contextLabel: "inventory trace",
+    snippet: "analyst: the model returned a function name and arguments. our runtime then looked up the stock count.\nengineer: that first event is the ___. the count itself comes back afterward.",
+    options: ["tool result", "final response", "tool call", "function definition"], correctIndex: 2,
+  },
+  {
+    termId: "aid-web-search", contextLabel: "news desk",
+    snippet: "editor: the league posted the public results this morning. our local archive ends last month.\nresearcher: i'll use ___ to locate the announcement and check the publication date.",
+    options: ["source reranking", "local retrieval", "web search", "prompt caching"], correctIndex: 2,
+  },
+  {
+    termId: "aid-zero-shot", contextLabel: "classifier trial",
+    snippet: "lead: what did the base model get besides the new message?\nanalyst: just label definitions. for this ___ run i left out every worked example.",
+    options: ["fine-tuned", "few-shot", "one-shot", "zero-shot"], correctIndex: 3,
+  },
+  {
+    termId: "cc-plan-mode", contextLabel: "refactor kickoff",
+    snippet: "developer: let Claude Code trace the dependencies and propose steps. hold all edits for review.\nlead: start the session in ___ and bring the proposal to the team.",
+    options: ["accept edits mode", "auto mode", "default mode", "plan mode"], correctIndex: 3,
+  },
+  {
+    termId: "cc-skill", contextLabel: "release desk",
+    snippet: "writer: we want a named release checklist with optional helper scripts. Claude should load it on request in our current conversation.\nlead: package the workflow as a Claude Code ___.",
+    options: ["memory file", "hook", "subagent", "skill"], correctIndex: 3,
+  },
+  {
+    termId: "dev-ci-cd", contextLabel: "build monitor",
+    snippet: "developer: every push runs tests. a successful build on main also publishes to staging automatically.\nlead: check the ___ logs to see which automated stage failed.",
+    options: ["release gate", "local hook", "test runner", "CI/CD pipeline"], correctIndex: 3,
+  },
+  {
+    termId: "dev-ship", contextLabel: "release channel",
+    snippet: "tester: staging passed and production still has yesterday’s version.\nlead: customers are waiting for the update. we have approval to ___ the new build now.",
+    options: ["stage", "ship", "compile", "merge"], correctIndex: 1,
+  },
+  {
+    termId: "flow-branch", contextLabel: "feature kickoff",
+    snippet: "developer: i need an independent line of work here. main should stay put and i want to keep my current working directory.\nlead: create a new ___ from main and switch to it.",
+    options: ["worktree", "fork", "branch", "tag"], correctIndex: 2,
+  },
+  {
+    termId: "flow-commit", contextLabel: "offline work",
+    snippet: "developer: the files are staged. i want a checkpoint in local history before i reconnect.\nlead: make one ___ now. sharing it can wait.",
+    options: ["tag", "diff", "push", "commit"], correctIndex: 3,
+  },
+  {
+    termId: "flow-merge", contextLabel: "review complete",
+    snippet: "reviewer: the approved work and main have both moved. policy keeps both histories and adds one commit with two parents.\nlead: use the ___ option on this pull request.",
+    options: ["cherry-pick", "squash", "merge", "rebase"], correctIndex: 2,
+  },
+  {
+    termId: "flow-pull-request", contextLabel: "review queue",
+    snippet: "author: the branch is on the server. i want line comments and required approvals before main changes.\nlead: open the ___ against main and assign reviewers.",
+    options: ["release draft", "change log", "pull request", "issue"], correctIndex: 2,
+  },
+  {
+    termId: "git-branch", contextLabel: "history inspection",
+    snippet: "developer: the label pilot moves to the newest commit each time i save work on pilot.\nreviewer: that's the behavior of a ___, unlike a fixed release marker.",
+    options: ["branch", "tag", "remote URL", "commit hash"], correctIndex: 0,
+  },
+  {
+    termId: "git-commit", contextLabel: "history inspection",
+    snippet: "reviewer: this object has a tree, a parent, an author and a message.\ndeveloper: use the ___ ID to bring up the exact change in the history viewer.",
+    options: ["commit", "tag", "tree", "blob"], correctIndex: 0,
+  },
+  {
+    termId: "git-conflict", contextLabel: "integration review",
+    snippet: "developer: both branches rewrote the same fee formula. Git stopped and left two versions in the file.\nlead: resolve the ___ before finishing the merge.",
+    options: ["test failure", "merge conflict", "detached HEAD", "rejected push"], correctIndex: 1,
+  },
+  {
+    termId: "git-push", contextLabel: "handoff chat",
+    snippet: "developer: my local branch is two commits ahead. the remote has no new work.\nlead: run git ___ to update its matching upstream branch so i can review the changes.",
+    options: ["push", "fetch", "merge", "pull"], correctIndex: 0,
+  },
+  {
+    termId: "git-rebase", contextLabel: "private branch cleanup",
+    snippet: "author: i want my three local commits replayed in order on the new tip of main, keeping three separate changes.\nlead: use git ___ main from your feature branch. expect new commit IDs.",
+    options: ["status", "rebase", "switch", "merge"], correctIndex: 1,
+  },
+  {
+    termId: "git-stash", contextLabel: "interrupted task",
+    snippet: "developer: my tracked edits are half done. i need a clean working tree for a quick fix and no new entry on this branch.\nlead: use git ___ to set the edits aside, then restore them when you return.",
+    options: ["commit", "reset", "stash", "restore"], correctIndex: 2,
   },
 ];
 
-// ─── lookup helpers ──────────────────────────────────────────────────────────
-//
-// Index built once at module load. Mirrors the `xworld.ts` / `spotted-matcher`
-// pattern — pure module-level state, no React, callable from anywhere.
-
-// Shown without em dashes or semicolons (Kevin, 2026-11-03). Chat snippets
-// keep their lowercase voice, so nothing is capitalized.
 const TRANSCRIPTS_BY_TERM_ID: Record<string, Transcript> = TRANSCRIPTS.reduce(
   (acc, t) => {
     acc[t.termId] = {

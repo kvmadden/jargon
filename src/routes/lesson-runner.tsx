@@ -1,9 +1,10 @@
+import { lessonPeers } from '../lib/lesson-peers';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useLessonStore, type LessonOutcome } from '../stores/lesson-store';
+import { lessonSavedLocally, useLessonStore, type LessonOutcome } from '../stores/lesson-store';
 import { useUserStore } from '../stores/user-store';
 import { recordAnswer, fetchUserProgress, fetchPersonalizedRendering, fetchPathTerms, fetchAllTerms, displayableRendering } from '../lib/data';
-import { pickLessonFormat, isFirstEncounter, RELEARN_CAP, selectDistractorTerms, type QuizType } from '../lib/lesson-engine';
+import { pickLessonFormat, isFirstEncounter, RELEARN_CAP, type QuizType } from '../lib/lesson-engine';
 import { buildLessonCrossword, type CrosswordPuzzle } from '../lib/crossword';
 import { eligibleVisualTermIds, visualForTermId } from '../lib/visual-content';
 import { buildXWorldQuestion, type XWorldQuestion } from '../lib/xworld';
@@ -41,9 +42,17 @@ import { PATH_META } from '../lib/database.types';
 import { ErrorBoundary } from './error-boundary';
 
 export default function LessonRunner() {
+  const user = useUserStore(s => s.user);
+  const ownerId = useLessonStore(s => s.ownerId);
+  const sessionId = useLessonStore(s => s.sessionId);
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (user && user.id !== ownerId) navigate('/home', { replace: true });
+  }, [user, ownerId, navigate]);
+  if (!user || user.id !== ownerId) return null;
   return (
     <ErrorBoundary>
-      <LessonRunnerContent />
+      <LessonRunnerContent key={sessionId} />
     </ErrorBoundary>
   );
 }
@@ -56,12 +65,66 @@ function LessonRunnerContent() {
   const answerer = useMemo(() => createLessonQuestionAnswerer(supabase), []);
 
   const [confirmExit, setConfirmExit] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const mounted = useRef(false);
+  const inFlight = useRef(false);
+  const session = lesson.sessionId;
+  // A break is a one-time reminder. It must never shorten the review queue,
+  // award completion XP, or interrupt a sentence follow-up on the same card.
+  const reminderKey = 'jargon:break:' + lesson.ownerId;
+  const [stopAt, setStopAt] = useState(() => {
+    try {
+      const data = JSON.parse(sessionStorage.getItem(reminderKey) ?? 'null');
+      if (data?.session === session && Number.isSafeInteger(data.end)
+        && data.end > lesson.currentIndex && data.end < lesson.terms.length) return Number(data.end);
+    } catch { /* reminders still work with storage disabled */ }
+    return 0;
+  });
+  function remind(end: number) {
+    setStopAt(end);
+    try {
+      if (end) sessionStorage.setItem(reminderKey, JSON.stringify({ session, end }));
+      else sessionStorage.removeItem(reminderKey);
+    } catch { /* scoped to the open screen */ }
+  }
+
+  // Browser Back, reload and the explicit pause action all keep the same cursor.
+  // A component being replaced must never pause the next session.
+  useEffect(() => {
+    mounted.current = true;
+    function pause() {
+      const current = useLessonStore.getState();
+      if (current.sessionId === session) current.pause();
+    }
+    function resume() {
+      const current = useLessonStore.getState();
+      if (current.sessionId === session) current.resume();
+    }
+    resume();
+    window.addEventListener('pagehide', pause);
+    window.addEventListener('pageshow', resume);
+    return () => {
+      mounted.current = false;
+      window.removeEventListener('pagehide', pause);
+      window.removeEventListener('pageshow', resume);
+      pause();
+    };
+  }, [session]);
+  useEffect(() => {
+    if (!confirmExit || !dialog.current) return;
+    const sheet = dialog.current;
+    if (sheet.showModal) sheet.showModal();
+    else sheet.open = true;
+    return () => sheet.close?.();
+  }, [confirmExit]);
   // The card this screen opened on, when it opened part way through a lesson.
   // The store reads its saved state before the first render, so a value above
   // zero here means the lesson really was interrupted and picked up again. The
   // "resumed" banner shows on that card only. It used to show on every card
   // after the first, in lessons that were never interrupted.
-  const [resumedAtIndex] = useState<number | null>(() => (lesson.active && lesson.currentIndex > 0 ? lesson.currentIndex : null));
+  const [resumedAtIndex] = useState<number | null>(() => (lesson.active && (lesson.currentIndex > 0 || lesson.pausedAt !== null) ? lesson.currentIndex : null));
   const [progress, setProgress] = useState<Record<string, UserProgressRow>>({});
   // Flips once, when the first progress fetch lands. The format picker reads
   // progress but must not re-run on every answer, so it keys on this instead.
@@ -96,6 +159,7 @@ function LessonRunnerContent() {
   // for fill & match cards (same-path / adjacent-difficulty confusables).
   useEffect(() => {
     let cancelled = false;
+    setPathTermsLoaded(false);
     if (!lesson.pathId) {
       fetchAllTerms()
         .then((terms) => {
@@ -143,7 +207,8 @@ function LessonRunnerContent() {
     value: 0,
     id: 0,
   });
-  const [comboCount, setComboCount] = useState(0);
+  const [comboCount, setComboCount] = useState(() => lesson.results.reduce((n, r) =>
+    r.outcome === 'wrong' ? 0 : r.outcome === 'ungraded' ? n : n + 1, 0));
   const [comboFlashId, setComboFlashId] = useState(0);
   // B+1.16: first-mastered-term celebration. One-shot per-user-per-device,
   // gated on a localStorage flag. When the user gets their VERY FIRST term
@@ -188,17 +253,8 @@ function LessonRunnerContent() {
     }
   }, [lesson.active, navigate]);
 
-  // Reconcile a REHYDRATED (persisted) session EXACTLY ONCE, on mount. A resumed
-  // lesson must either land on the right card or route to summary — but this must
-  // NEVER run on a live answer. The prior version listed `results.length` /
-  // `currentIndex` in its deps, so it re-fired on every answer: during the
-  // `recordResult → await recordAnswer → advance` window it would bump currentIndex
-  // (racing advance() → skipped cards), and after a "now use it" detour (which
-  // records TWO results for ONE advance) `results.length` ran permanently ahead of
-  // currentIndex and jumped the runner past an unanswered card. currentIndex is the
-  // canonical card pointer — advance() is the only thing that moves it — so we trust
-  // it and never derive position from results.length. Normal completion → summary is
-  // owned by handleAnswer (currentIndex+1 >= nextLength), not this effect.
+  // The cursor and outcome are saved together. A sentence detour records two
+  // outcomes for one card, so results.length must never determine the cursor.
   const didReconcileRef = useRef(false);
   useEffect(() => {
     if (didReconcileRef.current) return;
@@ -226,7 +282,7 @@ function LessonRunnerContent() {
     // route to summary — where completion counts exactly once, or renders read-only
     // — instead of resuming an already-answered card. Otherwise trust currentIndex:
     // it already points at the card to show.
-    if (s.currentIndex >= s.terms.length) {
+    if (s.currentIndex >= s.terms.length || s.hasCounted(s.sessionId)) {
       navigate('/lesson/summary', { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -234,10 +290,12 @@ function LessonRunnerContent() {
 
   useEffect(() => {
     if (!user) return;
+    let live = true;
     fetchUserProgress(user.id)
-      .then(setProgress)
+      .then(rows => { if (live) setProgress(rows); })
       .catch(() => undefined)
-      .finally(() => setProgressLoaded(true));
+      .finally(() => { if (live) setProgressLoaded(true); });
+    return () => { live = false; };
   }, [user]);
 
   const currentTerm = lesson.terms[lesson.currentIndex];
@@ -274,6 +332,13 @@ function LessonRunnerContent() {
   }, [currentTerm, cardKey, distractorPool, progressLoaded, pathTermsLoaded]);
   const crosswordReady = crosswordPuzzle !== null;
 
+  const peers = useMemo(() => {
+    if (!currentTerm) return [];
+    const seen = progress[currentTerm.id];
+    return lessonPeers(currentTerm, distractorPool, (seen?.correct_count ?? 0) + (seen?.incorrect_count ?? 0));
+  }, [currentTerm, distractorPool, progress]);
+  const peerNames = useMemo(() => peers.map(t => t.term), [peers]);
+
   const quizType = useMemo(() => {
     if (!currentTerm) return 'mc';
     // v0.1 brand: "now use it →" runtime loop. When the user has tapped the
@@ -288,11 +353,14 @@ function LessonRunnerContent() {
     // The lesson mix: rotate across formats, and lean on applied ones once a
     // term has been seen. History is read straight from the store, at the
     // moment this card appears, for the same reason `progress` is not a dep.
+    const results = useLessonStore.getState().results;
     const picked = pickLessonFormat({
       termIndex: lesson.currentIndex,
-      hasFillBlank: !!currentTerm.fill_in_blank_sentence,
+      hasFillBlank: peers.length === 3 && !!currentTerm.fill_in_blank_sentence,
       progress: progress[currentTerm.id] ?? null,
-      history: useLessonStore.getState().results.map((r) => r.quizType),
+      history: results.map((r) => r.quizType),
+      termHistory: results.filter(r => r.termId === currentTerm.id).map(r => r.quizType),
+      canMatch: peers.length === 3,
       eligible: {
         scenario: !!scenarioModule?.eligibleScenarioTermIds.has(currentTerm.id),
         transcript: !!transcriptModule?.eligibleTranscriptTermIds.has(currentTerm.id),
@@ -304,14 +372,9 @@ function LessonRunnerContent() {
       frozenTypeRef.current = { key: cardKey, type: picked };
     }
     return picked;
-    // `progress` is intentionally NOT a dep: the card type is fixed when a term
-    // first appears (using the mastery loaded by then) and must NOT swap mid-card
-    // when the async progress fetch / a post-answer refetch resolves. Each new
-    // term recomputes on currentIndex change, capturing current progress.
-    // `progressLoaded` flips once, so a lesson opened before the first fetch
-    // lands still gets a pick made from real progress.
+    // Once resolved, the frozen pick survives progress and peer updates.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentTerm, cardKey, lesson.currentIndex, lesson.sentenceModeFor, scenarioModule, transcriptModule, progressLoaded, pathTermsLoaded, crosswordReady]);
+  }, [currentTerm, cardKey, lesson.currentIndex, lesson.sentenceModeFor, scenarioModule, transcriptModule, progressLoaded, pathTermsLoaded, crosswordReady, peers]);
 
   // B+1.7 — when the picker selects xworld for a term we haven't built a
   // question for yet, fetch the personalized rendering and try to build.
@@ -349,7 +412,7 @@ function LessonRunnerContent() {
   }, [currentTerm, quizType, xworldCache, lesson.terms]);
 
   if (!currentTerm || !user) {
-    return null;
+    return saving ? <p className="p-6 text-text-secondary" role="status">saving your last card…</p> : null;
   }
 
   // Show the LearnCard prelude when (a) this is the user's first encounter with
@@ -360,24 +423,23 @@ function LessonRunnerContent() {
     isFirstEncounter(currentTerm.id, progress) &&
     !lesson.learnCardSeenForTerm[currentTerm.id];
 
-  async function handleAnswer(outcome: LessonOutcome, graderXp?: number) {
-    if (!currentTerm || !user) return;
+  function currentSession() {
+    const s = useLessonStore.getState();
+    return mounted.current && s.active && s.sessionId === session && s.ownerId === useUserStore.getState().user?.id;
+  }
 
-    // A sentence the grader could not grade: the lesson moves on, but nothing
-    // is recorded as right or wrong. No progress write, no combo change, no
-    // relearn, no XP (XP.SENTENCE_UNGRADED is 0).
-    if (outcome === 'ungraded') {
-      lesson.recordResult({ termId: currentTerm.id, outcome, xpEarned: graderXp ?? 0, quizType });
-      if (lesson.currentIndex + 1 >= lesson.terms.length) {
-        navigate('/lesson/summary');
-      } else {
-        lesson.advance();
-      }
-      return;
-    }
+  async function handleAnswer(outcome: LessonOutcome, graderXp?: number, sentence = false, crossword?: CrosswordWordResult[]) {
+    const state = useLessonStore.getState();
+    if (!currentTerm || !user || !currentSession() || inFlight.current || state.pausedAt !== null
+      || state.currentIndex !== lesson.currentIndex || state.sentenceModeFor !== lesson.sentenceModeFor) return;
+    inFlight.current = true;
+    setSaving(true);
+    const retry = outcome === 'wrong' && (lesson.relearnCount[currentTerm.id] ?? 0) < RELEARN_CAP;
 
     let xpEarned = 0;
-    if (quizType === 'sentence') {
+    if (outcome === 'ungraded') {
+      xpEarned = 0;
+    } else if (quizType === 'sentence') {
       xpEarned = graderXp ?? 0;
     } else if (outcome === 'correct') {
       xpEarned = XP.CORRECT_ANSWER;
@@ -393,7 +455,7 @@ function LessonRunnerContent() {
     }
     if (outcome === 'wrong') {
       setComboCount(0);
-    } else {
+    } else if (outcome !== 'ungraded') {
       setComboCount((c) => {
         const next = c + 1;
         if (next >= 3) {
@@ -405,20 +467,20 @@ function LessonRunnerContent() {
       });
     }
 
-    lesson.recordResult({
-      termId: currentTerm.id,
-      outcome,
-      xpEarned,
-      quizType,
-    });
-
+    // Checkpoint *before* any network work. A reload while recording this
+    // answer cannot offer the same card for XP again, even on the final card.
+    lesson.submitCard({ termId: currentTerm.id, outcome, xpEarned, quizType },
+      sentence ? 'sentence' : retry ? 'retry' : 'advance');
     try {
+      if (crossword) await recordCrosswordReviews(crossword);
+      if (outcome === 'ungraded') return;
       const { row, mastered } = await recordAnswer({
         userId: user.id,
         term: currentTerm,
         outcome,
         prev: progress[currentTerm.id],
       });
+      if (!currentSession()) return;
       // W2 — keep local progress in sync so a second encounter of this same term within
       // the same lesson uses the freshly-updated EMA / SRS interval, not the stale row
       // that was loaded once at mount.
@@ -448,23 +510,18 @@ function LessonRunnerContent() {
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[lesson-runner] recordAnswer failed:', err);
-    }
-
-    // B+1.46 session relearn — a missed term comes back later THIS lesson
-    // (Anki-style "again") instead of vanishing for a day, capped so a
-    // stubborn term doesn't loop forever. Compute the post-requeue length
-    // locally: the zustand snapshot in this closure won't reflect the
-    // append synchronously, so reading lesson.terms.length after requeueTerm
-    // would be stale and could send the user to the summary one card early.
-    const willRequeue =
-      outcome === 'wrong' && (lesson.relearnCount[currentTerm.id] ?? 0) < RELEARN_CAP;
-    if (willRequeue) lesson.requeueTerm(currentTerm);
-    const nextLength = lesson.terms.length + (willRequeue ? 1 : 0);
-
-    if (lesson.currentIndex + 1 >= nextLength) {
-      navigate('/lesson/summary');
-    } else {
-      lesson.advance();
+    } finally {
+      inFlight.current = false;
+      if (currentSession()) {
+        setSaving(false);
+        const next = useLessonStore.getState();
+        if (next.currentIndex >= next.terms.length) navigate('/lesson/summary', { replace: true });
+        else if (stopAt && next.currentIndex >= stopAt) {
+          remind(0);
+          setDiscard(false);
+          setConfirmExit(true);
+        }
+      }
     }
   }
 
@@ -474,7 +531,7 @@ function LessonRunnerContent() {
    * the learner has met before, so each one is recorded as a review too and
    * its next review date moves. A word with no progress row is skipped.
    */
-  async function handleCrosswordComplete(results: CrosswordWordResult[]) {
+  async function recordCrosswordReviews(results: CrosswordWordResult[]) {
     if (!currentTerm || !user) return;
     const termById = new Map(distractorPool.map((t) => [t.id, t] as const));
     // The puzzle already leaves out terms answered this lesson. This second
@@ -504,69 +561,15 @@ function LessonRunnerContent() {
         return next;
       });
     }
-    const mine = results.find((r) => r.termId === currentTerm.id);
-    await handleAnswer(mine?.outcome ?? 'correct');
   }
 
-  /**
-   * "Now use it →" runtime loop. Fired by MC/Fill/Match cards when the user taps
-   * the secondary CTA after a correct answer. We:
-   *   1. Record the MC/Fill/Match correct result + DB write (the +10 XP they
-   *      already earned — sentence-mode bonus stacks on top).
-   *   2. Flip `sentenceModeFor` so the runner re-renders the SAME term as a
-   *      sentence card. The MC/Fill/Match card unmounts; its cleanup effect
-   *      cancels the pending auto-advance setTimeout (no double-fire risk).
-   *   3. NO advance — that happens after the sentence card resolves.
-   */
-  async function handleUseInSentence() {
-    if (!currentTerm || !user) return;
+  function handleCrosswordComplete(results: CrosswordWordResult[]) {
+    const mine = results.find(r => r.termId === currentTerm?.id);
+    return handleAnswer(mine?.outcome ?? 'correct', undefined, false, results);
+  }
 
-    // Defensive idempotency at the runner level too — if the user double-taps,
-    // the second tap is a no-op (no duplicate result, no second DB write).
-    if (lesson.sentenceModeFor === currentTerm.id) return;
-
-    lesson.recordResult({
-      termId: currentTerm.id,
-      outcome: 'correct',
-      xpEarned: XP.CORRECT_ANSWER,
-      quizType,
-    });
-
-    try {
-      const { row, mastered } = await recordAnswer({
-        userId: user.id,
-        term: currentTerm,
-        outcome: 'correct',
-        prev: progress[currentTerm.id],
-      });
-      setProgress((prev) => ({ ...prev, [currentTerm.id]: row }));
-      if (mastered) {
-        // B+1.16: same first-mastery celebration as handleAnswer above.
-        // Duplicated rather than refactored because the surrounding
-        // try/catch + DB-shape difference makes a shared helper awkward
-        // for the small win.
-        const isFirst = !hasCelebratedFirstMastery(user.id);
-        if (isFirst) {
-          markFirstMasteryCelebrated(user.id);
-          setFirstMasteryConfetti(true);
-          pushToast(
-            `first term mastered: ${currentTerm.term} (+${XP.TERM_MASTERED} XP)`,
-            'success',
-          );
-        } else {
-          pushToast(`mastered: ${currentTerm.term} (+${XP.TERM_MASTERED} XP)`, 'success');
-        }
-        // B+1.6 — also record on the lesson store so the summary screen
-        // can render the `// mastered` chip strip. Toast is the in-the-
-        // moment recognition; the chip is the lasting one.
-        lesson.recordMastery(currentTerm.id);
-      }
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error('[lesson-runner] recordAnswer failed:', err);
-    }
-
-    lesson.requestSentenceMode(currentTerm.id);
+  function handleUseInSentence() {
+    if (lesson.sentenceModeFor !== currentTerm?.id) return handleAnswer('correct', undefined, true);
   }
 
   // U10 fix: Stable progress denominator based on initial distinct-term count.
@@ -586,11 +589,8 @@ function LessonRunnerContent() {
   const totalCards = Math.max(stableDenominator, lesson.terms.length);
   const cardNumber = Math.min(lesson.currentIndex + 1, totalCards);
 
-  // Review mode flips three pieces of header copy without disturbing the
-  // existing /lesson surface: the eyebrow reads "// review" instead of
-  // nothing, the exit aria-label changes, and the leave-confirmation
-  // sheet re-words "leave lesson?" to "leave review?". Same primitives,
-  // additive only — see hard constraint #1 in the brief.
+  const inRetry = lesson.currentIndex >= stableDenominator;
+  const pendingRetries = totalCards - Math.max(stableDenominator, lesson.currentIndex);
   const isReview = lesson.mode === 'review';
 
   // Which card the user is looking at when they tap "ask a question" — so the
@@ -609,16 +609,17 @@ function LessonRunnerContent() {
       <header className="px-4 py-3 bg-bg-base/95 backdrop-blur lg:px-0">
         {/* On desktop the controls line up with the app bar above, which
             uses the same max-w-6xl column with px-8 inside it. */}
-        <div className="mx-auto flex max-w-6xl items-center gap-3 lg:px-8">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 lg:px-8">
         <button
           type="button"
-          onClick={() => setConfirmExit(true)}
-          className="w-10 h-10 flex items-center justify-center text-text-secondary text-lg rounded-md active:bg-surface-card transition-colors min-w-[44px] min-h-[44px]"
-          aria-label={isReview ? 'exit review' : 'exit lesson'}
+          onClick={() => { setDiscard(false); setConfirmExit(true); }}
+          className="bg-bg-base flex items-center justify-center text-text-secondary text-lg rounded-md active:bg-surface-card transition-colors min-w-[44px] min-h-[44px]"
+          aria-label={isReview ? 'pause or exit review' : 'pause or exit lesson'}
+          aria-haspopup="dialog"
         >
-          ✕
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><rect x="4" y="2" rx="1" width="4" height="16"/><rect x="12" y="2" rx="1" width="4" height="16"/></svg>
         </button>
-        <div className="flex-1 flex items-center justify-center gap-2">
+        <div className="flex-1 flex flex-wrap items-center justify-center gap-x-2">
           {/* Review eyebrow — only renders in review mode. Keeps the
               "1 / 5" cardCount as the dominant numeral for both modes,
               with the eyebrow as a quiet mode marker so the user always
@@ -628,11 +629,12 @@ function LessonRunnerContent() {
               className="text-sm font-mono text-accent-jargon-hi"
               aria-label="review session"
             >
-              // review
+              review
             </span>
           )}
           <span className="text-sm font-mono text-text-secondary tabular-nums">
             {cardNumber} / {totalCards}
+            {stopAt > lesson.currentIndex && <span className="ml-2 text-accent-jargon-hi">break at {stopAt}</span>}
           </span>
         </div>
         {/* B+1.16 in-lesson momentum cluster:
@@ -647,7 +649,7 @@ function LessonRunnerContent() {
               aria-label={`${comboCount} correct in a row`}
             >
               <span className="tabular-nums">{comboCount}</span>
-              <span className="ml-1">in a row</span>
+              <span className="ml-1 hidden sm:inline">in a row</span><span className="sm:hidden">×</span>
             </span>
           )}
           <div className="relative text-sm font-mono text-text-secondary tabular-nums min-w-[40px] text-right">
@@ -697,23 +699,13 @@ function LessonRunnerContent() {
         />
       </div>
 
-      {/* U9 Resumed Session Affordance: when an interrupted session rehydrates mid-lesson,
-          surface a quiet notification banner with a "start fresh" exit option. */}
-      {resumedAtIndex !== null && lesson.currentIndex === resumedAtIndex && (
-        <div data-testid="resumed-banner" className="bg-accent-jargon/[0.12] border-b border-accent-jargon/30 px-4 py-2 flex items-center justify-between text-xs font-mono text-accent-jargon-hi">
-          <span>// resumed where you left off (card {cardNumber} of {totalCards})</span>
-          <button
-            type="button"
-            onClick={() => {
-              lesson.reset();
-              navigate('/home');
-            }}
-            className="underline hover:text-text-primary min-h-[44px] px-2 flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
-            aria-label="start fresh and clear resumed session"
-          >
-            start fresh
-          </button>
-        </div>
+      {((resumedAtIndex !== null && lesson.currentIndex === resumedAtIndex) || pendingRetries > 0) && (
+        <p role="status" data-testid={lesson.currentIndex === resumedAtIndex ? 'resumed-banner' : undefined}
+          className="bg-accent-jargon/[0.12] px-4 py-2 text-center text-sm text-accent-jargon-hi">
+          {lesson.currentIndex === resumedAtIndex && `resumed at card ${cardNumber} of ${totalCards}`}
+          {lesson.currentIndex === resumedAtIndex && pendingRetries > 0 && ' · '}
+          {pendingRetries > 0 && (inRetry ? `first pass done · ${pendingRetries} to retry` : `${pendingRetries} to retry after the first pass`)}
+        </p>
       )}
 
       {/* Lesson body wrapper — caps the quiz card at a comfortable reading
@@ -728,7 +720,9 @@ function LessonRunnerContent() {
             per user × path via the localStorage flag. tap "let's go →"
             writes the flag + dismisses; subsequent lessons in the same
             path skip the intro entirely (already seen). */}
-        {pathIntroOpen && lesson.pathId ? (
+        {saving ? (
+          <p role="status" className="p-4 text-text-secondary">saving your answer…</p>
+        ) : pathIntroOpen && lesson.pathId ? (
           <PathIntroCard
             key={`path-intro-${lesson.pathId}`}
             pathId={lesson.pathId as PathId}
@@ -740,16 +734,22 @@ function LessonRunnerContent() {
               setPathIntroOpen(false);
             }}
           />
+        ) : !progressLoaded ? (
+          <p role="status" className="p-4 text-text-secondary">loading your progress…</p>
         ) : showLearnCard ? (
           <LearnCard
+            learner={user.id}
             key={`learn-${currentTerm.id}`}
             term={currentTerm}
             onReady={() => lesson.markLearnCardSeen(currentTerm.id)}
           />
+        ) : !pathTermsLoaded ? (
+          <p role="status" className="p-4 text-text-secondary">loading related terms…</p>
         ) : (
           <>
             {quizType === 'mc' && (
               <QuizCardMc
+                peers={peers}
                 key={currentTerm.id + lesson.currentIndex}
                 term={currentTerm}
                 onAnswer={handleAnswer}
@@ -760,9 +760,7 @@ function LessonRunnerContent() {
               <QuizCardFill
                 key={currentTerm.id + lesson.currentIndex}
                 term={currentTerm}
-                distractorTerms={selectDistractorTerms(currentTerm, distractorPool, 3).map(
-                  (t) => t.term,
-                )}
+                distractorTerms={peerNames}
                 onAnswer={handleAnswer}
                 onUseInSentence={handleUseInSentence}
               />
@@ -771,7 +769,7 @@ function LessonRunnerContent() {
               <QuizCardMatch
                 key={currentTerm.id + lesson.currentIndex}
                 primaryTerm={currentTerm}
-                pool={selectDistractorTerms(currentTerm, distractorPool, 3)}
+                pool={peers}
                 onAnswer={handleAnswer}
                 onUseInSentence={handleUseInSentence}
               />
@@ -786,6 +784,7 @@ function LessonRunnerContent() {
             {quizType === 'xworld' &&
               (xworldCache[currentTerm.id] === undefined || xworldCache[currentTerm.id] === null ? (
                 <QuizCardMc
+                  peers={peers}
                   key={currentTerm.id + lesson.currentIndex}
                   term={currentTerm}
                   onAnswer={handleAnswer}
@@ -813,6 +812,7 @@ function LessonRunnerContent() {
                 if (!scenario) {
                   return (
                     <QuizCardMc
+                      peers={peers}
                       key={currentTerm.id + lesson.currentIndex}
                       term={currentTerm}
                       onAnswer={handleAnswer}
@@ -843,6 +843,7 @@ function LessonRunnerContent() {
                 if (!transcript) {
                   return (
                     <QuizCardMc
+                      peers={peers}
                       key={currentTerm.id + lesson.currentIndex}
                       term={currentTerm}
                       onAnswer={handleAnswer}
@@ -870,6 +871,7 @@ function LessonRunnerContent() {
                 if (!visual) {
                   return (
                     <QuizCardMc
+                      peers={peers}
                       key={currentTerm.id + lesson.currentIndex}
                       term={currentTerm}
                       onAnswer={handleAnswer}
@@ -897,6 +899,7 @@ function LessonRunnerContent() {
                 />
               ) : (
                 <QuizCardMc
+                  peers={peers}
                   key={currentTerm.id + lesson.currentIndex}
                   term={currentTerm}
                   onAnswer={handleAnswer}
@@ -924,38 +927,48 @@ function LessonRunnerContent() {
       </div>
 
       {confirmExit && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60">
-          <div className="w-full max-w-md bg-surface-card-hi border-t border-border-default rounded-t-xl p-4 pb-8 safe-bottom animate-slide-up">
-            <div className="w-12 h-1 rounded-full bg-border-default mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-text-primary text-center">
-              {isReview ? 'leave review?' : 'leave lesson?'}
-            </h3>
-            <p className="text-sm text-text-secondary text-center mt-2">
-              {isReview
-                ? 'your answers so far are saved. the review itself starts over next time.'
-                : 'your answers so far are saved. the lesson itself starts over next time.'}
-            </p>
-            <div className="flex flex-col gap-2 mt-4">
-              <button
-                type="button"
-                onClick={() => {
-                  lesson.reset();
-                  navigate('/home');
-                }}
-                className="w-full bg-accent-triage text-text-primary font-semibold rounded-lg py-3 min-h-[44px] active:opacity-80 transition-opacity"
-              >
-                leave
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmExit(false)}
-                className="w-full bg-surface-card border border-border-default text-text-secondary font-medium rounded-lg py-3 min-h-[44px] active:bg-bg-base transition-colors"
-              >
-                keep going
-              </button>
-            </div>
+        <dialog ref={dialog} aria-labelledby="pause-heading" onCancel={() => setConfirmExit(false)}
+          className="fixed inset-0 m-auto max-h-[90vh] overflow-y-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border-default bg-surface-card-hi p-4 sm:p-6 text-text-primary backdrop:bg-black/60">
+          <h2 className="text-lg font-semibold" id="pause-heading">
+            {discard ? `discard this ${lesson.mode}?` : `pause ${lesson.mode}?`}
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-text-secondary">
+            {discard ? 'this clears your place and ends the session without a completion bonus. recorded reviews stay on your account.' :
+              `${lesson.currentIndex} of ${totalCards} cards complete. resume at card ${cardNumber} from Today on this device. unfinished answers restart.`}
+          </p>
+          {!lessonSavedLocally() && <p role="alert" className="mt-2 text-sm">storage unavailable. stay in this tab to keep your place.</p>}
+          <div className="mt-4 grid gap-2">
+            <button type="button" disabled={saving}
+              className={`min-h-[48px] rounded-lg font-semibold ${discard ? 'bg-accent-triage' : 'bg-accent-jargon'}`}
+              onClick={() => {
+                if (!currentSession() || inFlight.current) return;
+                if (discard) lesson.reset();
+                else lesson.pause();
+                navigate('/home', { replace: true });
+              }}>
+              {discard ? 'discard and exit' : 'pause and return to Today'}
+            </button>
+            <button type="button" className="min-h-[44px] rounded-lg border border-border-default bg-bg-base"
+              onClick={() => setConfirmExit(false)}>keep going</button>
+            {!discard && (stopAt > lesson.currentIndex || totalCards - lesson.currentIndex > 3) &&
+              <div className="mt-2 space-y-2 border-t border-border-default pt-3">
+                <p className="text-sm text-text-secondary">{stopAt > lesson.currentIndex
+                  ? 'break after card ' + stopAt + ' · change reminder' : 'or remind me to pause after…'}</p>
+                <div className="flex flex-wrap gap-2">
+                  {[3,5,10].filter(n => n + lesson.currentIndex < totalCards).map(n =>
+                    <button type="button" key={n} disabled={saving}
+                      className="min-h-[44px] flex-1 rounded-lg border border-border-default bg-bg-base px-2 text-sm"
+                      onClick={() => { remind(lesson.currentIndex + n); setConfirmExit(false); }}>
+                      {n} cards
+                    </button>)}
+                  {!!stopAt && <button type="button" className="min-h-[44px] rounded-lg bg-surface-card-hi px-2 text-sm text-accent-jargon-hi"
+                    onClick={() => { remind(0); setConfirmExit(false); }}>clear reminder</button>}
+                </div>
+              </div>}
+            {!discard && <button type="button" className="min-h-[44px] rounded-lg bg-surface-card-hi text-sm text-text-secondary"
+              onClick={() => setDiscard(true)}>discard this session…</button>}
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* B+1.16: first-mastered-term confetti. One-shot per user-device.

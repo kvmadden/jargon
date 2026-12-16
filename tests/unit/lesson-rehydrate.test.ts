@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { TermRow } from '@/lib/database.types';
 import { useLessonStore } from '@/stores/lesson-store';
+import { useUserStore } from '@/stores/user-store';
 
-const STORAGE_KEY = 'jargon-lesson-session';
+const STORAGE_KEY = 'jargon-lesson-session:learner';
 
 function makeTerm(id: string): TermRow {
   return {
@@ -42,13 +43,14 @@ async function storage() {
 async function resume(partial: SavedLesson) {
   const persistStorage = await storage();
   await persistStorage.setItem(STORAGE_KEY, {
-    state: partial as never,
+    state: { ownerId: 'learner', pausedAt: null, ...partial } as never,
     version: 0,
   });
   await useLessonStore.persist.rehydrate();
 }
 
 beforeEach(async () => {
+  useUserStore.setState({ user: { id: 'learner' } as never });
   useLessonStore.getState().reset();
   await useLessonStore.persist.rehydrate();
   useLessonStore.getState().reset();
@@ -76,6 +78,23 @@ describe('lesson session rehydrate', () => {
     expect(state.currentIndex).toBe(0);
     expect(state.terms.map((row) => row.id)).toEqual(['fictional-branch']);
     expect(state.countedSessionIds).toEqual(['sess-older']);
+  });
+
+  it('does not assign an older ownerless session to the next learner', async () => {
+    await resume({
+      active: true, ownerId: null, sessionId: 'legacy',
+      terms: [makeTerm('fictional-branch')], currentIndex: 0, results: [],
+    });
+    expect(useLessonStore.getState().active).toBe(false);
+  });
+
+  it('rejects a session saved in the wrong account slot', async () => {
+    await resume({
+      active: true, ownerId: 'other', sessionId: 'wrong-account',
+      terms: [makeTerm('fictional-branch')], currentIndex: 0, results: [],
+      countedSessionIds: ['other-session'],
+    });
+    expect(useLessonStore.getState()).toMatchObject({ active: false, terms: [], countedSessionIds: [] });
   });
 
   it('resets an active resume that has no cards left', async () => {

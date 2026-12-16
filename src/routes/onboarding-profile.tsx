@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { onboardingReturn } from '../lib/onboarding-return';
 import { useUserStore } from '../stores/user-store';
 import { ErrorBoundary } from './error-boundary';
 import {
@@ -48,7 +49,7 @@ import {
  *
  *   5. NEW final step — review. Lists every answer with an "edit" link
  *      that jumps back to the relevant step. Bottom CTA "finish" upserts
- *      and navigates to /home.
+ *      and resumes the requested practice or goes home.
  *
  * Steps (indexed by STEP_IDS — the numeric step number is just the index):
  *   1.  domain                — `active_domain` (and indirectly `home_domain`)
@@ -232,6 +233,7 @@ export default function OnboardingProfile() {
 
 function OnboardingProfileContent() {
   const navigate = useNavigate();
+  const { destination } = onboardingReturn(useLocation().state);
   const user = useUserStore((s) => s.user);
   const [stepIndex, setStepIndex] = useState(0);
   const [answers, setAnswers] = useState<WizardAnswers>(EMPTY_ANSWERS);
@@ -368,10 +370,10 @@ function OnboardingProfileContent() {
       // fallback). The Edge Function persists the URL to
       // user_profile.lived_icon_url itself, so we don't need a follow-up
       // upsertUserProfile call. Generation takes 5-15s — fire-and-forget
-      // so the user lands on /home immediately and the badge crossfades
+      // so the user can continue immediately and the badge crossfades
       // in on the next mount.
       void generateLivedIconImage(profilePatch);
-      navigate('/home', { replace: true });
+      navigate(destination, { replace: true });
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[onboarding-profile] finish failed', err);

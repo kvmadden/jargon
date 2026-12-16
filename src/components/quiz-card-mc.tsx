@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { definitionOptions } from '../lib/lesson-peers';
+import { useEffect, useRef, useState } from 'react';
 import type { TermRow } from '../lib/database.types';
 import { PATH_META } from '../lib/database.types';
 import { ReportButton } from './report-button';
 
 interface Props {
   term: TermRow;
+  peers?: readonly TermRow[];
   onAnswer: (outcome: 'correct' | 'wrong') => void;
   /**
    * v0.1 brand: secondary "now use it →" CTA. Surfaces during the reveal after
@@ -99,11 +101,10 @@ export function QuizTeachPanel({ term, onContinue }: QuizTeachPanelProps) {
   );
 }
 
-export function QuizCardMc({ term, onAnswer, onUseInSentence }: Props) {
-  const options = useMemo(
-    () => shuffle([term.one_line_definition, ...term.multiple_choice_distractors]),
-    [term.id, term.one_line_definition, term.multiple_choice_distractors],
-  );
+export function QuizCardMc({ term, peers = [], onAnswer, onUseInSentence }: Props) {
+  // The parent remounts the card for each turn. Freeze the order and the
+  // comparisons during this turn, including while a response is being saved.
+  const [options] = useState(() => shuffle(definitionOptions(term, peers)));
   const [picked, setPicked] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
@@ -121,6 +122,7 @@ export function QuizCardMc({ term, onAnswer, onUseInSentence }: Props) {
     };
   }, []);
 
+  const contrast = peers.find(p => p.one_line_definition === picked);
   function pick(opt: string) {
     if (revealed) return;
     setPicked(opt);
@@ -187,6 +189,7 @@ export function QuizCardMc({ term, onAnswer, onUseInSentence }: Props) {
         })}
       </div>
       {/* Teach panel on wrong answer — requires "got it →" tap to advance */}
+      {revealed && isWrong && contrast && <p className="mt-3 text-sm text-text-secondary">your choice describes <strong>{contrast.term}</strong>. {term.term} · {term.one_line_definition}</p>}
       {revealed && isWrong && (
         <QuizTeachPanel term={term} onContinue={() => onAnswer('wrong')} />
       )}
