@@ -16,7 +16,7 @@ const ROW =
 
 const MORE: { to: string; label: string; detail: string }[] = [
   { to: '/mastered', label: 'mastered terms', detail: 'every term you know cold' },
-  { to: '/spotted', label: 'spotted in the wild', detail: 'paste a transcript and see what you know' },
+
   { to: '/whats-new', label: "what's new", detail: 'terms added lately' },
   { to: '/atlas', label: 'concept atlas', detail: 'how the big ideas connect' },
 ];
@@ -74,6 +74,15 @@ function WordsContent() {
         look up any term
       </button>
 
+      <Link to="/spotted" className={ROW + ' mt-3'}>
+        <span className="flex items-center justify-between gap-3 text-base font-semibold text-accent-jargon-hi">
+          translate a phrase <span aria-hidden="true">→</span>
+        </span>
+        <span className="mt-1 text-sm text-text-secondary">
+          paste a work note, unpack the jargon and practice the words you found.
+        </span>
+      </Link>
+
       <h2 className={`${EYEBROW} mt-8`}>// courses</h2>
       <ul className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {GUIDED_PROGRAM_IDS.map((id) => {
@@ -109,7 +118,7 @@ function WordsContent() {
       </ul>
 
       <h2 className={`${EYEBROW} mt-8`}>// more</h2>
-      <ul className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+      <ul className="mt-3 grid gap-3 md:grid-cols-3">
         {MORE.map((item) => (
           <li key={item.to}>
             <Link to={item.to} className={ROW}>

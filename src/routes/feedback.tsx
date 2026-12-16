@@ -18,6 +18,9 @@ import { ErrorBoundary } from './error-boundary';
 
 type View = 'mine' | 'check-in' | 'inbox' | 'replied' | 'sent' | 'ask';
 
+/** What a learner reads when a save fails. The raw error goes to the console. */
+const SAVE_FAILED = 'couldn’t save that. try again in a moment.';
+
 const ASK_TEMPLATES = [
   {
     label: 'first five minutes',
@@ -483,7 +486,8 @@ function QuestionCard({
       await answerProductFeedback(row.id, answer.trim());
       await onSaved();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'couldn’t save this answer.');
+      console.error('[feedback] save failed', caught);
+      setError(SAVE_FAILED);
     } finally {
       setSaving(false);
     }
@@ -578,7 +582,8 @@ function OwnerFeedbackCard({
       await replyToProductFeedback(row.id, reply.trim(), resultedIn.trim(), close);
       await onSaved();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'couldn’t save the reply.');
+      console.error('[feedback] save failed', caught);
+      setError(SAVE_FAILED);
     } finally {
       setSaving(false);
     }
@@ -705,7 +710,8 @@ function AskPilot({
       setMessage('');
       await onSent();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'couldn’t send the question.');
+      console.error('[feedback] save failed', caught);
+      setError(SAVE_FAILED);
     } finally {
       setSending(false);
     }

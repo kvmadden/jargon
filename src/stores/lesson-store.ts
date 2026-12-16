@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { TermRow } from '../lib/database.types';
+import { useUserStore } from './user-store';
 
 /**
  * 'ungraded' is a sentence the grader could not grade. It writes no progress,
@@ -26,6 +27,12 @@ export type LessonMode = 'lesson' | 'review';
 
 interface LessonState {
   active: boolean;
+  ownerId: string | null;
+  pausedAt: number | null;
+  pause: () => void;
+  resume: () => void;
+  /** Move the cursor in the same persisted update as the answer. */
+  submitCard: (answer: Omit<CardResult, 'timeMs'>, next: 'advance' | 'retry' | 'sentence') => void;
   pathId: string | null;
   /**
    * Which surface kicked off this session. 'lesson' (default) is the
@@ -115,23 +122,52 @@ function makeSessionId(): string {
   return `lesson-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function emptyLesson() {
+  return {
+    active: false,
+    ownerId: null,
+    pausedAt: null,
+    pathId: null,
+    mode: 'lesson' as LessonMode,
+    sessionId: '',
+    terms: [],
+    initialTermsCount: 0,
+    currentIndex: 0,
+    results: [],
+    startedAt: 0,
+    cardStartedAt: 0,
+    learnCardSeenForTerm: {},
+    sentenceModeFor: null,
+    masteredThisLesson: [],
+    relearnCount: {},
+  };
+}
+
+const storagePrefix = 'jargon-lesson-session';
+const lessonKey = (id?: string) => id ? `${storagePrefix}:${encodeURIComponent(id)}` : storagePrefix;
+const account = () => useUserStore.getState?.().user?.id;
+
+let saved = true;
+export function lessonSavedLocally() { return saved; }
+
+// A completed cursor may still be waiting for the summary to award the
+// session. Browser Back during the final progress write is one way to get here.
+export function lessonCheckpoint(s: LessonState, owner: string | null | undefined) {
+  if (!owner || s.ownerId !== owner || !s.active || s.hasCounted(s.sessionId) ||
+    !Array.isArray(s.terms) || !s.terms.length || !Number.isSafeInteger(s.currentIndex) ||
+    s.currentIndex < 0 || s.currentIndex > s.terms.length) return null;
+  const summary = s.currentIndex === s.terms.length;
+  if (summary && !s.results.length) return null;
+  return {
+    summary, mode: s.mode, total: s.terms.length, card: Math.min(s.currentIndex + 1, s.terms.length),
+    to: summary ? '/lesson/summary' : '/lesson',
+  };
+}
+
 export const useLessonStore = create<LessonState>()(
   persist(
     (set, get) => ({
-      active: false,
-      pathId: null,
-      mode: 'lesson',
-      sessionId: '',
-      terms: [],
-      initialTermsCount: 0,
-      currentIndex: 0,
-      results: [],
-      startedAt: 0,
-      cardStartedAt: 0,
-      learnCardSeenForTerm: {},
-      sentenceModeFor: null,
-      masteredThisLesson: [],
-      relearnCount: {},
+      ...emptyLesson(),
       countedSessionIds: [],
 
       markCounted: (sessionId: string): void => {
@@ -150,10 +186,18 @@ export const useLessonStore = create<LessonState>()(
       },
 
       start: (pathId: string | null, terms: TermRow[], mode: LessonMode = 'lesson'): void => {
+        const ownerId = useUserStore.getState().user?.id ?? null;
+        const prior = get();
+        // Other entry points also start a lesson before routing to /lesson.
+        // Preserve a paused lesson and the final unclaimed summary.
+        const checkpoint = lessonCheckpoint(prior, ownerId);
+        if (checkpoint && (prior.pausedAt !== null || checkpoint.summary)) return;
         const validTerms = Array.isArray(terms) ? terms : [];
         const now = Date.now();
         set({
           active: true,
+          ownerId,
+          pausedAt: null,
           pathId: pathId ?? null,
           mode,
           sessionId: makeSessionId(),
@@ -167,6 +211,39 @@ export const useLessonStore = create<LessonState>()(
           sentenceModeFor: null,
           masteredThisLesson: [],
           relearnCount: {},
+        });
+      },
+
+      pause: () => {
+        const s = get();
+        if (s.active && s.pausedAt === null && s.currentIndex < s.terms.length) {
+          set({ pausedAt: Date.now() });
+        }
+      },
+
+      resume: () => {
+        const s = get();
+        if (s.pausedAt === null || !s.active || s.ownerId !== useUserStore.getState().user?.id) return;
+        const idle = Math.max(0, Date.now() - s.pausedAt);
+        set({ pausedAt: null, startedAt: s.startedAt + idle, cardStartedAt: s.cardStartedAt + idle });
+      },
+
+      submitCard: (answer, next) => {
+        const s = get();
+        const term = s.terms[s.currentIndex];
+        if (!s.active || s.pausedAt !== null || !term || term.id !== answer.termId
+          || s.ownerId !== useUserStore.getState().user?.id) return;
+        const now = Date.now();
+        const timeMs = Math.max(0, now - (s.cardStartedAt || now));
+        set({
+          results: [...s.results, { ...answer, timeMs }],
+          currentIndex: s.currentIndex + Number(next !== 'sentence'),
+          sentenceModeFor: next === 'sentence' ? term.id : null,
+          cardStartedAt: now,
+          ...(next === 'retry' ? {
+            terms: [...s.terms, term],
+            relearnCount: { ...s.relearnCount, [term.id]: (s.relearnCount[term.id] ?? 0) + 1 },
+          } : {}),
         });
       },
 
@@ -237,24 +314,7 @@ export const useLessonStore = create<LessonState>()(
         });
       },
 
-      reset: (): void => {
-        set({
-          active: false,
-          pathId: null,
-          mode: 'lesson',
-          sessionId: '',
-          terms: [],
-          initialTermsCount: 0,
-          currentIndex: 0,
-          results: [],
-          startedAt: 0,
-          cardStartedAt: 0,
-          learnCardSeenForTerm: {},
-          sentenceModeFor: null,
-          masteredThisLesson: [],
-          relearnCount: {},
-        });
-      },
+      reset: () => set(emptyLesson()),
 
       totals: (): { xp: number; correct: number; total: number; ungraded: number; accuracy: number; avgTimeMs: number } => {
         const { results } = get();
@@ -271,43 +331,65 @@ export const useLessonStore = create<LessonState>()(
       },
     }),
     {
-      name: 'jargon-lesson-session',
+      name: lessonKey(account()),
       // Real localStorage in the browser so an interrupted lesson resumes; an
       // ephemeral in-memory store under vitest (MODE==='test') — real
       // localStorage bled state across tests and stalled the parallel suite.
       storage: createJSONStorage(() => {
-        if (typeof window !== 'undefined' && import.meta.env.MODE !== 'test') return localStorage;
         const mem = new Map<string, string>();
+        const local = typeof window !== 'undefined' && import.meta.env.MODE !== 'test';
         return {
-          getItem: (k) => mem.get(k) ?? null,
-          setItem: (k, v) => {
-            mem.set(k, v);
+          getItem(k) {
+            // Never claim an old shared-device snapshot for the next sign-in.
+            if (k === storagePrefix) return null;
+            try {
+              const value = local ? window.localStorage.getItem(k) : mem.get(k) ?? null;
+              // Catch malformed JSON here so even a broken slot hydrates as
+              // empty instead of leaving the previous account in memory.
+              if (value !== null) JSON.parse(value);
+              return value;
+            } catch { saved = false; return null; }
           },
-          removeItem: (k) => {
-            mem.delete(k);
+          setItem(k, v) {
+            if (k === storagePrefix) return;
+            try {
+              if (local) window.localStorage.setItem(k, v);
+              else mem.set(k, v);
+              saved = true;
+            } catch { saved = false; }
+          },
+          removeItem(k) {
+            if (k === storagePrefix) return;
+            try {
+              if (local) window.localStorage.removeItem(k);
+              else mem.delete(k);
+            } catch { saved = false; }
           },
         };
       }),
-      onRehydrateStorage: () => (state) => {
-        if (!state) return;
-        if (!Array.isArray(state.countedSessionIds)) {
-          state.countedSessionIds = [];
-        }
-        if (state.active) {
-          const isCorrupt =
-            !Array.isArray(state.terms) ||
-            state.terms.length === 0 ||
-            typeof state.currentIndex !== 'number' ||
-            state.currentIndex < 0 ||
-            !state.sessionId ||
-            !state.terms.every((t) => t && typeof t === 'object' && typeof t.id === 'string');
-          if (isCorrupt) {
-            state.reset();
-          }
-        }
+      merge: (snapshot, current) => {
+        // Zustand normally overlays saved fields on the current account. Here
+        // even a missing or partial snapshot must start with a clean slate.
+        const blank = { ...current, ...emptyLesson(), countedSessionIds: [] };
+        const owner = account();
+        const data = snapshot as Partial<LessonState> | undefined;
+        if (!owner || !data || (data.ownerId != null && data.ownerId !== owner)) return blank;
+        if (data.active && (data.ownerId !== owner || !Array.isArray(data.results) ||
+          !Array.isArray(data.terms) || !data.terms.length ||
+          typeof data.currentIndex !== 'number' || !Number.isSafeInteger(data.currentIndex) ||
+          data.currentIndex < 0 || data.currentIndex > data.terms.length ||
+          typeof data.sessionId !== 'string' || !data.sessionId ||
+          !data.terms.every(t => t && typeof t.id === 'string'))) return blank;
+        return {
+          ...blank, ...data,
+          countedSessionIds: Array.isArray(data.countedSessionIds) ? data.countedSessionIds : [],
+        };
       },
       partialize: (state) => ({
         active: state.active,
+        ownerId: state.ownerId,
+        pausedAt: state.pausedAt,
+        cardStartedAt: state.cardStartedAt,
         pathId: state.pathId,
         mode: state.mode,
         sessionId: state.sessionId,
@@ -326,3 +408,13 @@ export const useLessonStore = create<LessonState>()(
   )
 );
 
+// Auth initializes asynchronously. The storage adapter is synchronous, so the
+// next route sees only its own slot, including any pending final summary.
+useUserStore.subscribe?.(({ user }, previous) => {
+  if (user?.id === previous.user?.id) return;
+  const current = useLessonStore.getState();
+  if (current.ownerId === previous.user?.id) current.pause();
+  saved = true;
+  useLessonStore.persist.setOptions({ name: lessonKey(user?.id) });
+  void useLessonStore.persist.rehydrate();
+});

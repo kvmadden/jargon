@@ -1,3 +1,4 @@
+import { ExplainTerm } from '../practice/ExplainTerm';
 import { useEffect, useRef, useState } from 'react';
 import type { TermRow } from '../lib/database.types';
 import { PATH_META } from '../lib/database.types';
@@ -9,6 +10,7 @@ import { toSentenceCase } from '../lib/lesson-text';
 
 interface Props {
   term: TermRow;
+  learner?: string;
   /** Called when the user taps "got it, quiz me". Parent should advance to the quiz card. */
   onReady: () => void;
 }
@@ -27,7 +29,7 @@ const DIFFICULTY_LABEL: Record<1 | 2 | 3, string> = {
  * Layout: sticky breadcrumb + term up top, scrollable middle (full long_definition,
  * example, why_it_matters), sticky action button pinned at the bottom.
  */
-export function LearnCard({ term, onReady }: Props) {
+export function LearnCard({ term, learner, onReady }: Props) {
   const [advancing, setAdvancing] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -89,6 +91,8 @@ export function LearnCard({ term, onReady }: Props) {
         <p className="text-text-primary font-sans text-lg lg:text-xl leading-relaxed">
           {toSentenceCase(term.one_line_definition)}
         </p>
+
+        {learner && <div className="mt-4"><ExplainTerm term={term} user={learner}/></div>}
 
         {/* Sections with clear sentence-case headings and a soft hairline
             between them (Kevin, 2026-11-03). */}

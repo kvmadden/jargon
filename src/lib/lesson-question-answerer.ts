@@ -23,8 +23,18 @@ export function createLessonQuestionAnswerer(
   return async (input: LessonQuestionInput): Promise<LessonQuestionAnswer | null> => {
     if (supabaseClient) {
       try {
+        // A case has its own server-side source. Older servers decline a
+        // missing term_id instead of reasoning from an unrecognized label.
+        const caseId = /^case:([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(input.context.termId)?.[1];
+        if (input.context.termId.startsWith('case:') && !caseId) return null;
+        // Example lessons use the same restricted case endpoint. Keep the
+        // prefix so "example-methods-dpmo" never resolves to the DPMO case.
+        if (caseId?.startsWith('example-')) {
+          const { EXAMPLE_LESSONS } = await import('../practice/analytics/example-lessons');
+          if (!EXAMPLE_LESSONS.some(lesson => lesson.id === caseId)) return null;
+        }
         const result = await supabaseClient.functions.invoke('answer-lesson-question', {
-          body: {
+          body: caseId ? { case_id: caseId, question: input.question, cardMode: 'learn' } : {
             question: input.question,
             term_id: input.context.termId,
             cardMode: input.context.cardMode,

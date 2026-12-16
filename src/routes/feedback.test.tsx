@@ -253,6 +253,7 @@ describe('Feedback route', () => {
         asked_user_id: 'pilot-1',
       }),
     ]);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(answerProductFeedback)
       .mockRejectedValueOnce(new Error('network unavailable'))
       .mockResolvedValueOnce(undefined);
@@ -268,7 +269,10 @@ describe('Feedback route', () => {
       target: { value: 'Show the example before introducing the term.' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'save answer' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('network unavailable');
+    const failed = await screen.findByRole('alert');
+    expect(failed).toHaveTextContent('couldn’t save that. try again in a moment.');
+    expect(failed).not.toHaveTextContent('network unavailable');
+    expect(consoleError).toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'next' }));
     expect(screen.getByText('What would make lesson two clearer?')).toBeInTheDocument();
@@ -289,4 +293,41 @@ describe('Feedback route', () => {
     });
   });
 
+
+  it('shows plain words, not the raw error, when sending a reply or a question fails', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    useUserStore.setState({
+      user: { id: 'owner-1', email: 'owner@example.com' } as never,
+      session: {} as never,
+      loading: false,
+    });
+    vi.mocked(isJargonOwner).mockResolvedValue(true);
+    vi.mocked(listProductFeedback).mockResolvedValue([row({})]);
+    vi.mocked(listJargonPilots).mockResolvedValue([
+      { user_id: 'pilot-1', email: 'pilot@example.com', display_name: 'Pilot One', role: 'pilot' },
+    ]);
+    vi.mocked(replyToProductFeedback).mockRejectedValueOnce(new Error('rpc reply_to_feedback 500'));
+    vi.mocked(askJargonPilot).mockRejectedValueOnce(new Error('rpc ask_pilot permission denied'));
+
+    render(
+      <MemoryRouter>
+        <FeedbackRoute />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'inbox 1' }));
+    fireEvent.change(screen.getByLabelText('reply'), { target: { value: 'Thanks for this.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'send reply' }));
+    const replyAlert = await screen.findByRole('alert');
+    expect(replyAlert).toHaveTextContent('couldn’t save that. try again in a moment.');
+    expect(replyAlert).not.toHaveTextContent('rpc reply_to_feedback 500');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'ask' }));
+    fireEvent.click(screen.getByRole('button', { name: 'agent teach-back' }));
+    fireEvent.click(screen.getByRole('button', { name: 'send question' }));
+    const askAlert = await screen.findByRole('alert');
+    expect(askAlert).toHaveTextContent('couldn’t save that. try again in a moment.');
+    expect(askAlert).not.toHaveTextContent('permission denied');
+    expect(consoleError).toHaveBeenCalledTimes(2);
+  });
 });

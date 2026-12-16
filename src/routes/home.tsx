@@ -1,3 +1,6 @@
+import { PracticeResume } from '../practice/PracticeResume';
+import { PracticeEntry } from '../practice/entry';
+import { lessonTarget } from '../practice/lesson-target';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useUserStore } from '../stores/user-store';
@@ -125,10 +128,18 @@ function HomeContent() {
     }
   }
 
+  const resumable = lessonInProgress();
+  const resumeLabel = resumable?.summary ? `view ${resumable.mode} results` :
+    resumable ? `resume ${resumable.mode} · card ${resumable.card} of ${resumable.total}` : '';
+  const resumeLink = resumable && <Link className={SIDE_DOOR + ' mb-4'} to={resumable.to}>{resumeLabel} →</Link>;
+
+  const practice = user && <PracticeResume user={user.id} />;
+
   if (data.status === 'loading') {
     return (
-      <div className={PAGE} aria-busy="true" aria-label="loading home">
-        <div className="grid gap-4 lg:grid-cols-[5fr_4fr] lg:gap-8">
+      <div className={PAGE} aria-label="loading home">
+        {resumeLink}{practice}
+        <div className="grid gap-4 lg:grid-cols-[5fr_4fr] lg:gap-8" aria-busy="true">
           <div className="h-[192px] animate-pulse rounded-xl border border-border-default bg-surface-card motion-reduce:animate-none" />
           <div className="flex flex-col gap-3">
             <div className="h-[96px] animate-pulse rounded-xl border border-border-default bg-surface-card motion-reduce:animate-none" />
@@ -140,16 +151,16 @@ function HomeContent() {
   }
 
   if (data.status === 'error' || !picture) {
-    return <ErrorCard title="couldn't load today" onRetry={data.reload} />;
+    return <>{(resumeLink || practice) && <div className={PAGE}>{resumeLink}{practice}</div>}<ErrorCard title="couldn't load today" onRetry={data.reload} /></>;
   }
 
-  const resumable = lessonInProgress();
   const session = picture.session;
   const caughtUp = !resumable && session.due === 0;
   const canKeepGoing = caughtUp && picture.more.kind !== 'none';
-  const headline = resumable ? `card ${resumable.card} of ${resumable.total}` : continueHeadline(session);
-  const detail = resumable
-    ? 'you left a lesson part way. it picks up on the same card.'
+  const headline = resumable?.summary ? `${resumable.mode} complete` :
+    resumable ? `card ${resumable.card} of ${resumable.total}` : continueHeadline(session);
+  const detail = resumable?.summary ? 'your results are ready. open them to finish this session.' : resumable
+    ? `${resumable.card - 1} complete · ${resumable.total - resumable.card + 1} left in this ${resumable.mode}.`
     : caughtUp
       ? `${picture.nextReviewText ? `${picture.nextReviewText}. ` : ''}${
           picture.more.kind === 'lesson'
@@ -159,9 +170,9 @@ function HomeContent() {
               : 'nothing to study here yet.'
         }`
       : continueDetail(session, picture.newFrom, picture.practice);
-  const cardTo = caughtUp ? (canKeepGoing ? `${STUDY_PATH}?more=1` : '/words') : STUDY_PATH;
-  const cardAction = resumable
-    ? 'pick it up'
+  const cardTo = resumable ? resumable.to : caughtUp ? (canKeepGoing ? `${STUDY_PATH}?more=1` : '/words') : STUDY_PATH;
+  const cardAction = resumable?.summary ? 'view results' : resumable
+    ? `resume ${resumable.mode}`
     : caughtUp
       ? picture.more.kind === 'lesson'
         ? 'keep going'
@@ -198,7 +209,7 @@ function HomeContent() {
         <div className="flex flex-col gap-4">
           <Link
             to={cardTo}
-            aria-label={`${resumable ? 'continue the lesson' : 'continue'}: ${headline}. ${cardAction}`}
+            aria-label={resumeLabel || `continue: ${headline}. ${cardAction}`}
             className="group block rounded-xl border border-accent-jargon/60 p-6 transition-colors hover:border-accent-jargon focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon-hi lg:p-8"
             style={{ backgroundImage: 'linear-gradient(160deg, var(--accent-jargon-30), var(--accent-jargon-tint))' }}
           >
@@ -214,11 +225,13 @@ function HomeContent() {
             </span>
           </Link>
 
+          {practice}
+
           {shouldShowSelfPortrait && weeklyPortrait && (
             <SelfPortraitPanel data={weeklyPortrait} onDismiss={handleDismissSelfPortrait} />
           )}
 
-          {user && <LessonQuestionUpdateNotice userId={user.id} onOpenTerm={(termId) => navigate(`/term/${termId}`)} />}
+          {user && <LessonQuestionUpdateNotice userId={user.id} onOpenTerm={(termId) => navigate(lessonTarget(termId).href)} />}
 
           {(newTermCount > 0 || savedQuestions > 0) && (
             <div className="flex flex-wrap items-center gap-2">
@@ -269,7 +282,7 @@ function HomeContent() {
           <section aria-label="something else" className="hidden rounded-xl border border-border-default bg-surface-card p-6 lg:block">
             <h2 className="text-sm font-semibold text-text-primary">pick something else</h2>
             <div className="mt-3 flex flex-wrap gap-2">
-              {picture.reviewDue > 0 && (
+              {!resumable && picture.reviewDue > 0 && (
                 <Link to="/review" className={SIDE_DOOR}>
                   review only
                 </Link>
@@ -324,6 +337,7 @@ function HomeContent() {
           )}
         </section>
 
+        <PracticeEntry program={picture.topGoal?.goal.programId} words={upcoming?.terms} />
         <section aria-label="this week" className="rounded-xl border border-border-default bg-surface-card p-4 lg:p-6">
           <h2 className="text-sm font-semibold text-text-primary">this week</h2>
           <div className="mt-3 flex items-end gap-2 lg:gap-3" aria-hidden="true">

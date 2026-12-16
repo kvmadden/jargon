@@ -10,6 +10,15 @@ import { dayKey, loadGoals, programTermIds } from '../lib/plan';
 import { useLessonStore } from '../stores/lesson-store';
 import { useUserStore } from '../stores/user-store';
 
+// These route tests own a synthetic device plan. Keep reads and writes
+// inside the test even when a preview build has an account service configured.
+// plan-sync.test.ts exercises the transport and reconciliation separately.
+vi.mock('../lib/plan-sync', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../lib/plan-sync')>(),
+  fetchRemotePlan: vi.fn().mockResolvedValue('unavailable'),
+  pushRemotePlan: vi.fn().mockResolvedValue(true),
+}));
+
 vi.mock('../lib/data', () => ({
   fetchAllTerms: vi.fn(),
   fetchUserProgress: vi.fn(),

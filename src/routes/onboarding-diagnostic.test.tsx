@@ -145,5 +145,32 @@ describe('OnboardingDiagnostic route', () => {
       expect(screen.getByText(/no diagnostic terms available right now/i)).toBeInTheDocument();
     });
   });
-});
 
+  it('does not crash when the dictionary holds terms from paths outside the coding list', async () => {
+    // The terms table is shared by every domain. A brand-new learner gets all of it,
+    // including difficulty-1 terms on paths the 10-question check does not sample.
+    const outside = ['pmp-exam', 'ai-foundations', 'payer-pbm', 'cert-pl300'].map((path, i) => ({
+      ...MOCK_TERMS[0],
+      id: `outside-${i}`,
+      term: `Outside ${i}`,
+      path,
+      difficulty: 1,
+    }));
+    vi.mocked(fetchAllTerms).mockResolvedValue([...outside, ...MOCK_TERMS] as any);
+
+    render(
+      <MemoryRouter>
+        <OnboardingDiagnostic />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /take the 10-question check/i })).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /take the 10-question check/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/1\s*\/\s*10/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Outside \d/)).not.toBeInTheDocument();
+  });
+});

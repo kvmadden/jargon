@@ -257,12 +257,12 @@ test.describe('redesign', () => {
     expect(await page.evaluate(() => window.localStorage.getItem('jargon-invite-ok'))).toBeNull();
   });
 
-  test('the resumed banner shows only on the card a lesson was picked up on', async ({ page }) => {
+  test('resume on the same card after reload or pausing from the lesson', async ({ page }) => {
     await world(page);
     const lessonTerms = ['git-stash', 'git-clone', 'git-fetch', 'git-diff', 'git-fork'].map((id) => rows.find((r) => r.id === id)!);
     const lessonState = (currentIndex: number) => ({
       state: {
-        active: true, pathId: 'git-cli', mode: 'lesson', sessionId: 's1',
+        active: true, ownerId: USER, pausedAt: null, pathId: 'git-cli', mode: 'lesson', sessionId: 's1',
         terms: lessonTerms, initialTermsCount: 5, currentIndex, results: [],
         startedAt: Date.now(), cardStartedAt: Date.now(),
         learnCardSeenForTerm: { 'git-stash': true, 'git-clone': true },
@@ -276,7 +276,7 @@ test.describe('redesign', () => {
         window.localStorage.setItem(intro!, '1');
         window.sessionStorage.setItem('lesson-seeded', '1');
       }
-    }, ['jargon-lesson-session', JSON.stringify(lessonState(0)), `jargon:path-intro-seen:${USER}:git-cli`]);
+    }, [`jargon-lesson-session:${USER}`, JSON.stringify(lessonState(0)), `jargon:path-intro-seen:${USER}:git-cli`]);
 
     // A lesson from its first card: no banner there, and none on the second card.
     await page.goto('/lesson');
@@ -292,5 +292,131 @@ test.describe('redesign', () => {
     await page.goto('/lesson');
     await expect(page.getByText(/2 \/ 5/)).toBeVisible();
     await expect(page.getByTestId('resumed-banner')).toBeVisible();
+
+    await page.getByRole('button', { name: 'pause or exit lesson' }).click();
+    await page.getByRole('button', { name: 'pause and return to Today' }).click();
+    await expect(page).toHaveURL(/\/home$/);
+    await page.reload();
+    await page.getByRole('link', { name: /resume lesson · card 2 of 5/ }).click();
+    await expect(page.getByTestId('resumed-banner')).toHaveText('resumed at card 2 of 5');
   });
+});
+
+test('a short mix returns from Today with its explanation and finishes at the selected length', async ({ page }, info) => {
+  await world(page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  const capture = async (step: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(step + '.png') });
+  };
+  await page.goto('/practice?q=CPHQ');
+  await button('pause · set length').click();
+  await button('3').click();
+  await button(/^np$/).click();
+  await button('1 / 3 · pause').click();
+  await expect(page.getByRole('heading', { name: 'practice paused' })).toBeVisible();
+  await capture('pause');
+  await page.goto('/home');
+  await expect(page.getByTestId('continue-action')).toBeVisible();
+  const resume = page.getByRole('link', { name: /resume mixed practice · 1 of 3 answered/ });
+  await expect(resume).toBeVisible();
+  await capture('today');
+  await resume.click();
+  const feedback = page.getByRole('region', { name: 'mixed CPHQ practice' }).getByRole('status').first();
+  await expect(feedback).toBeInViewport({ ratio: 1 });
+  if (isPhone(page)) {
+    const bar = page.locator('nav[data-tab-bar]');
+    const top = await bar.evaluate(el => Math.min(el.getBoundingClientRect().top,
+      ...Array.from(el.querySelectorAll('a'), a => a.getBoundingClientRect().top)));
+    await expect.poll(() => feedback.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(top);
+  }
+  await expect(page.getByText(/already answered/)).toBeVisible();
+  await expect(button(/^np$/)).toBeDisabled();
+  await capture('feedback');
+  for (let n = 2; n <= 3; n++) {
+    await button('next question →').click();
+    await page.getByRole('region', { name: 'mixed CPHQ practice' }).locator('button[aria-pressed]').first().click();
+    await expect(button(n + ' / 3 · pause')).toBeVisible();
+  }
+  await button('next question →').click();
+  await expect(page.getByRole('heading', { name: 'set complete' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'set complete' })).toBeVisible();
+  await button('finish here').click();
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  await expect(page.getByRole('link', { name: /resume mixed practice/ })).toHaveCount(0);
+});
+
+test('a written answer survives closing only by choice and stays out of practice progress', async ({ page }, info) => {
+  await world(page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  await page.goto('/practice/coverage');
+  await button(/^your turn/).click();
+  const input = page.getByRole('textbox');
+  await input.fill('77.125');
+  await button('pause case').click();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('77.125');
+  await button('save draft on this device').click();
+  await expect(page.getByText('draft saved in this browser')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('draft.png') });
+  await page.goto('/practice');
+  await page.reload();
+  await page.getByRole('link', { name: /^resume case/ }).click();
+  await expect(input).toHaveValue('77.125');
+  expect(await page.evaluate(() => localStorage.getItem('jargon:practice:v1:user-owner'))).not.toContain('77.125');
+  await button('pause case').click();
+  await page.getByRole('link', { name: 'discard this answer and leave' }).click();
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('77.125');
+});
+
+test('a signed-out CPHQ learner keeps the diagnostic destination but no pasted text', async ({ page }) => {
+  await page.goto('/practice?q=CPHQ&challenge=1&note=discard');
+  await page.getByRole('button', { name: 'member sign in' }).click();
+  await expect(page.getByRole('button', { name: /send magic link/ })).toBeVisible();
+  await expect(page).toHaveURL(/\/?\?study=cphq-test$/);
+  // Simulate returning with the invited session, without sending a real email.
+  await world(page);
+  await page.reload();
+  await expect(page).toHaveURL(/\/practice\?q=CPHQ&challenge=1$/);
+  await expect(page.getByRole('button', { name: '7 questions' })).toBeVisible();
+});
+
+test('a seven-question checkpoint and skipped question return from Today', async ({ page }) => {
+  await world(page);
+  const button = (name: string | RegExp) => page.getByRole('button', { name });
+  await page.goto('/practice?q=CPHQ&challenge=1');
+  await button('7 questions').click();
+  await button('start A →').click();
+  await button('skip for now →').click();
+  await button(/^guess$/).click();
+  await button('← pause & return').click();
+  await page.goto('/home');
+  await page.getByRole('link', { name: /resume CPHQ form A · question 2 of 56/ }).click();
+  await expect(button(/^guess$/)).toHaveAttribute('aria-pressed', 'true');
+  await button('review 0 answered').click();
+  await button('question 7 blank').click();
+  await expect(button('check progress')).toBeVisible();
+  await expect(page.getByText(/best answer/i)).toHaveCount(0);
+});
+
+test('a wrong answer in an older tab cannot erase a number saved in a second tab', async ({ page, context }) => {
+  const other = await context.newPage();
+  await other.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
+  await other.route('**/rest/v1/product_feedback**', route => route.fulfill(json([])));
+  await world(page);
+  await world(other);
+  await page.goto('/practice/coverage');
+  await page.getByRole('button', { name: /^your turn/ }).click();
+  await other.goto('/practice/coverage');
+  await page.getByRole('textbox').fill('28');
+  await other.getByRole('textbox').fill('34');
+  await other.getByRole('button', { name: 'pause case' }).click();
+  await other.getByRole('button', { name: 'save draft on this device' }).click();
+  await expect(other.getByText('draft saved in this browser')).toBeVisible();
+  await page.getByRole('button', { name: 'check my answer' }).click();
+  await other.reload();
+  await expect(other.getByRole('textbox')).toHaveValue('34');
+  await page.getByRole('button', { name: 'reload saved case' }).click();
+  await expect(page.getByRole('textbox')).toHaveValue('34');
 });

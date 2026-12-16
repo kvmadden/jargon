@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { onboardingReturn } from '../lib/onboarding-return';
 import { useUserStore } from '../stores/user-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { fetchAllTerms } from '../lib/data';
@@ -27,7 +28,7 @@ const SEED_WRONG = 0.2;
  * Phase 2: 10 MC questions sampled from anchor terms (difficulty 1) balanced
  * across all 7 paths. Tracks correct/wrong per term.
  * Phase 3: write `user_progress` rows seeded with mastery=0.6/0.2 plus the
- * matching counters, set settings.diagnostic_completed=true, navigate /home.
+ * matching counters, set settings.diagnostic_completed=true, resume through the onboarding gate.
  */
 export default function OnboardingDiagnostic() {
   return (
@@ -39,6 +40,7 @@ export default function OnboardingDiagnostic() {
 
 function OnboardingDiagnosticContent() {
   const navigate = useNavigate();
+  const { destination } = onboardingReturn(useLocation().state);
   const user = useUserStore((s) => s.user);
   const ensureExists = useSettingsStore((s) => s.ensureExists);
   const update = useSettingsStore((s) => s.update);
@@ -84,7 +86,8 @@ function OnboardingDiagnosticContent() {
     const byPath: Record<PathId, TermRow[]> = {} as Record<PathId, never>;
     for (const p of ALL_PATHS) byPath[p] = [];
     for (const t of allTerms) {
-      if (t.difficulty === 1) byPath[t.path].push(t);
+      // The terms table holds every domain. The check samples the coding paths only.
+      if (t.difficulty === 1) byPath[t.path]?.push(t);
     }
 
     // Stable shuffle (Math.random) for variety across runs.
@@ -149,14 +152,14 @@ function OnboardingDiagnosticContent() {
       }
 
       await update(user.id, { diagnostic_completed: true });
-      navigate('/home', { replace: true });
+      navigate(destination, { replace: true });
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[diagnostic] save failed', err);
       // Even if seed write fails, still mark diagnostic done so the user isn't
       // stuck — they'll just start with empty progress.
       await update(user.id, { diagnostic_completed: true });
-      navigate('/home', { replace: true });
+      navigate(destination, { replace: true });
     }
   }
 
@@ -164,7 +167,7 @@ function OnboardingDiagnosticContent() {
     if (!user) return;
     await ensureExists(user.id);
     await update(user.id, { diagnostic_completed: true });
-    navigate('/home', { replace: true });
+    navigate(destination, { replace: true });
   }
 
   if (phase === 'saving') {

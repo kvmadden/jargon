@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { onboardingReturn } from '../lib/onboarding-return';
 import { useUserStore } from '../stores/user-store';
 import { useSettingsStore } from '../stores/settings-store';
 import { Wordmark } from '../components/wordmark';
@@ -16,6 +17,7 @@ export default function OnboardingGoals() {
 
 function OnboardingGoalsContent() {
   const navigate = useNavigate();
+  const { destination, diagnosticOptions } = onboardingReturn(useLocation().state);
   const user = useUserStore((s) => s.user);
   const ensureExists = useSettingsStore((s) => s.ensureExists);
   const update = useSettingsStore((s) => s.update);
@@ -33,7 +35,7 @@ function OnboardingGoalsContent() {
         goal_talk_to_family: talkToFamily,
       });
       markGoalsStepSeen(user.id);
-      navigate('/onboarding/diagnostic', { replace: true });
+      navigate('/onboarding/diagnostic', diagnosticOptions);
     } finally {
       setBusy(false);
     }
@@ -53,7 +55,7 @@ function OnboardingGoalsContent() {
         diagnostic_completed: true,
       });
       markGoalsStepSeen(user.id);
-      navigate('/home', { replace: true });
+      navigate(destination, { replace: true });
     } finally {
       setBusy(false);
     }

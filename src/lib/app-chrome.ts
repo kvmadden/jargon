@@ -31,7 +31,7 @@ export interface Place {
 
 export const PLACES: readonly Place[] = [
   { id: 'today', label: 'today', to: '/home', owns: [/^\/home\/?$/, /^\/review\/?$/] },
-  { id: 'plan', label: 'plan', to: '/plan', owns: [/^\/plan\/?$/, /^\/program\//] },
+  { id: 'plan', label: 'plan', to: '/plan', owns: [/^\/plan\/?$/, /^\/program\//, /^\/practice(\/|$)/] },
   {
     id: 'words',
     label: 'words',

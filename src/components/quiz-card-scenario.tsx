@@ -64,6 +64,12 @@ export function QuizCardScenario({ term, scenario, onAnswer, onUseInSentence }: 
   const [pickedOrigIndex, setPickedOrigIndex] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
+  const submitted = useRef(false);
+  function finish(outcome: 'correct' | 'wrong') {
+    if (submitted.current) return;
+    submitted.current = true;
+    onAnswer(outcome);
+  }
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Defensive cleanup — if the parent unmounts (user exits lesson) during
@@ -83,6 +89,7 @@ export function QuizCardScenario({ term, scenario, onAnswer, onUseInSentence }: 
     setPickedOrigIndex(origIndex);
     const correct = origIndex === scenario.correctIndex;
     setRevealed(true);
+    if (correct && scenario.why) return;
     if (correct) {
       advanceTimerRef.current = setTimeout(() => {
         advanceTimerRef.current = null;
@@ -162,9 +169,21 @@ export function QuizCardScenario({ term, scenario, onAnswer, onUseInSentence }: 
           );
         })}
       </div>
+      {revealed && scenario.why && (
+        <div role="status" className="mt-3 rounded-xl border border-border-default bg-surface-card p-4">
+          <h3 className="font-semibold text-text-primary">what decided it</h3>
+          <p className="mt-2 text-base leading-relaxed text-text-primary">{scenario.why}</p>
+          {!isWrong && (
+            <button type="button" onClick={() => finish('correct')}
+              className="mt-3 w-full min-h-[48px] rounded-lg bg-accent-jargon/[0.14] font-semibold text-accent-jargon-hi">
+              continue →
+            </button>
+          )}
+        </div>
+      )}
       {/* Teach panel on wrong answer — requires "got it →" tap to advance */}
       {revealed && isWrong && (
-        <QuizTeachPanel term={term} onContinue={() => onAnswer('wrong')} />
+        <QuizTeachPanel term={term} onContinue={() => finish('wrong')} />
       )}
       {revealed && pickedOrigIndex === scenario.correctIndex && onUseInSentence && (
         <button

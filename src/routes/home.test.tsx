@@ -26,6 +26,15 @@ vi.mock('react-router-dom', async (importOriginal) => {
 });
 
 // Mock data-fetching module
+// These route tests own a synthetic device plan. Keep reads and writes
+// inside the test even when a preview build has an account service configured.
+// plan-sync.test.ts exercises the transport and reconciliation separately.
+vi.mock('../lib/plan-sync', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../lib/plan-sync')>(),
+  fetchRemotePlan: vi.fn().mockResolvedValue('unavailable'),
+  pushRemotePlan: vi.fn().mockResolvedValue(true),
+}));
+
 vi.mock('../lib/data', () => ({
   fetchAllTerms: vi.fn(),
   fetchUserProgress: vi.fn(),
@@ -199,4 +208,17 @@ describe('Home route', () => {
     expect(screen.getByText(/next review in about 2 days/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /review anyway/i })).toHaveAttribute('href', '/study?more=1');
   });
+});
+
+it('links to the paused diagnostic when Today is offline, without another account’s bookmarks', async () => {
+  const { rememberSet } = await import('../practice/assessment/bookmarks');
+  useUserStore.setState({ user: { id: 'resume-test' } as any });
+  vi.mocked(fetchAllTerms).mockReturnValue(new Promise(() => {}));
+  const mark = { id: 'test', cursor: 6, length: 56, interval: 7, form: 0 as const };
+  rememberSet('resume-test', mark.id, mark);
+  rememberSet('other', mark.id, { ...mark, cursor: 40 });
+  render(<MemoryRouter><Home /></MemoryRouter>);
+  expect(screen.getByRole('link', { name: /resume CPHQ form A · question 7 of 56/ }))
+    .toHaveAttribute('href', '/practice?challenge=1&resume=1');
+  expect(screen.queryByText(/question 41/)).toBeNull();
 });

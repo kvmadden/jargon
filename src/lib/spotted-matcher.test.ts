@@ -27,6 +27,8 @@ function makeTerm(id: string, term: string, overrides: Partial<TermRow> = {}): T
     source: 'curated',
     reviewed_at: null,
     reviewed_by: null,
+    etymology: null,
+    etymology_generated_at: null,
     created_at: '2026-01-01T00:00:00Z',
     ...overrides,
   };
@@ -44,6 +46,8 @@ function makeProgress(termId: string, mastery: number, correct: number): UserPro
     mastery_score: mastery,
     next_review_at: null,
     srs_interval_days: 1,
+    ease_factor: 2,
+    lapse_count: 0,
     created_at: '2026-05-05T00:00:00Z',
     updated_at: '2026-05-05T00:00:00Z',
   };
@@ -412,5 +416,38 @@ describe('findSpottedMatches — boundary defect fixes', () => {
     // Existing hyphen and slash canonical terms
     expect(findSpottedMatches('git cherry-pick', [cherryPick], {})).toHaveLength(1);
     expect(findSpottedMatches('BIOS/UEFI legacy', [biosUefi], {})).toHaveLength(1);
+  });
+});
+
+describe('spotted glossary aliases', () => {
+  it.each([
+    ['PR','pull request'], ['PDC','proportion of days covered'],
+    ['SUPD','Statin Use in Persons with Diabetes'], ['CMR','MTM comprehensive medication review'],
+    ['MLR','medical loss ratio'], ['WAC','wholesale acquisition cost'],
+    ['AMP','average manufacturer price'], ['LCM','lifecycle management'],
+    ['WBS','work breakdown structure'], ['PV','planned value'], ['EV','earned value'],
+    ['CPI','cost performance index'], ['SPI','schedule performance index'],
+    ['EAC','estimate at completion'],
+  ])('recognizes %s in either spelling and counts one distinct concept', (short, full) => {
+    const term = makeTerm('x', full + ' (' + short + ')');
+    const input = [short,full,term.term,short.toLowerCase() + '123'].join(', ');
+    const hits = findSpottedMatches(input,[term],{});
+    expect(hits.map(h => h.matched)).toEqual([short,full,term.term]);
+    expect(hits.every(h => input.slice(h.start,h.end) === h.matched && h.termId === term.id)).toBe(true);
+    expect(summarizeMatches(hits).totalDictionaryHits).toBe(1);
+  });
+
+  it('respects direct terms and avoids treating qualifiers as synonyms', () => {
+    const terms = [makeTerm('role','RLS (row-level security)'), makeTerm('direct','RLS'),
+      makeTerm('db','schema (database)'), makeTerm('pbm-mac-list','maximum allowable cost (MAC) list')];
+    const hits = findSpottedMatches('RLS limits row-level security checks. database and MAC list.',terms,{});
+    expect(hits.map(t => t.termId)).toEqual(['direct','role','pbm-mac-list']);
+    expect(hits.map(t => t.matched)).toEqual(['RLS','row-level security','MAC']);
+  });
+
+  it('uses an expansion only when its abbreviation names the whole term', () => {
+    const expansion = { parts: [{ kind: 'letters' as const, abbr: 'RAG', expansion: 'retrieval-augmented generation' }] };
+    const terms = [makeTerm('rag','RAG',{ expansion }),makeTerm('pipeline','RAG pipeline',{ expansion })];
+    expect(findSpottedMatches('retrieval-augmented generation',terms,{}).map(t => t.termId)).toEqual(['rag']);
   });
 });

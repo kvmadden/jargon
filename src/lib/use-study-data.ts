@@ -25,8 +25,19 @@ export interface StudyData {
   reload: () => void;
 }
 
+export interface StudyDataOptions {
+  /**
+   * Use the dictionary already held in memory, however old, and fetch it only
+   * when nothing is held. For a screen opened straight after a study sitting
+   * (the lesson summary), where a refetch of every term is wasted work and the
+   * words have not changed.
+   */
+  reuseTerms?: boolean;
+}
+
 /** Terms, progress, streak, profile and the plan, loaded once for a screen. */
-export function useStudyData(): StudyData {
+export function useStudyData(options?: StudyDataOptions): StudyData {
+  const reuseTerms = options?.reuseTerms ?? false;
   const user = useUserStore((s) => s.user);
   const [status, setStatus] = useState<StudyData['status']>('loading');
   const [terms, setTerms] = useState<TermRow[]>([]);
@@ -72,7 +83,7 @@ export function useStudyData(): StudyData {
     (async () => {
       try {
         const [t, p, s, pr] = await Promise.all([
-          fetchAllTerms(),
+          fetchAllTerms(reuseTerms ? { ttlMs: Number.POSITIVE_INFINITY } : undefined),
           fetchUserProgress(userId),
           fetchStreakLog(userId),
           fetchUserProfile(userId).catch(() => null),
@@ -91,7 +102,7 @@ export function useStudyData(): StudyData {
     return () => {
       cancelled = true;
     };
-  }, [userId, token]);
+  }, [userId, token, reuseTerms]);
 
   const setGoals = useCallback(
     (next: PlanGoal[]) => {

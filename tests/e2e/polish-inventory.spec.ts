@@ -18,6 +18,13 @@ import { parseTermInserts, uniqueById } from '../../scripts/lib/seed-terms.mjs';
 const OUT = process.env.JARGON_INVENTORY_DIR;
 test.skip(!OUT, 'set JARGON_INVENTORY_DIR to take the inventory');
 
+// Optional: one viewport (JARGON_INVENTORY_VIEWPORT=1024x768) and one colour
+// scheme (JARGON_INVENTORY_SCHEME=dark) for a before and after comparison.
+const VIEWPORT = process.env.JARGON_INVENTORY_VIEWPORT?.match(/^(\d+)x(\d+)$/);
+if (VIEWPORT) test.use({ viewport: { width: Number(VIEWPORT[1]), height: Number(VIEWPORT[2]) } });
+const SCHEME = process.env.JARGON_INVENTORY_SCHEME === 'dark' ? 'dark' : 'light';
+test.use({ colorScheme: SCHEME });
+
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const seed: any[] = [...uniqueById(parseTermInserts(readFileSync(path.join(ROOT, 'supabase/seed.sql'), 'utf8'))).values()];
 const domainOf = (r: any) => (String(r.id).startsWith('aid-') || String(r.path).startsWith('ai-') ? 'ai' : 'coding');
@@ -183,6 +190,9 @@ async function seedLesson(page: Page, l: LessonSeed) {
   }));
   const state = {
     active: true,
+    ownerId: 'user-owner',
+    pausedAt: null,
+    cardStartedAt: Date.now(),
     pathId: l.pathId,
     mode: l.mode ?? 'lesson',
     sessionId: 'inventory-session',
@@ -200,7 +210,7 @@ async function seedLesson(page: Page, l: LessonSeed) {
   await page.addInitScript(
     ({ s, pathId, intro }) => {
       if (!sessionStorage.getItem('inventory-seeded')) {
-        localStorage.setItem('jargon-lesson-session', JSON.stringify({ state: s, version: 0 }));
+        localStorage.setItem(`jargon-lesson-session:${s.ownerId}`, JSON.stringify({ state: s, version: 0 }));
         sessionStorage.setItem('inventory-seeded', '1');
       }
       if (intro && pathId) localStorage.setItem(`jargon:path-intro-seen:user-owner:${pathId}`, '1');
@@ -472,6 +482,28 @@ test.describe('inventory: around the app', () => {
     await shot(page, '22-search-none');
   });
 
+  test('feedback, a check-in answer that fails to save', async ({ page }) => {
+    await world(page, { seen: GIT_SEEN });
+    const now = '2026-12-08T12:00:00.000Z';
+    const question = {
+      id: 'question-1', kind: 'question', category: 'question', message: 'What felt clearest in your first lesson?',
+      prompt_label: 'first lesson', author_user_id: 'owner-1', asked_user_id: 'user-owner', answer: null, answered_at: null,
+      owner_reply: null, owner_replied_at: null, resulted_in: null, resulted_in_at: null, acknowledged_at: null,
+      screenshot_data: null, screen: null, context: {}, status: 'open', created_at: now, updated_at: now,
+    };
+    await page.route('**/rest/v1/rpc/is_jargon_owner', (r) => r.fulfill(json(false)));
+    await page.route('**/rest/v1/product_feedback**', (r) => r.fulfill(json([question])));
+    await page.route('**/rest/v1/rpc/answer_product_feedback', (r) =>
+      r.fulfill(json({ message: 'function answer_product_feedback(uuid, text) rpc 42501 permission denied', code: '42501' }, 403)),
+    );
+    await page.goto('/feedback');
+    await page.getByRole('tab', { name: /check-in/ }).click();
+    await page.getByPlaceholder('just ramble. no polish needed.').fill('The examples felt concrete.');
+    await page.getByRole('button', { name: 'save answer' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await shot(page, '60-feedback-failed-save');
+  });
+
   test('settings and profile', async ({ page }) => {
     await world(page, { seen: GIT_SEEN, streakDays: 4 });
     await page.goto('/settings');
@@ -632,11 +664,12 @@ test.describe('inventory: a lesson', () => {
     await shot(page, '46-lesson-diagram');
   });
 
-  test('leave sheet', async ({ page }) => {
+  test('pause and discard options', async ({ page }) => {
     await world(page, {});
     await seedLesson(page, { pathId: 'git-cli', termIds: ['git-stash', 'git-clone', 'git-fetch', 'git-diff', 'git-fork'], learnSeen: ['git-stash'] });
     await page.goto('/lesson');
-    await page.getByRole('button', { name: 'exit lesson' }).click();
+    await page.getByRole('button', { name: 'pause or exit lesson' }).click();
+    await expect(page.getByRole('dialog', { name: 'pause lesson?' })).toBeVisible();
     await page.waitForTimeout(500);
     await shot(page, '47-lesson-leave-sheet');
   });

@@ -1,3 +1,4 @@
+import { PracticeEntry } from '../practice/entry';
 import { ErrorCard } from '../components/error-card';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -256,6 +257,7 @@ function PlanContent() {
         </div>
 
         <div className="flex flex-col gap-3">
+          <PracticeEntry plan />
           {!ascentOpen ? (
             <button type="button" onClick={() => setAscentOpen(true)} className={`${QUIET_BUTTON} self-start`}>
               bring in a cert plan from ascent

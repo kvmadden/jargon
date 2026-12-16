@@ -1,0 +1,83 @@
+import type { Model } from './model';
+
+export const codeModels: Record<string, Model> = {
+  'code-branch': {
+    kind: 'gate',
+    ask: 'main and pilot started together. each branch can add its own distinct commit. what happens if main accepts fast-forward merges only?',
+    a: ['main since the split', 'no commits', 'one fix'],
+    b: ['pilot since the split', 'one chart', 'no commits'],
+    results: [
+      ['fast-forward', 'main can move directly to the chart commit because pilot contains the entire history of main.'],
+      ['same tip', 'both names still point at the same commit. there is nothing to bring across.'],
+      ['histories split', 'pilot lacks the fix on main. even a chart in a different file cannot move main forward in one step here.'],
+      ['pilot behind', 'main already contains every pilot commit. merging pilot into main would leave the fix in place.'],
+    ],
+    lanes: [1, 1, 0, 1],
+  },
+  'code-review': {
+    kind: 'gate',
+    ask: 'the release rule requires both approval and a passing test on the exact revision under review. revision 12 is current. what still needs to happen?',
+    a: ['approved revision', '11', '12'],
+    b: ['tested successfully', '12', '11'],
+    results: [
+      ['review needed', 'the test covers the current change. ask the reviewer to inspect what changed after revision 11.'],
+      ['both stale', 'the two checks agree with each other but cover an older revision. repeat both.'],
+      ['ready to merge', 'the reviewer and test runner evaluated the same current revision. the two release checks are satisfied.'],
+      ['run tests', 'the reviewer saw the latest version. the test result belongs to older code.'],
+    ],
+    lanes: [0, 0, 1, 0],
+  },
+  'code-api': {
+    kind: 'gate',
+    ask: 'a shop receives two identical ticket requests. it creates one ticket per unique operation key. change the buyer’s intent and the second key. does the count match?',
+    a: ['buyer’s intent', 'retry one order', 'buy two orders'],
+    b: ['second request', 'new key', 'reuse key'],
+    results: [
+      ['one too many', 'two keys produce two tickets. the buyer wanted only one and was checking a missing reply.'],
+      ['one ticket', 'the shop recognizes the repeat attempt and returns the original ticket.'],
+      ['two tickets', 'the second purchase is intentional. its own key lets the shop honor both orders.'],
+      ['one too few', 'reusing the key collapses a genuine second order into the first. identical items can represent different purchases.'],
+    ],
+    lanes: [0, 1, 1, 0],
+  },
+  'code-data': {
+    kind: 'meter',
+    ask: 'a SQL left join starts with three clinics. two have one visit each. change the visits at the third clinic. how many rows does COUNT(*) see?',
+    label: 'visits at clinic three', unit: '',
+    points: [[0, 3], [1, 3], [2, 4], [3, 5], [4, 6], [5, 7]],
+    result: 'joined rows', suffix: '', reference: 3,
+    note: 'the line marks three clinics. zero visits still leaves one row for clinic three. its first visit replaces that empty match. each extra visit adds another row.',
+  },
+  'code-cache': {
+    kind: 'meter',
+    ask: 'a branch directory receives 600 lookups per minute. each cache miss makes one request to the source, which can handle 180 per minute. when does the load fit?',
+    label: 'cache hit rate', unit: '%',
+    points: [[40, 360], [50, 300], [60, 240], [70, 180], [80, 120], [90, 60]],
+    result: 'source requests', suffix: ' / min', reference: 180,
+    note: 'multiply 600 by the miss rate. at 70% hits the source is exactly at capacity. before extending cache lifetime, check how fresh the directory must be.',
+  },
+  'code-reliability': {
+    kind: 'meter',
+    ask: 'an upload service promises 99.5% success over 20,000 requests. earlier failures total 40. after a second outage, what share of the budget have both incidents used?',
+    label: 'additional failures', unit: '',
+    points: [[0, 40], [20, 60], [40, 80], [60, 100], [80, 120], [100, 140]],
+    result: 'total budget used', suffix: '%', reference: 100,
+    note: '0.5% of 20,000 allows 100 failures. add the earlier 40 before checking the line. using 120% of the budget means 20 failures beyond the allowance.',
+  },
+  'code-async': {
+    kind: 'meter',
+    ask: '90 reports are waiting. nine more arrive each minute. each worker can finish three per minute. how much work remains after five minutes at steady rates?',
+    label: 'workers on duty', unit: '',
+    points: [[1, 120], [2, 105], [3, 90], [4, 75], [5, 60], [6, 45]],
+    result: 'reports waiting', suffix: '', reference: 90,
+    note: 'the line marks the starting queue. 45 reports arrive in five minutes and each worker finishes 15. three workers hold steady. a fourth starts clearing the backlog.',
+  },
+  'code-sprint': {
+    kind: 'meter',
+    ask: 'a team has 36 person-days available for the sprint. its planned features need 26. how much room remains for feature work as support demand changes?',
+    label: 'support work', unit: ' days',
+    points: [[2, 34], [6, 30], [10, 26], [14, 22], [18, 18], [22, 14]],
+    result: 'feature capacity', suffix: ' days', reference: 26,
+    note: 'subtract support work from 36. ten person-days of support leaves no slack. beyond that, discuss which optional work can move while preserving the sprint goal.',
+  },
+} as const;

@@ -50,6 +50,29 @@ describe('OnboardingGoals route', () => {
     expect(screen.getByText('talk to dev family without flinching')).toBeInTheDocument();
   });
 
+  it('continues to the diagnostic with only the requested practice key', async () => {
+    const state = { study: 'mc-pdc', unrelated: 'discard' };
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/onboarding/goals', state }]}>
+        <OnboardingGoals />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /let’s go/i }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/onboarding/diagnostic', {
+      replace: true, state: { study: 'mc-pdc' },
+    }));
+  });
+
+  it('resumes the guarded case after an explicit skip', async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/onboarding/goals', state: { study: 'ai-review' } }]}>
+        <OnboardingGoals />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /skip for now/i }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/practice/ai-review?path=interview', { replace: true }));
+  });
+
   it('submits goals when clicking let\'s go', async () => {
     render(
       <MemoryRouter>

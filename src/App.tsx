@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { studySignIn } from './practice/study-path';
+import { onboardingState } from './lib/onboarding-return';
 import { useUserStore } from './stores/user-store';
 import { useSettingsStore } from './stores/settings-store';
 import { fetchStreakLog, fetchUserProfile } from './lib/data';
@@ -58,6 +60,7 @@ const Atlas = lazy(() => import('./routes/atlas'));
 const Questions = lazy(() => import('./routes/questions'));
 const DeleteAccount = lazy(() => import('./routes/delete-account'));
 const Feedback = lazy(() => import('./routes/feedback'));
+const Practice = lazy(() => import('./routes/practice'));
 const GuidedProgram = lazy(() => import('./routes/guided-program'));
 // 2026-12-01: /showcase, a public replay of one personalized explanation for a
 // made-up person. no auth, no data reads, no model calls.
@@ -84,6 +87,7 @@ function RouteFallback() {
  * that had to be kept in sync — now the server is the single source of truth.
  */
 function AuthGate({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
   const user = useUserStore((s) => s.user);
   const loading = useUserStore((s) => s.loading);
   if (loading) {
@@ -93,7 +97,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) return <Navigate to={studySignIn(location.pathname, location.search)} replace />;
   return <>{children}</>;
 }
 
@@ -102,6 +106,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 export { checkAndRefillStreakFreezes, DEFAULT_FREEZE_CAP };
 
 function NeedsOnboarding({ children }: { children: React.ReactNode }) {
+  const studyState = onboardingState(useLocation());
   const user = useUserStore((s) => s.user);
   const settings = useSettingsStore((s) => s.settings);
   const loadSettings = useSettingsStore((s) => s.load);
@@ -150,15 +155,15 @@ function NeedsOnboarding({ children }: { children: React.ReactNode }) {
   // would force a redo of toggles they already set. Pre-deploy review B3.
   if (!settings || !settings.diagnostic_completed) {
     if (!user || !hasSeenGoalsStep(user.id)) {
-      return <Navigate to="/onboarding/goals" replace />;
+      return <Navigate to="/onboarding/goals" state={studyState} replace />;
     }
-    return <Navigate to="/onboarding/diagnostic" replace />;
+    return <Navigate to="/onboarding/diagnostic" state={studyState} replace />;
   }
   // Order: goals → diagnostic → profile → home. Profile is the only optional step
   // (skip = canonical mode), but we still gate on it being seen so a returning
   // user without a profile row doesn't get repeatedly bounced into the form.
   if (!profileStepDone) {
-    return <Navigate to="/onboarding/profile" replace />;
+    return <Navigate to="/onboarding/profile" state={studyState} replace />;
   }
   return <>{children}</>;
 }
@@ -293,6 +298,16 @@ export default function App() {
                 <AuthGate>
                   <NeedsOnboarding>
                     <Plan />
+                  </NeedsOnboarding>
+                </AuthGate>
+              }
+            />
+            <Route
+              path="/practice/:caseId?"
+              element={
+                <AuthGate>
+                  <NeedsOnboarding>
+                    <Practice />
                   </NeedsOnboarding>
                 </AuthGate>
               }

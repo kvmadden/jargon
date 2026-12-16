@@ -18,6 +18,7 @@ import { LivedIconPanel } from '../components/lived-icon-panel';
 import { DEFAULT_DOMAIN, asDomain } from '../lib/domains';
 import type { IngestionCadence, UserProfileRow } from '../lib/database.types';
 import { ErrorBoundary } from './error-boundary';
+import { isJargonOwner } from '../features/feedback/data';
 // refill logic is shared with App via ../lib/streak-freeze (single source of truth).
 import { checkAndRefillStreakFreezes } from '../lib/streak-freeze';
 import { disableReminder, enableReminder, reminderEnabled, reminderSupport, type ReminderSupport } from '../lib/push-reminders';
@@ -63,6 +64,22 @@ function SettingsContent() {
   const pushToast = useToastStore((s) => s.push);
 
   const [pulling, setPulling] = useState(false);
+  // The diagnostic panel is for the owner and for development builds only.
+  const [isOwner, setIsOwner] = useState(false);
+  const showDiagnostic = import.meta.env.DEV || isOwner;
+  useEffect(() => {
+    let cancelled = false;
+    isJargonOwner()
+      .then((owner) => {
+        if (!cancelled) setIsOwner(owner);
+      })
+      .catch(() => {
+        /* not the owner, or the check is unreachable: keep it hidden */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // Stage B+1 — translator block state.
   const [profile, setProfile] = useState<UserProfileRow | null>(null);
   const [profileLoaded, setProfileLoaded] = useState(false);
@@ -695,21 +712,24 @@ function SettingsContent() {
           </p>
         </section>
 
-        {/* Section: diagnostic — post-deploy reachability + version surface */}
-        <section>
-          <h2 className="text-xs uppercase tracking-wider text-text-muted px-1 mb-3">
-            diagnostic
-          </h2>
-          <DiagnosticPanel
-            activeDomain={asDomain(profile?.active_domain ?? DEFAULT_DOMAIN)}
-            homeDomain={asDomain(profile?.home_domain ?? DEFAULT_DOMAIN)}
-          />
-          <p className="text-xs text-text-muted px-1 mt-3 leading-relaxed">
-            shows what the client thinks is deployed. ping the edge function
-            if a personalization renders stale or you suspect the auth gate
-            is mis-wired.
-          </p>
-        </section>
+        {/* Section: diagnostic, for the owner and development builds only. A
+            learner has nothing to do with a prompt version or a ping. */}
+        {showDiagnostic && (
+          <section>
+            <h2 className="text-xs uppercase tracking-wider text-text-muted px-1 mb-3">
+              diagnostic
+            </h2>
+            <DiagnosticPanel
+              activeDomain={asDomain(profile?.active_domain ?? DEFAULT_DOMAIN)}
+              homeDomain={asDomain(profile?.home_domain ?? DEFAULT_DOMAIN)}
+            />
+            <p className="text-xs text-text-muted px-1 mt-3 leading-relaxed">
+              shows what the client thinks is deployed. ping the edge function
+              if a personalization renders stale or you suspect the auth gate
+              is mis-wired.
+            </p>
+          </section>
+        )}
 
         {/* Section: daily reminder. One switch. Web push reaches an iPhone
             only from the Home Screen app, so a browser tab gets the reason

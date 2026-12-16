@@ -1,3 +1,4 @@
+import { PracticeEntry } from '../practice/entry';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLessonStore } from '../stores/lesson-store';
@@ -51,7 +52,14 @@ function LessonSummaryContent() {
   const user = useUserStore((s) => s.user);
   const lesson = useLessonStore();
   const totals = lesson.totals();
-  const study = useStudyData();
+  // The dictionary is already held from the study sitting that just ended.
+  const study = useStudyData({ reuseTerms: true });
+  const ownsLesson = !!user && lesson.ownerId === user.id && lesson.active;
+  const complete = ownsLesson && lesson.results.length > 0 && lesson.terms.length > 0 &&
+    (lesson.currentIndex === lesson.terms.length || lesson.hasCounted(lesson.sessionId));
+  useEffect(() => {
+    if (user && !complete) navigate(ownsLesson ? '/lesson' : '/home', { replace: true });
+  }, [user, complete, ownsLesson, navigate]);
 
   const [streakDays, setStreakDays] = useState<number | null>(null);
   const [bonusXp, setBonusXp] = useState(0);
@@ -76,7 +84,7 @@ function LessonSummaryContent() {
 
   useEffect(() => {
     let cancelled = false;
-    if (!user || !lesson.sessionId || lesson.results.length === 0) return;
+    if (!user || !complete || !lesson.sessionId) return;
 
     const sessionId = lesson.sessionId;
     const lessonXp = totals.xp + XP.LESSON_COMPLETE;
@@ -156,7 +164,7 @@ function LessonSummaryContent() {
       if (levelUpTimer) clearTimeout(levelUpTimer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, lesson.sessionId]);
+  }, [user, lesson.sessionId, complete]);
 
   /**
    * Path-mastery detection. Re-fetch path terms + user progress after a lesson
@@ -168,7 +176,7 @@ function LessonSummaryContent() {
    * Pinned to lesson.sessionId + pathId so this fires once per finished lesson.
    */
   useEffect(() => {
-    if (!user || !lesson.pathId) return;
+    if (!user || !complete || !lesson.pathId) return;
     if (lesson.results.length === 0) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -197,12 +205,14 @@ function LessonSummaryContent() {
       if (timer) clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, lesson.sessionId]);
+  }, [user, lesson.sessionId, complete]);
 
   const termsMissed = useMemo(
     () => lesson.results.filter((r) => r.outcome === 'wrong'),
     [lesson.results],
   );
+
+  if (!complete) return null;
 
   function termById(id: string) {
     return lesson.terms.find((t) => t.id === id);
@@ -216,12 +226,18 @@ function LessonSummaryContent() {
   // back to a literal "review" string instead.
   const isReview = lesson.mode === 'review';
 
+  function stillCurrent() {
+    const current = useLessonStore.getState();
+    return current.sessionId === lesson.sessionId && current.ownerId === user?.id;
+  }
+
   async function nextLesson() {
     if (!user) return;
     const [pathTerms, prog] = await Promise.all([
       fetchPathTerms(pathId),
       fetchUserProgress(user.id),
     ]);
+    if (!stillCurrent()) return;
     const difficulty = computeStartingDifficulty(pathTerms, prog);
     const picked = selectLessonTerms({
       pathId,
@@ -254,6 +270,7 @@ function LessonSummaryContent() {
         fetchUserProgress(user.id),
         fetchUserProfile(user.id).catch(() => null),
       ]);
+      if (!stillCurrent()) return;
       const activePathSet = new Set(
         pathsForLearningContext(
           asDomain(profile?.active_domain),
@@ -275,6 +292,7 @@ function LessonSummaryContent() {
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error('[lesson-summary] nextReview check failed:', err);
+      if (!stillCurrent()) return;
       lesson.reset();
       navigate('/home');
     }
@@ -301,7 +319,7 @@ function LessonSummaryContent() {
         <button
           type="button"
           onClick={back}
-          className="w-10 h-10 rounded-md flex items-center justify-center text-text-secondary text-lg active:bg-surface-card transition-colors min-w-[44px] min-h-[44px]"
+          className="bg-bg-base rounded-md flex items-center justify-center text-text-secondary text-lg active:bg-surface-card transition-colors min-w-[44px] min-h-[44px]"
           aria-label="back to home"
         >
           ‹
@@ -524,6 +542,9 @@ function LessonSummaryContent() {
           )}
         </section>
 
+        <PracticeEntry terms={lesson.terms.map(t => t.id)}
+          words={[...lesson.terms].sort((a,b) => Number(termsMissed.some(r => r.termId === b.id))
+            - Number(termsMissed.some(r => r.termId === a.id)))} />
         {/* Continue CTA — bottom-anchored via mt-auto on its container.
             Review mode reroutes to /review (when more are due) or /home
             (when nothing's left), and the label changes accordingly. */}
