@@ -39,6 +39,7 @@ export function StandardKey({ onNext }: { onNext: () => void }) {
     [g.number, 'Document number · AI management systems'],
     [String(g.year), 'Year of this edition'],
   ] as const;
+  const part = (i: 0 | 1 | 2 | 3) => <b data-on={focus === i}>{pieces[i][0]}</b>;
   const words = pieces.map(([k, v]) => k + '. ' + v + '.').join(' ');
   const picked = focus === null ? jointRole : detail[focus];
   return (
@@ -56,12 +57,12 @@ export function StandardKey({ onNext }: { onNext: () => void }) {
         <div className="key-parts">
           <div className="key-id">
             <div className="key-code">
-              {pieces.map(([k], i) => (
-                <span key={k}>
-                  {['', '/', ' ', ':'][i]}
-                  <b data-on={focus === i}>{k}</b>
-                </span>
-              ))}
+              <span>
+                {part(0)}/{part(1)}
+              </span>{' '}
+              <span>
+                {part(2)}:{part(3)}
+              </span>
             </div>
             <PronounceButton className="std-audio" label="Hear the label explained" text={words + ' ' + picked} />
           </div>
