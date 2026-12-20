@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { useModalA11y } from '../../components/use-modal-a11y';
 import { IdentifierDecode } from '../IdentifierDecode';
 import { identifierDecodes, decodeIdentifier, normalize } from '../decoder';
-import { courses, courseName, storyPath } from './catalog';
+import { courses, courseName, home, sections, storyPath } from './catalog';
 import { minutes, type Reading, type Reference } from './reader';
 import type { Track } from './packs';
 import type { Mark } from './saves';
@@ -60,13 +60,17 @@ type MenuProps = {
   go: (id: string) => void;
   close: () => void;
   term?: string;
+  lesson?: Reading;
+  skip?: () => void;
 };
-export function ReadingMenu({ track, user, mark, go, close, term }: MenuProps) {
+export function ReadingMenu({ track, user, mark, go, close, term, lesson, skip }: MenuProps) {
   const [q, set] = useState('');
   const [glossary, showWords] = useState(!!term);
   const [word, pick] = useState(term);
+  const [termsOpen, setTermsOpen] = useState(false);
   const topic = word ? decodeIdentifier(word) : null;
   const course = courses[track];
+  const current = sections[track].find(({ card }) => card.id === mark.id);
   const id = normalize(q);
   const matchCard = (c: Reading) =>
     !id ||
@@ -79,7 +83,8 @@ export function ReadingMenu({ track, user, mark, go, close, term }: MenuProps) {
   const found = identifierDecodes
     .filter(
       (d) =>
-        !id || [d.identifier, d.literalExpansion, ...d.aliases, d.meaning].some((t) => normalize(t).includes(id)),
+        !id ||
+        [d.identifier, d.literalExpansion, ...d.aliases, d.meaning].some((t) => normalize(t).includes(id)),
     )
     .sort((a, b) => a.identifier.localeCompare(b.identifier));
   const page = glossary ? 'dictionary' : 'contents';
@@ -90,7 +95,7 @@ export function ReadingMenu({ track, user, mark, go, close, term }: MenuProps) {
           <IdentifierDecode key={topic.id} entry={topic} />
           <button className="lr-inline" type="button" onClick={() => pick(undefined)}>
             <ArrowLeft size={18} />
-            All terms
+            {glossary ? 'All terms' : 'Back to contents'}
           </button>
         </>
       ) : (
@@ -127,7 +132,48 @@ export function ReadingMenu({ track, user, mark, go, close, term }: MenuProps) {
               </>
             ) : (
               <>
-                {!q ? (
+                {!q && (skip || lesson) && current && (
+                  <>
+                    <p className="lr-small">
+                      Chapter {current.chapterIndex + 1} · page {current.step + 1} of{' '}
+                      {current.group.cards.length}
+                    </p>
+                    <Link to={home} className="lr-next-row">
+                      Study paths <ArrowRight size={18} />
+                    </Link>
+                    {skip && (
+                      <button type="button" className="lr-next-row" onClick={skip}>
+                        Skip example <ArrowRight size={18} aria-hidden="true" />
+                      </button>
+                    )}
+                  </>
+                )}
+                {!q && lesson ? (
+                  <>
+                    <details open={termsOpen} onToggle={(event) => setTermsOpen(event.currentTarget.open)}>
+                      <summary>
+                        Terms on this page <Plus size={18} aria-hidden="true" />
+                      </summary>
+                      {lesson.codes.map((code) => {
+                        const term = decodeIdentifier(code);
+                        return (
+                          term && (
+                            <button
+                              className="lr-select"
+                              type="button"
+                              key={code}
+                              onClick={() => pick(term.id)}
+                            >
+                              {term.identifier}
+                              <ChevronRight size={18} aria-hidden="true" />
+                            </button>
+                          )
+                        );
+                      })}
+                    </details>
+                    <ReadingSources refs={lesson.refs} />
+                  </>
+                ) : !q && !skip ? (
                   <div className="lr-context">
                     <strong>{courseName[track]}</strong>
                     <p>{course.focus}</p>
@@ -182,7 +228,7 @@ export function ReadingMenu({ track, user, mark, go, close, term }: MenuProps) {
                         <ExamLinks user={user} />
                       </details>
                     ) : null}
-                    <ReadingSources refs={[course.outline]} />
+                    {!lesson && <ReadingSources refs={[course.outline]} />}
                   </>
                 ) : null}
               </>

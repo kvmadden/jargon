@@ -1,8 +1,11 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, ChevronLeft } from 'lucide-react';
+import { PronounceButton } from '../../components/pronounce-button';
 import { ReadFigure } from './ReadFigure';
 import { claimReading, claims, groups, views, claimWalk, percent, filterExample } from './claims';
 import './lesson-motion.css';
 import './visuals.css';
+import './claim-walk.css';
 
 type SwitchProps = { name: string; value: number; options: readonly string[]; onChange: (i: number) => void };
 export function Switch({ name, value, options, onChange }: SwitchProps) {
@@ -84,8 +87,8 @@ function MailFacts({ solved }: { solved: boolean }) {
       <dl>
         {[
           ['Emails blocked', blocked],
-          ['Spam among those blocked', spam],
-          ['Spam that reached the inbox', missed],
+          ['Spam blocked', spam],
+          ['Spam missed', missed],
         ].map(([name, value]) => (
           <div key={name}>
             <dt>{name}</dt>
@@ -93,8 +96,70 @@ function MailFacts({ solved }: { solved: boolean }) {
           </div>
         ))}
       </dl>
-      {solved && <p>Only the blocked emails count for precision.</p>}
     </div>
+  );
+}
+
+function ClaimTally({ screen }: { screen: number }) {
+  const [detail, focus] = useState<{ screen: number; part: number | null } | null>(null);
+  // Keep the same rows in the DOM for the comparison. A guide only belongs
+  // to the current step, even when the learner comes back to it later.
+  if (detail && detail.screen !== screen) focus(null);
+  const part = detail?.screen === screen ? detail.part : null;
+  const change = (next: number | null) => focus({ screen, part: next });
+  const recall = screen === 2;
+  const count = views[+recall]!;
+  const caption = useId();
+  const panelId = useId();
+  return (
+    <figure className="jv-tally" aria-labelledby={caption}>
+      <figcaption id={caption}>
+        {screen === 0 ? (
+          '1 mark = 1 claim'
+        ) : (
+          <>
+            <span>Count </span>
+            {count.base}
+            {recall ? ' errors' : ' flags'}
+          </>
+        )}
+      </figcaption>
+      <ReadFigure step={part} change={change} parts={claimReading(recall, true)} compact panelId={panelId}>
+        <div className="jv-tally-rows" data-recall={recall}>
+          {groups.map(({ key, title, count: total }, i) => {
+            const included = recall ? i > 0 : i < 2;
+            return (
+              <button
+                type="button"
+                key={key}
+                className="jv-tally-row"
+                data-included={included}
+                aria-label={
+                  total + ' ' + title.toLowerCase() + (included ? ', counted' : ', excluded') + '. Explain'
+                }
+                aria-expanded={part === i}
+                aria-controls={panelId}
+                onClick={() => change(part === i ? null : i)}
+              >
+                <strong>{total}</strong>
+                <span>{title}</span>
+                <svg viewBox="0 0 76 42" aria-hidden="true" focusable="false">
+                  {Array.from({ length: total }, (_, n) => {
+                    const x = 8 + (n % claims.rows) * 15;
+                    const y = 21 + (Math.floor(n / claims.rows) - (total / claims.rows - 1) / 2) * 14;
+                    return key === 'miss' ? (
+                      <rect key={n} x={x - 4.5} y={y - 4.5} width="9" height="9" rx="1.5" />
+                    ) : (
+                      <circle key={n} cx={x} cy={y} r="4.7" fill={key === 'hit' ? 'currentColor' : 'none'} />
+                    );
+                  })}
+                </svg>
+              </button>
+            );
+          })}
+        </div>
+      </ReadFigure>
+    </figure>
   );
 }
 
@@ -112,6 +177,7 @@ export function ClaimWalk({
   const s = claimWalk[step]!;
   const last = step === claimWalk.length - 1;
   const metric = step === 1 || step === 2 ? views[step - 1] : null;
+  const companion = metric ? claimWalk[step === 1 ? 2 : 1] : undefined;
   const result = metric
     ? percent(metric.count, metric.base)
     : last
@@ -120,56 +186,64 @@ export function ClaimWalk({
   const heading = useRef<HTMLHeadingElement>(null);
   const move = (n: number) => {
     setStep(n);
-    requestAnimationFrame(() => {
-      const h = heading.current;
-      h?.focus({ preventScroll: true });
-      if (h && h.getBoundingClientRect().top < 60) h.scrollIntoView?.({ block: 'start' });
-    });
+    if (!wide) requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
   };
   return (
-    <div className={'jv jv-walk' + (wide ? ' jv-wide' : '')}>
+    <div className={'jv jv-walk' + (wide ? ' jv-wide' : '')} data-step={step}>
       <div className="jv-side">
-        <p className="jv-eyebrow">
-          {step < 3 ? 'AIGP  /  claims' : 'AIGP  /  email'} · {step + 1} of {claimWalk.length}
-        </p>
-        <div className="jv-steps" aria-hidden="true">
-          {claimWalk.map((s, i) => (
-            <span key={s.name} className={i === step ? 'here' : i < step ? 'past' : ''} />
-          ))}
-        </div>
-        <div>
-          <h3 ref={heading} tabIndex={-1} className={result ? 'jv-code' : ''}>
+        {!wide && (
+          <div className="jv-mini-nav">
+            <button type="button" disabled={!step} aria-label="Back" onClick={() => move(step - 1)}>
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <span>
+              AIGP · {step + 1} / {claimWalk.length}
+            </span>
+          </div>
+        )}
+        <div className="jv-heading">
+          <h3 ref={heading} tabIndex={-1}>
             {s.title}
           </h3>
-          <p>{s.sub}</p>
+          <PronounceButton
+            key={step}
+            className="jv-speak"
+            label="Hear this example"
+            text={
+              s.title +
+              '. ' +
+              s.sub +
+              ' ' +
+              (result ? s.caption.replace('÷', 'divided by').replace('=', 'is') + ' ' + result + '. ' : '') +
+              s.body
+            }
+          />
         </div>
+        <p data-fit={companion?.sub}>
+          <span>{s.sub}</span>
+        </p>
       </div>
-      {step < 3 ? <ClaimPlot errors={step === 2} /> : <MailFacts solved={last} />}
+      {step < 3 ? <ClaimTally screen={step} /> : <MailFacts solved={last} />}
       <div className="jv-foot">
-        <div className={'jv-equation' + (result ? ' jv-math' : '')}>
-          <span>{s.caption}</span>
-          {result && <b>{result}</b>}
+        <div className="jv-insight">
+          <div className={'jv-equation' + (result ? ' jv-math' : '')}>
+            <span>{s.caption}</span>
+            {result && <b>{result}</b>}
+          </div>
+          <p data-fit={companion?.body}>
+            <span>{s.body}</span>
+          </p>
         </div>
-        <p>{s.body}</p>
         <div className="jv-next">
-          {step > 0 && (
-            <button type="button" className="jv-quiet" onClick={() => move(step - 1)}>
-              Back
-            </button>
-          )}
           <button
             type="button"
             className="jv-action"
             onClick={() => (last && onFinish ? onFinish() : move((step + 1) % claimWalk.length))}
           >
             {last && onFinish ? 'Finish example' : s.go}
+            <ArrowRight size={20} aria-hidden="true" />
           </button>
         </div>
-        {onFinish && step >= 2 && !last && (
-          <button type="button" className="jv-skip" onClick={onFinish}>
-            Continue without the example
-          </button>
-        )}
       </div>
     </div>
   );

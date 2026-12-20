@@ -359,13 +359,13 @@ test('item numbers stay on one line and examples keep their spacing', async ({ p
   await openLesson('AIGP', 'read the digits without inventing a code');
   expect.soft(await gap('.jv-edition [role="status"]', '.jv-edition .jv-subtle')).toBeGreaterThanOrEqual(16);
   await openLesson('AIGP', 'pick the denominator first');
-  expect.soft(await gap('.jv-walk .jv-side', '.jv-walk .jv-cases')).toBeGreaterThanOrEqual(16);
+  expect.soft(await gap('.jv-walk .jv-side', '.jv-walk .jv-tally')).toBeGreaterThanOrEqual(16);
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '200%';
   });
   await page.locator('.jv-walk .jv-action').click();
   await expect(page.locator('.jv-walk h3')).toHaveText('Precision');
-  const widths = await page.locator('.jv-walk h3, .jv-walk figcaption button').evaluateAll((nodes) =>
+  const widths = await page.locator('.jv-walk h3, .jv-walk .jv-tally-row').evaluateAll((nodes) =>
     nodes.map((node) => node.scrollWidth - node.clientWidth),
   );
   expect(widths).toHaveLength(4);
@@ -385,4 +385,101 @@ test('item numbers stay on one line and examples keep their spacing', async ({ p
     expect.soft(Math.abs(result!.y + result!.height / 2 - sign!.y - sign!.height / 2)).toBeLessThan(1);
     expect.soft(await formula.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   }
+});
+
+test('the claims example fits short phones and the highlighted rows change in place', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/practice?cert=AIGP&mode=learn');
+  const menu = page.getByRole('button', { name: 'Contents', exact: true });
+  await menu.click({ timeout: 90000 });
+  await page.getByRole('searchbox').fill('pick the denominator first');
+  await page.getByRole('button', { name: /pick the denominator first/ }).click();
+  await page.locator('.jv-tally').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const forward = page.locator('.jv-walk .jv-action');
+  const back = page.getByRole('navigation', { name: 'Example' }).getByRole('button', { name: 'Back' });
+  const rows = page.locator('.jv-tally-row');
+  const compare = () => page.locator('.jv-tally-row, .jv-equation, .jv-action').evaluateAll((nodes) =>
+    nodes.map(node => {
+      const box = node.getBoundingClientRect();
+      return [box.left, box.top, box.width, box.height].map(Math.round);
+    }),
+  );
+  for (const [width, height] of [[320, 568], [320, 720], [375, 667], [390, 844]] as const) {
+    await page.setViewportSize({ width, height });
+    let precision: number[][] = [];
+    for (let step = 0; step < 5; step++) {
+      const label = width + '×' + height + ' step ' + (step + 1);
+      await expect(page.locator('.jv-walk')).toHaveAttribute('data-step', String(step));
+      const pageSize = await page.evaluate(() => {
+        const doc = document.scrollingElement!;
+        return [doc.scrollWidth - innerWidth, doc.scrollHeight - innerHeight, scrollY];
+      });
+      expect.soft(pageSize, label + ' should need no scrolling').toEqual([0, 0, 0]);
+      const action = (await forward.boundingBox())!;
+      expect.soft(action.height, label).toBeGreaterThanOrEqual(44);
+      expect.soft(action.y + action.height, label).toBeLessThanOrEqual(height - 12);
+      if (step === 1) {
+        precision = await compare();
+        expect(precision).toHaveLength(5);
+        await expect(page.locator('.jv-math b')).toHaveText('60%');
+        await rows.first().click();
+        await expect(page.locator('.jv-explain')).toContainText('Each ring');
+        await expect(forward).toBeHidden();
+        await page.getByRole('button', { name: 'Close guide' }).click();
+        expect(await compare()).toEqual(precision);
+      }
+      if (step === 2) {
+        expect.soft(await compare(), label + ' same anchors as precision').toEqual(precision);
+        await expect(page.locator('.jv-math b')).toHaveText('75%');
+        await expect(rows.first()).toHaveAttribute('data-included', 'false');
+        await expect(rows.last()).toHaveAttribute('data-included', 'true');
+      }
+      if (step < 4) await forward.click();
+    }
+    for (let i = 0; i < 4; i++) await back.click();
+  }
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await forward.click();
+  const geometry = await compare();
+  const scroll = await page.evaluate(() => {
+    const root = document.scrollingElement!;
+    const nested = Array.from(document.querySelectorAll('body, #root, main, .lr-learn, .lr-learn *')).filter(
+      e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1,
+    );
+    return [root.scrollHeight - innerHeight, root.scrollWidth - innerWidth, nested.length, scrollY];
+  });
+  expect(scroll[0]).toBeGreaterThan(0);
+  expect(scroll[0]).toBeLessThan(360);
+  expect(scroll.slice(1)).toEqual([0, 0, 0]);
+  await rows.first().click();
+  await expect(page.locator('.jv-explain')).toBeInViewport({ ratio: 0.98 });
+  await page.getByRole('button', { name: 'Close guide' }).click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(forward).toBeInViewport({ ratio: 1 });
+  await forward.click();
+  await expect(page.locator('.jv-heading h3')).toHaveText('Recall');
+  await expect(page.locator('.jv-heading h3')).toBeFocused();
+  expect(await compare()).toEqual(geometry);
+  await page.evaluate(() => window.scrollTo(0, 42));
+  await menu.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const opened = await page.evaluate(() => window.scrollY);
+  expect(opened).toBe(42);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(opened);
+  await menu.click();
+  await page.getByText('Terms on this page', { exact: true }).click();
+  await page.getByRole('button', { name: 'PPV', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('Positive predictive value');
+  await page.getByRole('button', { name: 'Back to contents' }).click();
+  await expect(page.getByRole('button', { name: 'PPV', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip example' }).click();
+  await expect(page.locator('.jv-walk')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
