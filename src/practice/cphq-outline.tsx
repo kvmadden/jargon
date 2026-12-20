@@ -5,13 +5,13 @@ import { Link } from 'react-router-dom';
 // The seven-week course is applied practice, not a coverage claim for the CPHQ exam.
 // Counts come from the NAHQ 2026 U.S. candidate handbook, detailed content outline.
 export const cphqDomains = [
-  { name: 'Quality Leadership and Integration', items: 19, weeks: [7], practice: 'committee recommendation and accountable owner', remaining: 'quality governance, culture and stakeholder engagement' },
-  { name: 'Performance and Process Improvement', items: 27, weeks: [4, 5, 6], practice: 'PDSA, run-chart decisions and FMEA', remaining: 'Lean, Six Sigma, team effectiveness and formal change management' },
-  { name: 'Population Health and Care Transitions', items: 11, weeks: [4], practice: 'discharge access and transportation stratification', remaining: 'prevention, disease management and broader population strategies' },
-  { name: 'Health Data Analytics', items: 26, weeks: [1, 3, 5, 7], practice: 'denominators, PDC, variation and comparisons', remaining: 'sampling, data validation and inferential statistics' },
-  { name: 'Patient Safety', items: 18, weeks: [6], practice: 'a near miss, just culture, RCA² and FMEA', remaining: 'safety reporting, human factors and high reliability' },
-  { name: 'Quality Review and Accountability', items: 16, weeks: [2, 3], practice: 'access conditions and a Part D quality measure', remaining: 'documentation, patient experience and quality-related compliance' },
-  { name: 'Regulatory and Accreditation', items: 8, weeks: [], practice: '', remaining: 'regulatory compliance, accreditation choices and survey readiness' },
+  { name: 'Quality Leadership and Integration', items: 19, weeks: [7], practice: 'committee recommendation and accountable owner', remaining: 'study lesson cphq-leadership covers culture and stakeholder engagement' },
+  { name: 'Performance and Process Improvement', items: 27, weeks: [4, 5, 6], practice: 'PDSA, run-chart decisions and FMEA', remaining: 'study lesson cphq-methods covers Lean, Six Sigma, teams and change' },
+  { name: 'Population Health and Care Transitions', items: 11, weeks: [4], practice: 'discharge access and transportation stratification', remaining: 'study lesson cphq-population covers prevention and disease management' },
+  { name: 'Health Data Analytics', items: 26, weeks: [1, 3, 5, 7], practice: 'denominators, PDC, variation and comparisons', remaining: 'study lesson cphq-analytics covers sampling, validation and inference' },
+  { name: 'Patient Safety', items: 18, weeks: [6], practice: 'a near miss, just culture, RCA² and FMEA', remaining: 'study lesson cphq-safety covers reporting, human factors and HRO' },
+  { name: 'Quality Review and Accountability', items: 16, weeks: [2, 3], practice: 'access conditions and a Part D quality measure', remaining: 'study lesson cphq-review covers documentation and patient experience' },
+  { name: 'Regulatory and Accreditation', items: 8, weeks: [], practice: 'study lesson cphq-regulatory', remaining: 'no seven-week case; study lesson covers accreditation and survey readiness' },
 ] as const;
 
 export const cphqScoredItems = cphqDomains.reduce((sum, domain) => sum + domain.items, 0);
@@ -42,9 +42,10 @@ export function CphqOutline() {
     </summary>
     <div className="space-y-4 pb-5 text-sm leading-relaxed">
       <p className="text-text-secondary">
-        This is targeted pharmacy-based practice, not a full certification review or a prediction of exam readiness.
+        The seven-week cases are targeted pharmacy practice. They are not a 140-question exam.
         The NAHQ outline contains {cphqScoredItems} scored items across seven domains, plus 15 unscored pretest items.
-        Each week below practices one part of a domain.
+        Each week below practices one part of a domain. Timed CPHQ study lessons cover the outline tasks those weeks leave thin.
+        The existing 56-question diagnostics stay.
       </p>
       <p className="text-text-secondary">NAHQ’s broader competency framework has eight domains, including Professional Engagement.
         The bars compare counts on the exam, from 0 to 30 scored items. They do not measure your progress.</p>
@@ -68,7 +69,8 @@ export function CphqOutline() {
               </Link>)}
             </div>
           </> : <p className="font-semibold">No dedicated case in this seven-week path.</p>}
-          <p className="text-text-secondary">Still to study · {domain.remaining}</p>
+          <p className="text-text-secondary">Coverage note · {domain.remaining}</p>
+          <Link to="/practice?q=AIGP" className="inline-flex min-h-[44px] items-center font-semibold text-accent-jargon-hi">open timed CPHQ study →</Link>
           {!domain.weeks.length && <SurveyDecision />}
         </div>)}
       </div>

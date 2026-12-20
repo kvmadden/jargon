@@ -41,8 +41,8 @@ function PlaceTab({ id, label, to, active }: { id: PlaceId; label: string; to: s
 
 export function TabBar() {
   const user = useUserStore((s) => s.user);
-  const { pathname } = useLocation();
-  if (!user || !showsNavigation(pathname)) return null;
+  const { pathname, search } = useLocation();
+  if (!user || !showsNavigation(pathname, search)) return null;
   const current = activePlace(pathname);
   const [first, second, third, fourth] = PLACES;
   return (

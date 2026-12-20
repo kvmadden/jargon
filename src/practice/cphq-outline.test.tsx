@@ -19,7 +19,7 @@ describe('CPHQ scope and source', () => {
   it('presents related cases without claiming certification readiness and links to NAHQ', () => {
     render(<MemoryRouter><CphqOutline /></MemoryRouter>);
     fireEvent.click(screen.getByText(/CPHQ exam scope/));
-    expect(screen.getByText(/not a full certification review/)).toBeTruthy();
+    expect(screen.getByText(/not a 140-question exam/)).toBeTruthy();
     expect(screen.getByText(/No dedicated case in this seven-week path/)).toBeTruthy();
     expect(screen.getByText(/125 scored items/)).toBeTruthy();
     expect(screen.getByText(/15 unscored pretest items/)).toBeTruthy();

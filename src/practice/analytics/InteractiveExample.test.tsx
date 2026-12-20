@@ -22,6 +22,7 @@ describe('interactive examples inside practice cases', () => {
     expect(exampleCommands('')).toEqual([]);
     expect(exampleCommands('calendar')).toEqual([]);
     expect(exampleCommands('CPHQ').map(c => c.target)).toEqual(['/practice?q=CPHQ']);
+    expect(exampleCommands('AIGP').map(c => c.target)).toEqual(['/practice?q=AIGP']);
     expect(exampleForTerm('continuous integration')).toBeUndefined();
     for (const [word, id] of [
       ['LCL', 'exam-six-sigma'], ['upper control limit', 'exam-six-sigma'],

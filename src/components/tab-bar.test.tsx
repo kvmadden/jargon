@@ -18,6 +18,19 @@ describe('TabBar', () => {
     useUserStore.setState({ user: { id: 'curator' } as any, session: null, loading: false });
   });
 
+  it('leaves the lesson actions clear and restores navigation on the library and other practice routes', () => {
+    for (const track of ['AIGP', 'CPHQ', 'CSPO', 'PMP']) {
+      const { unmount } = at('/practice?cert=' + track + '&mode=learn');
+      expect(screen.queryByRole('navigation', { name: 'main' })).toBeNull();
+      unmount();
+    }
+    for (const path of ['/practice?cert=all', '/practice?cert=AIGP', '/practice?mode=learn', '/practice?q=CPHQ']) {
+      const { unmount } = at(path);
+      expect(screen.getByRole('navigation', { name: 'main' })).toBeVisible();
+      unmount();
+    }
+  });
+
   it('shows two places, the study action, then two places', () => {
     at('/home');
     const nav = screen.getByRole('navigation', { name: 'main' });

@@ -138,6 +138,16 @@ describe('learning from a different scenario', () => {
     expect(screen.queryByRole('region', { name: 'mixed CPHQ practice' })).toBeNull();
   });
 
+  it('opens AIGP teach-first study from the catalog without starting a CPHQ diagnostic', () => {
+    open('/practice');
+    fireEvent.click(screen.getByRole('link', { name: /AIGP · teach first/ }));
+    expect(screen.getByRole('heading', { name: 'AIGP practice' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /who makes rules/ })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'mixed CPHQ practice' })).toBeNull();
+    fireEvent.click(screen.getByText('identifier decoder'));
+    expect(screen.getByText(/23894 has no natural decode/)).toBeTruthy();
+  });
+
   it('keeps an incorrect attempt and the saved queue intact on a visual detour', async () => {
     open('/practice/exam-six-sigma');
     fireEvent.click(screen.getByRole('button', { name: /^your turn/ }));
