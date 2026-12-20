@@ -10,7 +10,9 @@ This repository holds the app people use: the lessons, quizzes, review schedule,
 
 ## Try it
 
-[Try a Jargon lesson](https://jargon.kvmadden.com/demo) without an account. Pick an everyday example and apply the word to a new situation. You can also [try a control chart](https://jargon.kvmadden.com/demo?study=cphq) or browse the [Concept Atlas](https://jargon.kvmadden.com/atlas). An invitation opens the full learning workspace.
+[Try a lesson](https://jargon.kvmadden.com/demo) without an account. Compare a retry with a separate request, then decide whether an order was credited twice. You can also explore [AIGP precision and recall](https://jargon.kvmadden.com/demo?study=learn-aigp), [CPHQ control limits](https://jargon.kvmadden.com/demo?study=cphq), [PMP earned value](https://jargon.kvmadden.com/demo?study=learn-pmp) or [CSPO product decisions](https://jargon.kvmadden.com/demo?study=learn-cspo).
+
+Each sample explains your choices and lets you revisit missed or flagged cases. These examples run in your browser without model calls. Leaving the sample clears its progress. The [Concept Atlas](https://jargon.kvmadden.com/atlas) is also public. An invitation opens the full study workspace.
 
 The [case study](https://kvmadden.com/projects/jargon/#try) shows recorded examples of how the checker performed.
 

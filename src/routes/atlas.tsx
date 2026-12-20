@@ -79,7 +79,7 @@ function AtlasContent() {
           ))}
         </section>
 
-        <section className="grid gap-3 rounded-md border border-border-default bg-surface-card/70 p-4 md:grid-cols-[minmax(0,1fr)_minmax(260px,0.5fr)] md:p-5">
+        <section className="grid gap-3 rounded-md border border-border-default bg-surface-card/70 p-4 md:grid-cols-[minmax(0,1fr)_minmax(260px,0.5fr)] md:p-6">
           <div>
             <p className="font-mono text-2xs uppercase tracking-wider text-accent-jargon-hi">
               source freshness
@@ -144,7 +144,7 @@ function AtlasContent() {
                       <span
                         aria-label={STATUS_LABEL[concept.status]}
                         title={STATUS_LABEL[concept.status]}
-                        className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_DOT[concept.status]}`}
+                        className={`mt-1 h-2 w-2 shrink-0 rounded-full ${STATUS_DOT[concept.status]}`}
                       />
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-text-secondary">

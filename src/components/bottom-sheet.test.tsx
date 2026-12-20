@@ -82,7 +82,8 @@ describe('BottomSheet', () => {
     );
 
     const close = screen.getByRole('button', { name: 'close panel' });
-    expect(close).toHaveClass('h-11', 'w-16', 'sticky', 'top-0', 'z-10', 'bg-surface-card-hi');
+    // The project spacing scale omits h-11, so the close target needs an explicit 44px.
+    expect(close).toHaveClass('h-[44px]', 'w-16', 'sticky', 'top-0', 'z-10', 'bg-surface-card-hi');
     expect(screen.getByRole('dialog')).toHaveClass('overflow-y-auto');
 
     fireEvent.click(close);

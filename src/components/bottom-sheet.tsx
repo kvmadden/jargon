@@ -38,7 +38,7 @@ export function BottomSheet({ open, onClose, children, ariaLabel }: Props) {
           type="button"
           onClick={onClose}
           aria-label="close panel"
-          className="sticky top-0 z-10 mx-auto mb-1 flex h-11 w-16 items-center justify-center rounded-lg bg-surface-card-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
+          className="sticky top-0 z-10 mx-auto mb-1 flex h-[44px] w-16 items-center justify-center rounded-lg bg-surface-card-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"
         >
           <span className="h-1 w-12 rounded-full bg-border-default" aria-hidden="true" />
         </button>

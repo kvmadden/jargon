@@ -311,7 +311,7 @@ function SplashContent() {
             speak the room.
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-text-secondary lg:text-base">
-            {demo.quality ? 'Sign in to continue to your CPHQ ' + (demo.diagnostic ? 'diagnostic.' : 'practice.') : 'learn technical words through things you already know.'}
+            {demo.sample !== 'systems' ? 'Sign in to continue to your ' + demo.sample + ' ' + (demo.diagnostic ? 'diagnostic.' : 'practice.') : 'learn technical words through things you already know.'}
           </p>
           {!user && (mode === 'idle' || mode === 'error') && (
             <Link to={demo.href} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-accent-jargon-hi hover:underline">

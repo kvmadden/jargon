@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 
 const frame = 'min-w-0 space-y-3 rounded-lg bg-bg-base p-3 text-sm leading-relaxed sm:p-4';
 const toggle = 'flex min-h-[44px] cursor-pointer items-center gap-2';
-const box = 'h-5 w-5 shrink-0 accent-accent-jargon-hi';
+const box = 'h-[20px] w-[20px] shrink-0 accent-accent-jargon-hi';
 
 // One scale for all runs, including pickups beyond the 72-hour measurement window.
 const x = (hours: number) => 10 + hours * 3;

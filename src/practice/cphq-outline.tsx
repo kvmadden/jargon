@@ -36,11 +36,11 @@ function SurveyDecision() {
 }
 
 export function CphqOutline() {
-  return <details className="mt-5 rounded-xl border border-border-default bg-surface-card px-4 sm:px-6">
+  return <details className="mt-6 rounded-xl border border-border-default bg-surface-card px-4 sm:px-6">
     <summary className="min-h-[52px] cursor-pointer py-4 text-sm font-semibold text-accent-jargon-hi">
       CPHQ exam scope · what these seven weeks do and do not cover
     </summary>
-    <div className="space-y-4 pb-5 text-sm leading-relaxed">
+    <div className="space-y-4 pb-4 text-sm leading-relaxed">
       <p className="text-text-secondary">
         The seven-week cases are targeted pharmacy practice. They are not a 140-question exam.
         The NAHQ outline contains {cphqScoredItems} scored items across seven domains, plus 15 unscored pretest items.
@@ -75,7 +75,7 @@ export function CphqOutline() {
         </div>)}
       </div>
       <p className="text-text-secondary">A practice case in jargon does not confer a CPHQ credential. For more practice, try these cases.</p>
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
         <Link to="/practice/governance" className="inline-flex min-h-[44px] items-center font-semibold text-accent-jargon-hi">practice quality governance →</Link>
         <Link to="/practice/exam-biostats" className="inline-flex min-h-[44px] items-center font-semibold text-accent-jargon-hi">practice biostatistics →</Link>
         <a href="https://cdn.nahq.org/wp-content/uploads/2022/01/2026-US-handbook_V.2026.7.pdf#page=26"

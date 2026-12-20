@@ -119,7 +119,7 @@ export function QuizCardTranscript({ term, transcript, onAnswer, onUseInSentence
   //   snippet with the right term in place — the recognition payload).
   let blankInner: string = '___';
   let blankClass =
-    'bg-accent-jargon/[0.12] text-accent-jargon-hi px-1.5 rounded';
+    'bg-accent-jargon/[0.12] text-accent-jargon-hi px-1 rounded';
   if (revealed && pickedDisplayIndex !== null) {
     const pickedSourceIndex = shuffled[pickedDisplayIndex]!.sourceIndex;
     const wasCorrect = pickedSourceIndex === transcript.correctIndex;
@@ -130,8 +130,8 @@ export function QuizCardTranscript({ term, transcript, onAnswer, onUseInSentence
     // the eye still lands on the blank span. Wrong + revealed adds a
     // subtle fade-in so the user clocks the swap.
     blankClass = wasCorrect
-      ? 'bg-accent-jargon/[0.12] text-accent-jargon-hi px-1.5 rounded'
-      : 'bg-accent-jargon/[0.12] text-accent-jargon-hi px-1.5 rounded transition-opacity duration-300';
+      ? 'bg-accent-jargon/[0.12] text-accent-jargon-hi px-1 rounded'
+      : 'bg-accent-jargon/[0.12] text-accent-jargon-hi px-1 rounded transition-opacity duration-300';
   }
 
   return (

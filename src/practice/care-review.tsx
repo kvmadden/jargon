@@ -74,7 +74,7 @@ export function AscentPractice({ data, id, interview = !!id && isInterviewCase(i
         ? 'Share case position, completion, timestamps and question numbers to revisit. Answers stay here. Practice never earns a credential.'
         : 'After your first question, you can share progress for this path with ascent.'}</p>
       {canCombine && <label className="mt-2 flex min-h-[44px] cursor-pointer items-center gap-3 text-sm">
-        <input type="checkbox" checked={combined} className="h-5 w-5 shrink-0 accent-accent-jargon-hi"
+        <input type="checkbox" checked={combined} className="h-[20px] w-[20px] shrink-0 accent-accent-jargon-hi"
           onChange={e => { setBoth(e.target.checked); setMessage(''); }} />
         Include both managed care and interview progress
       </label>}
