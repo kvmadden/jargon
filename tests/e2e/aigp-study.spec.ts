@@ -301,3 +301,47 @@ test('the label, drawing, example and next action have separate reading space', 
     }
   }
 });
+
+test('item numbers stay on one line and examples keep their spacing', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 720 });
+  const openLesson = async (track: string, title: string) => {
+    await page.goto('/practice?cert=' + track + '&mode=learn');
+    await page.getByRole('button', { name: 'Contents', exact: true }).click({ timeout: 90000 });
+    const menu = page.getByRole('dialog');
+    await menu.getByRole('searchbox').fill(title);
+    await menu.getByRole('button', { name: title }).first().click();
+    await expect(menu).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+  };
+  const gap = async (before: string, after: string) => {
+    const a = await page.locator(before).first().boundingBox();
+    const b = await page.locator(after).first().boundingBox();
+    expect(a).toBeTruthy();
+    expect(b).toBeTruthy();
+    return b!.y - a!.y - a!.height;
+  };
+  await openLesson('CPHQ', 'before or after the incident');
+  for (const size of [100, 150, 200]) {
+    await page.evaluate((n) => {
+      document.documentElement.style.fontSize = n + '%';
+    }, size);
+    const numbers = await page.locator('.lr-fact-name > span').evaluateAll((elements) =>
+      elements.map((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      }),
+    );
+    expect.soft(numbers, 'one line per item number at ' + size + '%').toEqual([1, 1, 1]);
+    const label = await page.locator('.lr-fact-name b').first().boundingBox();
+    const answer = await page.locator('.lr-fact p').first().boundingBox();
+    expect.soft(Math.abs(label!.x - answer!.x), 'align the explanation with the title').toBeLessThan(1);
+    expect.soft(await gap('.jv-stack > .jv-equation', '.jv-stack > .jv-equation + p')).toBeGreaterThanOrEqual(16);
+  }
+  await openLesson('AIGP', 'read the digits without inventing a code');
+  expect.soft(await gap('.jv-edition [role="status"]', '.jv-edition .jv-subtle')).toBeGreaterThanOrEqual(16);
+  await openLesson('AIGP', 'pick the denominator first');
+  expect.soft(await gap('.jv-walk .jv-side', '.jv-walk .jv-cases')).toBeGreaterThanOrEqual(16);
+});
