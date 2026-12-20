@@ -453,8 +453,10 @@ export function EarnedValue() {
             <b>{ev}</b>
             <b>{source}</b>
           </span>
-          <span>=</span>
-          <strong>{result === null ? 'n/a' : result.toFixed(2)}</strong>
+          <span className="jv-result">
+            <span>=</span>
+            <strong>{result === null ? 'n/a' : result.toFixed(2)}</strong>
+          </span>
         </div>
         <span className="jv-sr">
           {name}. {ev} divided by {source}. {result === null ? 'Undefined.' : result.toFixed(2) + '.'}

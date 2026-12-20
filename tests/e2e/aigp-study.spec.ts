@@ -322,6 +322,22 @@ test('item numbers stay on one line and examples keep their spacing', async ({ p
     expect(b).toBeTruthy();
     return b!.y - a!.y - a!.height;
   };
+  await openLesson('AIGP', 'how to read the label');
+  for (const [width, size] of [[320, 200], [390, 150], [390, 100]]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.evaluate((n) => {
+      document.documentElement.style.fontSize = n + '%';
+    }, size);
+    const label = page.locator('.key-code');
+    await expect(label).toHaveText('ISO/IEC 42001:2023');
+    const parts = await label.locator('b').evaluateAll((elements) =>
+      elements.map((el) => el.getBoundingClientRect().toJSON()),
+    );
+    expect.soft(parts[0].top).toEqual(parts[1].top);
+    expect.soft(parts[2].top).toEqual(parts[3].top);
+    expect.soft(parts[2].top > parts[1].top || parts[2].left - parts[1].right >= 6).toBeTruthy();
+  }
+  await page.setViewportSize({ width: 320, height: 720 });
   await openLesson('CPHQ', 'before or after the incident');
   for (const size of [100, 150, 200]) {
     await page.evaluate((n) => {
@@ -344,4 +360,29 @@ test('item numbers stay on one line and examples keep their spacing', async ({ p
   expect.soft(await gap('.jv-edition [role="status"]', '.jv-edition .jv-subtle')).toBeGreaterThanOrEqual(16);
   await openLesson('AIGP', 'pick the denominator first');
   expect.soft(await gap('.jv-walk .jv-side', '.jv-walk .jv-cases')).toBeGreaterThanOrEqual(16);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  await page.locator('.jv-walk .jv-action').click();
+  await expect(page.locator('.jv-walk h3')).toHaveText('Precision');
+  const widths = await page.locator('.jv-walk h3, .jv-walk figcaption button').evaluateAll((nodes) =>
+    nodes.map((node) => node.scrollWidth - node.clientWidth),
+  );
+  expect(widths).toHaveLength(4);
+  expect(Math.max(...widths)).toBeLessThanOrEqual(1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLesson('PMP', 'start with the work you earned');
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  const formula = page.locator('.jv-formula');
+  for (const key of ['Home', 'ArrowRight', 'End']) {
+    await page.locator('.jv-earned input').nth(1).press(key);
+    const result = await formula.locator('strong').boundingBox();
+    const sign = await formula.getByText('=', { exact: true }).last().boundingBox();
+    expect.soft(result!.x - sign!.x - sign!.width, 'space after the equals sign').toBeGreaterThanOrEqual(8);
+    expect.soft(Math.abs(result!.y + result!.height / 2 - sign!.y - sign!.height / 2)).toBeLessThan(1);
+    expect.soft(await formula.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  }
 });
