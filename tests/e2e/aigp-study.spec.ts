@@ -483,3 +483,60 @@ test('the claims example fits short phones and the highlighted rows change in pl
   await expect(page.locator('.jv-walk')).toHaveCount(0);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
+
+test('the equation fits its column when rotating or enlarging text', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/practice?cert=AIGP&mode=learn');
+  await page.getByRole('button', { name: 'Contents', exact: true }).click({ timeout: 90000 });
+  await page.getByRole('searchbox').fill('pick the denominator first');
+  await page.getByRole('button', { name: /pick the denominator first/ }).click();
+  await page.locator('.jv-tally').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const next = page.locator('.jv-walk .jv-action');
+  for (let step = 1; step <= 4; step++) {
+    await next.click();
+    if (step === 3) continue;
+    await expect(page.locator('.jv-math b')).toBeVisible();
+    for (const [width, height, scale] of [
+      [844, 390, 100], [568, 320, 100], [768, 1024, 100],
+      [940, 834, 200], [1024, 768, 200], [1180, 820, 200], [1440, 900, 200],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const checks = await page.evaluate(scale => {
+        document.documentElement.style.fontSize = scale + '%';
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const block = box('.jv-foot');
+        const pct = box('.jv-math b');
+        const heading = box('.jv-side h3');
+        return {
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          fitsColumn: pct.left >= block.left && pct.right <= block.right + 1,
+          headingFits: heading.right <= box('.jv-speak').left - 8,
+          actionBottom: box('.jv-action').bottom + scrollY,
+        };
+      }, scale);
+      const label = width + '×' + height + ' at ' + scale + '% on step ' + (step + 1);
+      expect.soft(checks.overflow, label).toBe(0);
+      expect.soft(checks.fitsColumn, label).toBe(true);
+      expect.soft(checks.headingFits, label).toBe(true);
+      if (width === 844) {
+        expect.soft(checks.actionBottom, label).toBeLessThanOrEqual(height - 12);
+        if (step === 1) {
+          const chart = page.locator('.jv-tally-rows');
+          const original = await chart.boundingBox();
+          await page.getByRole('button', { name: 'Guide to this chart' }).click();
+          await expect(next).toBeHidden();
+          const guide = page.locator('.jv-explain');
+          for (let note = 0; note < 5; note++) {
+            await expect(guide).toBeInViewport({ ratio: 1 });
+            expect(await chart.boundingBox(), label + ' stable rows with guide open').toEqual(original);
+            await guide.getByRole('button', { name: note === 4 ? 'Got it' : 'Next' }).click();
+          }
+          await expect(next).toBeInViewport({ ratio: 1 });
+          expect(await chart.boundingBox()).toEqual(original);
+        }
+      }
+    }
+  }
+});
