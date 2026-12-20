@@ -2,6 +2,8 @@ import { useId, useRef, useState } from 'react';
 import { fieldTerms } from './field-terms';
 import type { CareId } from './study-path';
 import { quiet } from './challenge';
+import { IdentifierDecode } from './IdentifierDecode';
+import { decodeIdentifier } from './decoder';
 
 function newOrder() {
   const order = [0, 1, 2, 3];
@@ -59,6 +61,7 @@ function Terms({ id }: { id: CareId }) {
       {(!practice || choice !== undefined) && <div className="space-y-1 border-l-2 border-accent-jargon-hi pl-3">
         {practice && <p className="font-semibold">{solved ? 'That fits.' : 'Try another term.'}</p>}
         <p><strong>{terms[choice ?? selected].term}</strong> · {terms[choice ?? selected].meaning}</p>
+        {!practice && decodeIdentifier(terms[choice ?? selected].term) && <IdentifierDecode query={terms[choice ?? selected].term} />}
         {!practice && <p className="text-text-secondary">{target.example}</p>}
       </div>}
     </div>

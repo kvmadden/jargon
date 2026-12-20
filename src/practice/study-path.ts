@@ -20,9 +20,15 @@ export const isInterviewCase = (key: string): key is InterviewId => interviewIds
 
 // Only fixed routes cross the sign-in boundary. A search may contain
 // personal text, so no part of the original query is ever copied.
-const practiceStarts = new Map([
+const certificates = ['all', 'AIGP', 'CPHQ', 'PMP', 'CSPO'];
+const practiceStarts = new Map<string, string>([
+  ...certificates.map((cert): [string, string] => ['cert-' + cert.toLowerCase(), '/practice?cert=' + cert]),
+  ...certificates.filter(c=>c!=='all').map((cert): [string,string]=>['learn-'+cert.toLowerCase(),'/practice?cert='+cert+'&mode=learn']),
+  ['aigp-diagnostic', '/practice?q=AIGP&set=diagnostic'],
+  ['aigp-check', '/practice?q=AIGP&set=check'],
   ['cphq', '/practice?q=CPHQ'],
   ['cphq-test', '/practice?q=CPHQ&challenge=1'],
+  ['aigp', '/practice?q=AIGP'],
   ['resume-test', '/practice?challenge=1&resume=1'],
   ['concepts', '/practice?concepts=1'],
   ['resume-mix', '/practice?mix=resume'],
@@ -34,9 +40,16 @@ export function studyKey(pathname: string, search: string) {
   const path = params.get('path');
   if (pathname === '/practice' && (path === 'managed-care' || path === 'interview')) return path;
   if (pathname === '/practice') {
+    const cert = certificates.find(c => c.toLowerCase() === params.get('cert')?.toLowerCase());
+    if(cert && cert!=='all' && params.get('mode')==='learn') return 'learn-'+cert.toLowerCase();
+    if (cert) return 'cert-' + cert.toLowerCase();
     if (params.get('challenge') === '1' && params.get('resume') === '1') return 'resume-test';
     if (params.get('mix') === 'resume') return 'resume-mix';
     if (params.get('q')?.trim().toLowerCase() === 'cphq') return params.get('challenge') === '1' ? 'cphq-test' : 'cphq';
+    if (params.get('q')?.trim().toLowerCase() === 'aigp') {
+      const set = params.get('set');
+      return set === 'check' || set === 'diagnostic' ? 'aigp-' + set : 'aigp';
+    }
     if (params.get('concepts') === '1') return 'concepts';
     if (params.get('mix') === '1' && !params.has('q')) return 'mix';
   }

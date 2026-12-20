@@ -17,6 +17,10 @@ import { FieldLanguage } from '../practice/field-language';
 import { OfficialPractice } from '../practice/analytics/OfficialPractice';
 import { exampleForCase, exampleForTerm, exampleUrl, matchesExample } from '../practice/analytics/examples';
 import { CphqOutline } from '../practice/cphq-outline';
+import { learnPath } from '../practice/credentials/reader';
+import { AigpStudy } from '../practice/aigp/AigpStudy';
+import { IdentifierDecode } from '../practice/IdentifierDecode';
+import { decodesForTrack } from '../practice/decoder';
 import { fieldTerms } from '../practice/field-terms';
 import { FieldDecision } from '../practice/field-decision';
 import { QuickRehearsal } from '../practice/rehearsal';
@@ -37,6 +41,7 @@ import { advance, fresh, markMiss, mergePractice, preferred, readPractice, saveP
 import type { Progress, RecordOfCase } from '../practice/progress';
 import type { PracticeCase } from '../practice/types';
 
+const CredentialStudy = lazy(() => import('../practice/credentials/Study'));
 const Assessment = lazy(() => import('../practice/assessment/Assessment'));
 const ConceptStudy = lazy(() => import('../practice/range/ConceptStudy'));
 const MixedPractice = lazy(() => import('../practice/analytics/MixedPractice'));
@@ -44,7 +49,8 @@ const Applied = lazy(() => import('../practice/range/Applied'));
 const PracticeMix = lazy(() => import('../practice/range/PracticeMix'));
 
 type Write = (id: string, record: RecordOfCase) => void;
-const page = 'mx-auto w-full max-w-5xl px-4 pb-12 pt-4 text-text-primary sm:px-6 lg:pt-8 [&_a:focus-visible]:outline [&_button:focus-visible]:outline [&_a:focus-visible]:outline-offset-4 [&_button:focus-visible]:outline-offset-4';
+const pageLayout = 'mx-auto w-full px-4 pb-12 text-text-primary sm:px-6 lg:pt-8 [&_a:focus-visible]:outline [&_button:focus-visible]:outline [&_a:focus-visible]:outline-offset-4 [&_button:focus-visible]:outline-offset-4';
+const page = pageLayout + ' max-w-5xl pt-4';
 const smallLink = 'inline-flex min-h-[44px] items-center text-sm font-semibold text-accent-jargon-hi';
 const label = 'font-mono text-sm text-text-secondary';
 
@@ -73,6 +79,12 @@ export function PracticeWorkspace({ user, preview = false }: { user: string; pre
     setData(next);
     setFailed(!savePractice(user, next));
   };
+  const credentialExam = params.get('q')?.trim().toUpperCase() === 'AIGP' && ['check', 'diagnostic'].includes(params.get('set') ?? '');
+  if (!preview && !caseId && (params.has('cert') || credentialExam)) {
+    return <main className={pageLayout + ' max-w-7xl ' + (params.get('mode') === 'learn' ? 'pt-1' : 'pt-4')}><Suspense fallback={<p role="status">loading study paths…</p>}>
+      <CredentialStudy user={user} />
+    </Suspense></main>;
+  }
   const testing = !preview && !caseId && params.get('challenge') === '1';
   return <main ref={main} className={page + " scroll-mt-[70px]"}>
     {failed && <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent-vantage px-4 text-sm">
@@ -172,14 +184,15 @@ function Catalog({ user, data, preview }: { user: string; data: Progress; previe
     ? exampleForTerm(query) : undefined;
   const missed = scope.reduce((n, c) => n + (data[c.id]?.missed.length ?? 0), 0);
   const mixed = !preview && !track && !care && !interview && !program && !focus && !review && query.trim().toLowerCase() === 'cphq';
-  const mix = !preview && !mixed && !review && params.get('mix') === '1' && !!pool.length;
+  const aigp = !preview && !track && !care && !interview && !program && !focus && !review && query.trim().toLowerCase() === 'aigp';
+  const mix = !preview && !mixed && !aigp && !review && params.get('mix') === '1' && !!pool.length;
   const filtered = !!program || !!track || review || !!query || !!focus;
   const suffix = filters(params, review);
   const showBookmarks = !preview && !mix && !filtered && !care && !interview;
   const leaveMix = () => setParams({}, { replace: true });
   const testing = new URLSearchParams(params);
   testing.set('challenge','1');
-  if (!preview && params.get('challenge')==='1') {
+  if (!preview && params.get('challenge')==='1' && !aigp) {
     return <Suspense fallback={<p role="status">loading questions…</p>}>
       <Assessment user={user} ids={pool.map(c=>c.id)} qualityOnly={mixed} resume={params.get('resume')==='1'}
         leave={()=>{const prev=new URLSearchParams(params);prev.delete('challenge');prev.delete('resume');setParams(prev,{replace:true});}}/>
@@ -201,11 +214,32 @@ function Catalog({ user, data, preview }: { user: string; data: Progress; previe
       {filtered ? <Link className={smallLink} to={path}>{care ? 'all seven cases' : interview ? 'all interview cases' : 'all practice'}</Link> :
         missed > 0 && <Link to={path + (care || interview ? '&' : '?') + 'review=1'} className={smallLink}>review missed questions ({missed}) →</Link>}
     </div>
-    <h1 className="text-3xl font-semibold tracking-tight">{review ? 'another try' : mixed ? 'CPHQ practice' : care ? 'managed care & healthcare quality' : interview ? 'interview practice' : program ? program.title + ' practice' : track ? PATH_META[track].label + ' practice' : 'practice'}</h1>
+    <h1 className="text-3xl font-semibold tracking-tight">{review ? 'another try' : aigp ? 'AIGP practice' : mixed ? 'CPHQ practice' : care ? 'managed care & healthcare quality' : interview ? 'interview practice' : program ? program.title + ' practice' : track ? PATH_META[track].label + ' practice' : 'practice'}</h1>
+    {showBookmarks && <Link to="/practice?cert=all" className={smallLink}>certification study · AIGP, CSPO, PMP + CPHQ →</Link>}
+    {aigp && !params.has('set') && <nav aria-label="AIGP diagnostic" className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <Link className={primary} to={learnPath('AIGP')}>AIGP lessons →</Link>
+      <Link className={smallLink} to="/practice?q=AIGP&set=diagnostic">full diagnostic · 100 questions →</Link>
+      <Link className={smallLink} to="/practice?q=AIGP&set=check">20-minute check →</Link>
+      <Link className={smallLink} to="/practice?cert=AIGP">case + topic index →</Link>
+    </nav>}
+    {mixed && <Link className={smallLink + ' mr-4'} to={learnPath('CPHQ')}>CPHQ lessons →</Link>}
+    {mixed && <Link className={smallLink + ' mr-4'} to="/practice?cert=CPHQ">CPHQ case + topic index →</Link>}
+    {program?.id === 'pmp-exam' && <Link className={smallLink + ' mr-4'} to={learnPath('PMP')}>PMP lessons →</Link>}
+    {program?.id === 'pmp-exam' && <Link className={smallLink} to="/practice?cert=PMP">PMP · try the rollout case →</Link>}
+    {!preview && !program && !track && !care && !interview && !review && ['PMP','CSPO'].includes(query.trim().toUpperCase()) &&
+      <>
+        <Link className={smallLink + ' mr-4'} to={learnPath(query.trim().toUpperCase()==='PMP'?'PMP':'CSPO')}>{query.trim().toUpperCase()} lessons →</Link>
+        <Link className={smallLink} to={'/practice?cert='+query.trim().toUpperCase()}>open the {query.trim().toUpperCase()} story →</Link>
+      </>}
     {showBookmarks && <PracticeResume user={user} concepts={false} />}
     {mixed && <Link to={'/practice?'+testing.toString()} className={smallLink}>56-question diagnostic · feedback at the end →</Link>}
-    {mixed ? <div className="mt-4">
+    {aigp ? <AigpStudy user={user} /> : mixed ? <div className="mt-4">
       <Suspense fallback={<p role="status">loading practice…</p>}><MixedPractice user={user} leave={leaveMix} /></Suspense>
+      <details className="mt-4 rounded-xl border border-border-default bg-surface-card px-4">
+        <summary className="min-h-[48px] cursor-pointer py-3 font-semibold text-accent-jargon-hi">identifier decoder</summary>
+        <p className="pb-2 text-sm text-text-secondary">real naming conventions stay labeled real. catalog numbers with no natural decode are retrieved by contrast. artificial aids, if used, are labeled artificial.</p>
+        {decodesForTrack('cphq').map(entry => <IdentifierDecode key={entry.id} entry={entry} />)}
+      </details>
     </div> : (care || interview) && !review ? <div className="mt-2 space-y-1">
       <p className="text-body text-text-secondary">{care
         ? 'Seven five-minute cases for CPHQ practice. Try a worked example as you go. Finish a case for a bonus decision. Short reviews return here on this device.'
@@ -215,12 +249,13 @@ function Catalog({ user, data, preview }: { user: string; data: Progress; previe
         <Link className={smallLink} to="/practice">all practice →</Link>
       </div>
     </div> : <p className="mt-2 text-body text-text-secondary">Read the evidence, make a call and check your reasoning. Practice saves on this device.</p>}
-    {!preview && !mixed && !review && !!pool.length && <div className="flex flex-wrap gap-x-4">
+    {!preview && !mixed && !aigp && !review && !!pool.length && <div className="flex flex-wrap gap-x-4">
       <Link to={'/practice' + suffix + (mix ? '' : (suffix ? '&' : '?') + 'mix=1')} className={smallLink}>
         {mix ? '← browse cases' : pool.length === 1 ? 'try eight variations →' : 'mix these cases →'}
       </Link>
       <Link to={'/practice?'+testing.toString()} className={smallLink}>test yourself · answers at the end →</Link>
       {!care && !interview && !filtered && !mix && <Link to="/practice?q=CPHQ" className={smallLink}>CPHQ · try a mixed question →</Link>}
+      {!care && !interview && !filtered && !mix && <Link to="/practice?q=AIGP" className={smallLink}>AIGP · teach first →</Link>}
     </div>}
     {!mix && !care && !interview && !review && !track && !focus && !query && !preview &&
       <details className="my-3 rounded-xl border border-border-default bg-surface-card px-4"
@@ -281,9 +316,9 @@ function Catalog({ user, data, preview }: { user: string; data: Progress; previe
       {pool.length} {pool.length === 1 ? 'case' : 'cases'}{focus === 'model' ? ' · try an interactive example as you go. some models unlock after the case.' : ' · each case keeps its full set of questions.'}
     </p>}
     {elsewhere && <Link className={smallLink} to={exampleUrl(elsewhere)}>in all practice · {elsewhere.title} →</Link>}
-    {!pool.length && !elsewhere && <p role="status">{review && !missed ? 'nothing left to revisit.' : 'no cases match this search.'} <Link className={smallLink} to={path}>show all</Link></p>}
+    {!aigp && !pool.length && !elsewhere && <p role="status">{review && !missed ? 'nothing left to revisit.' : 'no cases match this search.'} <Link className={smallLink} to={path}>show all</Link></p>}
     {!care && !interview && !program && !filtered && <Link className={smallLink + ' mb-3'} to={interviewPath}>practice for an interview →</Link>}
-    {(interview ? interviewGroups : groups).map(group => {
+    {(aigp ? [] : interview ? interviewGroups : groups).map(group => {
       const items = group.items.filter(c => pool.includes(c));
       if (!items.length) return null;
       const isWeeks = group.id === 'weeks';

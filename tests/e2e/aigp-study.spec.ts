@@ -1,0 +1,347 @@
+import { test, expect } from './test';
+import { AUTH_STORAGE_KEY } from './supabase-local';
+
+const user = { id: 'fixture-learner', email: 'learner@example.test', role: 'authenticated', aud: 'authenticated' };
+
+test.beforeEach(async ({ page }) => {
+  await page.route('**/auth/v1/user**', route => route.fulfill({ json: user }));
+  await page.route('**/functions/v1/check-allowlist**', route =>
+    route.fulfill({ json: { allowed: true, allowed_via: 'seed' } }));
+  await page.route('**/rest/v1/**', route => {
+    const name = new URL(route.request().url()).pathname.split('/').at(-1);
+    const json = name === 'settings' ? {
+      user_id: user.id, diagnostic_completed: true, first_personalization_seen_at: '2026-01-01',
+      last_seen_whats_new_at: '2026-01-01',
+    } : name === 'user_profile' ? {
+      user_id: user.id, job_title: 'Example learner', interests: [], heritage_contexts: [], encounter_contexts: [],
+    } : [];
+    return route.fulfill({ json });
+  });
+  await page.addInitScript(({ auth, learner }) => {
+    if (location.hostname !== '127.0.0.1') return;
+    localStorage.setItem(auth, JSON.stringify({
+      user: learner, access_token: 'test-only', refresh_token: 'test-only', token_type: 'bearer',
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+    }));
+    localStorage.setItem('jargon-seen-landing', '1');
+    for (const step of ['goals', 'profile']) localStorage.setItem('jargon:onboarding-step-seen:' + step + ':' + learner.id, '1');
+  }, { auth: AUTH_STORAGE_KEY, learner: user });
+});
+
+for (const width of [390, 1440]) {
+  test(`AIGP study works at ${width}px`, async ({ page }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto('/practice?q=AIGP');
+    await expect(page.getByRole('heading', { name: 'AIGP practice' })).toBeVisible({ timeout: 90000 });
+    await expect(page.getByRole('heading', { name: /who makes rules/ })).toBeVisible();
+    await page.getByRole('button', { name: '5 min', exact: true }).click();
+    await expect(page.getByRole('heading', { name: /OECD recommendations|five-minute contrast|training and testing types/ })).toBeVisible();
+    await page.getByRole('button', { name: '15 min' }).click();
+    await page.getByRole('button', { name: /recall without looking/ }).click();
+    await page.getByLabel(/who offers the AIGP credential/i).fill('IAPP');
+    await page.getByRole('button', { name: 'pause' }).click();
+    await expect(page.getByRole('button', { name: 'resume' })).toBeVisible();
+    await page.getByRole('button', { name: 'resume' }).click();
+    await expect(page.getByLabel(/who offers the AIGP credential/i)).toHaveValue('IAPP');
+    await page.getByRole('button', { name: 'cphq' }).click();
+    await expect(page.getByRole('heading', { name: /quality leadership/ })).toBeVisible();
+    await page.getByRole('button', { name: 'aigp' }).click();
+    await page.getByRole('button', { name: 'hard practice' }).click();
+    await expect(page.getByLabel('hard AIGP practice')).toBeVisible();
+    await page.getByRole('button', { name: 'timed 100-question practice' }).click();
+    await expect(page.getByRole('heading', { name: 'timed 100-question practice' })).toBeVisible();
+    await expect(page.getByText(/not an official IAPP exam/)).toBeVisible();
+    await page.getByRole('button', { name: 'start timed practice' }).click();
+    await expect(page.getByText(/time left/)).toBeVisible();
+    await page.getByRole('radio').first().check();
+    await page.getByRole('button', { name: 'submit practice set' }).click();
+    await expect(page.getByRole('heading', { name: 'practice score' })).toBeVisible();
+    await page.getByRole('button', { name: 'back to study path' }).click();
+    await page.getByRole('button', { name: 'short 5-question practice' }).click();
+    await expect(page.getByRole('heading', { name: 'short 5-question practice' })).toBeVisible();
+    await page.getByRole('button', { name: 'short set 1' }).click();
+    await page.getByRole('button', { name: 'start short practice' }).click();
+    await expect(page.getByRole('heading', { name: /question 1 of 5/ })).toBeVisible();
+    await page.getByRole('radio').first().check();
+    await page.getByRole('button', { name: 'submit practice set' }).click();
+    await expect(page.getByRole('status')).toContainText('correct of 5');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+test('timed AIGP practice opens from the direct route', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/practice?q=AIGP&set=timed');
+  await expect(page.getByRole('heading', { name: 'AIGP practice' })).toBeVisible({ timeout: 90000 });
+  await expect(page.getByRole('heading', { name: 'timed 100-question practice' })).toBeVisible();
+  await page.getByRole('button', { name: 'start timed practice' }).click();
+  await expect(page.getByRole('heading', { name: /question 1 of 100/ })).toBeVisible();
+});
+
+test('short AIGP practice opens from the direct route', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/practice?q=AIGP&set=short');
+  await expect(page.getByRole('heading', { name: 'AIGP practice' })).toBeVisible({ timeout: 90000 });
+  await expect(page.getByRole('heading', { name: 'short 5-question practice' })).toBeVisible();
+  await expect(page.getByText(/not an official IAPP exam/)).toBeVisible();
+  await page.getByRole('button', { name: 'short set 1' }).click();
+  await page.getByRole('button', { name: 'start short practice' }).click();
+  await expect(page.getByRole('heading', { name: /question 1 of 5/ })).toBeVisible();
+  await expect(page.getByText(/time left/)).toBeVisible();
+});
+
+test('study paths open from practice and a primer resumes after refresh', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/practice');
+  await page.getByRole('link', { name: /certification study · AIGP/ }).click({ timeout: 90000 });
+  await expect(page.getByRole('heading', { name: 'certification study' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Start AIGP' })).toBeVisible();
+  await page.getByText('Practice a decision', {exact:true}).click();
+  await page.getByRole('link', { name: /CSPO · the 4:57 rush/ }).click();
+  await expect(page.getByRole('heading', { name: /4:57 rush/ })).toBeVisible();
+  await page.getByRole('button', { name: /entire order/ }).click();
+  await expect(page.getByText('product goal', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /next decision/ }).click();
+  await page.reload();
+  await expect(page.getByText('Tuesday · the receipt')).toBeVisible();
+  await page.getByRole('link', { name: /all study paths/ }).click();
+  await page.getByText('Practice a decision', {exact:true}).click();
+  await expect(page.getByRole('link', { name: /CSPO .*1 of 6 decisions made/ })).toBeVisible();
+  await page.getByRole('link', { name: /CPHQ · green dashboard/ }).click();
+  await page.getByText(/topic index · 13/).click();
+  await page.getByRole('searchbox', { name: 'find a topic' }).fill('safety');
+  await expect(page.locator('details[open] > details').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('timed diagnostic keeps notes and strikeouts, locks the first half and omits notes from the summary', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/practice?q=AIGP&set=diagnostic');
+  await page.getByRole('button', { name: /start full diagnostic/ }).click({ timeout: 90000 });
+  await expect(page.getByText('question 1 of 100')).toBeVisible();
+  await page.getByRole('button', { name: 'cross out B' }).click();
+  await page.getByRole('button', { name: 'note', exact: true }).click();
+  await page.getByLabel('private note for this question').fill('private fixture');
+  await page.getByRole('radio').first().locator('..').click();
+  await page.getByRole('button', { name: 'flag', exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'restore B' })).toBeVisible();
+  await page.getByRole('button', { name: 'note ✓' }).click();
+  await expect(page.getByLabel('private note for this question')).toHaveValue('private fixture');
+  await page.getByRole('button', { name: 'review / finish' }).click();
+  await expect(page.getByRole('button', { name: 'review question 1 answered flagged' })).toBeVisible();
+  await page.getByRole('button', { name: /lock first half/ }).click();
+  await page.getByRole('button', { name: 'start second half' }).click();
+  await expect(page.getByText('question 51 of 100')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'back', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'review / finish' }).click();
+  await expect(page.getByRole('button', { name: /^review question 1 / })).toHaveCount(0);
+  await page.getByRole('button', { name: /submit and see results/ }).click();
+  await page.getByRole('button', { name: /copy score summary/ }).click();
+  const text = await page.getByLabel('score summary', { exact: true }).inputValue();
+  expect(text).not.toContain('private fixture');
+  expect(text).toContain('99 blank');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('cold check supports touch, keyboard and range highlighting and reveals blanks only after a second try', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/practice?q=AIGP&set=check');
+  await page.getByRole('button', { name: /start 20-minute check/ }).click({ timeout: 90000 });
+  await page.getByRole('button', { name: 'highlight', exact: true }).click();
+  const words = page.locator('#practice-stem [data-ink]');
+  await words.nth(1).tap();
+  await expect(words.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await words.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await expect(words.nth(1)).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#practice-stem').evaluate(stem => {
+    const spans = stem.querySelectorAll('[data-ink]');
+    const range = document.createRange();
+    range.setStart(spans[1].firstChild!, 0);
+    range.setEnd(spans[3].firstChild!, spans[3].textContent!.length);
+    const selected = window.getSelection()!;
+    selected.removeAllRanges();
+    selected.addRange(range);
+    stem.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  });
+  await expect(page.locator('#practice-stem [aria-pressed=true]')).toHaveCount(3);
+  await page.getByRole('button', { name: 'done', exact: true }).click();
+  await page.getByRole('button', { name: 'review / finish' }).click();
+  await page.getByRole('button', { name: /submit and see results/ }).click();
+  await expect(page.getByText('0 / 12 correct')).toBeVisible();
+  await page.getByText(/1 · time of prediction/).click();
+  await expect(page.getByText(/The reminder count contains future information/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Rebuild every record/ }).click();
+  await expect(page.getByText('correct on review')).toBeVisible();
+  await expect(page.getByText('0 / 12 correct')).toBeVisible();
+});
+
+test('certification study starts by reading a label and restores the selected guide', async ({page})=>{
+  test.setTimeout(120000);
+  await page.goto('/practice?cert=all');
+  const library=page.getByRole('heading',{name:'certification study',exact:true});
+  await expect(library).toBeVisible({timeout:90000});
+  await page.getByRole('link',{name:'Start AIGP'}).click();
+  await expect(page.getByRole('heading',{name:'how to read the label'})).toBeVisible();
+  await expect(page.getByRole('button',{name:/ISO International Organization/})).toBeVisible();
+  await expect(page.getByRole('button',{name:/IEC International Electrotechnical/})).toBeVisible();
+  await page.getByRole('button',{name:/Explore the four standards/}).click();
+  await expect(page.locator('[data-tab-bar]')).toHaveCount(0);
+  await expect(page.locator('[data-app-bar]')).toBeVisible();
+  await page.getByRole('button',{name:/42001.*Explain the picture/}).click();
+  await expect(page.getByText(/The checklist shows an audit/).first()).toBeVisible();
+  await page.getByRole('button',{name:/Next · Risk management/}).click();
+  await page.reload();
+  await expect(page.getByRole('heading',{name:/what could go wrong/})).toBeVisible();
+  await expect(page.getByText(/Extra comparison/)).toBeVisible();
+  await page.getByRole('button',{name:/Next · Impact assessment/}).click();
+  await page.getByRole('button',{name:/Next · Concepts and terms/}).click();
+  await page.getByRole('button',{name:/Try four new cases/}).click();
+  await expect(page.getByRole('button',{name:/Show a hint/})).toBeVisible();
+  await expect(page.locator('.std-symbol,.std-book,.std-more,.lr-vocabulary')).toHaveCount(0);
+  await page.getByRole('button',{name:/ISO\/IEC 42005/}).click();
+  await page.getByRole('button',{name:'Choose the reason'}).click();
+  await page.getByRole('button',{name:/The city is assessing/}).click();
+  await page.getByRole('button',{name:'Check my reasoning'}).click();
+  await expect(page.getByText('Right number and reason',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:/Leave practice and review/}).click();
+  await page.getByRole('button',{name:'Keep reading'}).click();
+  await page.getByRole('button',{name:'Contents',exact:true}).click();
+  const drawer=page.getByRole('dialog');
+  await drawer.getByRole('button',{name:'Dictionary'}).click();
+  await drawer.getByRole('searchbox').fill('IEC');
+  await drawer.getByRole('button',{name:'IEC',exact:true}).click();
+  await expect(drawer.getByRole('region',{name:'decode IEC'})).toContainText('International Electrotechnical Commission');
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await expect(page.getByRole('heading',{name:/read the digits/})).toBeVisible();
+});
+
+test('the label, drawing, example and next action have separate reading space', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/practice?cert=AIGP&mode=learn');
+  await page.getByRole('button', { name: /Explore the four standards/ }).click({ timeout: 90000 });
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height, scale] of [
+    [320, 720, 1],
+    [390, 844, 1],
+    [768, 1024, 1],
+    [1280, 900, 1],
+    [390, 844, 1.5],
+    [320, 720, 2],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((size) => {
+      document.documentElement.style.fontSize = size * 100 + '%';
+    }, scale);
+    for (const id of ['42001', '23894', '42005', '22989']) {
+      const cover = page
+        .locator('.std-shelf .std-book')
+        .filter({ has: page.locator('.std-catalog strong', { hasText: id }) });
+      if ((await cover.getAttribute('aria-pressed')) !== 'true') await cover.click();
+      await expect(cover).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.std-shelf .std-front:visible')).toHaveCount(1, { timeout: 1000 });
+      await expect(page.locator('.std-shelf .std-spine:visible')).toHaveCount(3, { timeout: 1000 });
+      const measures = await page.locator('.std-books').evaluate((frame) => {
+        const rect = (selector: string) => frame.querySelector(selector)!.getBoundingClientRect();
+        const front = '.std-book[aria-pressed=true] .std-front ';
+        const art = rect(front + '.std-artline');
+        const symbol = rect(front + '.std-symbol');
+        const name = rect(front + '.std-whole > span:first-child');
+        const date = rect(front + '.std-printnote');
+        const number = rect(front + '.std-catalog strong');
+        const clearance = (a: DOMRect, b: DOMRect) =>
+          Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom);
+        const shelf = rect('.std-table');
+        const content = rect('.std-copy');
+        return {
+          overflowInCover: Math.max(
+            ...Array.from(
+              frame.querySelectorAll<HTMLElement>(
+                '.std-book, .std-front, .std-spine, .std-art, .std-whole, .std-catalog',
+              ),
+            )
+              .filter((e) => e.clientWidth > 0)
+              .map((e) => e.scrollWidth - e.clientWidth),
+          ),
+          captionToDate: clearance(art, date),
+          nextBottom: rect('.std-cta').bottom,
+          nextHeight: rect('.std-cta').height,
+          captionToTitle: clearance(art, name),
+          drawingToNumber: clearance(symbol, number),
+          captionToNumber: clearance(art, number),
+          titleToDate: date.top - name.bottom,
+          shelfToReading: clearance(shelf, content),
+          exampleToAnswer: rect('.std-rule').top - rect('.std-request').bottom,
+          answerToAction: rect('.std-actions').top - rect('.std-rule').bottom,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+        };
+      });
+      const label = width + ' px, ' + 100 * scale + '% text, ISO/IEC ' + id;
+      for (const name of ['captionToDate', 'captionToTitle', 'drawingToNumber', 'captionToNumber'] as const) {
+        expect.soft(measures[name], name + ' at ' + label).toBeGreaterThanOrEqual(15.9);
+      }
+      if (scale === 1 && width <= 390) {
+        expect.soft(measures.nextBottom, label).toBeLessThanOrEqual(height);
+      }
+      expect.soft(measures.nextHeight, label).toBeGreaterThanOrEqual(44);
+      expect.soft(measures.titleToDate, label).toBeGreaterThanOrEqual(7.9);
+      expect.soft(measures.shelfToReading, label).toBeGreaterThanOrEqual(23.9);
+      expect.soft(measures.exampleToAnswer, label).toBeGreaterThanOrEqual(15.9);
+      expect.soft(measures.answerToAction, label).toBeGreaterThanOrEqual(23.9);
+      expect.soft(measures.overflowInCover, label).toBeLessThanOrEqual(1);
+      expect.soft(measures.overflow, label).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test('item numbers stay on one line and examples keep their spacing', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 720 });
+  const openLesson = async (track: string, title: string) => {
+    await page.goto('/practice?cert=' + track + '&mode=learn');
+    await page.getByRole('button', { name: 'Contents', exact: true }).click({ timeout: 90000 });
+    const menu = page.getByRole('dialog');
+    await menu.getByRole('searchbox').fill(title);
+    await menu.getByRole('button', { name: title }).first().click();
+    await expect(menu).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+  };
+  const gap = async (before: string, after: string) => {
+    const a = await page.locator(before).first().boundingBox();
+    const b = await page.locator(after).first().boundingBox();
+    expect(a).toBeTruthy();
+    expect(b).toBeTruthy();
+    return b!.y - a!.y - a!.height;
+  };
+  await openLesson('CPHQ', 'before or after the incident');
+  for (const size of [100, 150, 200]) {
+    await page.evaluate((n) => {
+      document.documentElement.style.fontSize = n + '%';
+    }, size);
+    const numbers = await page.locator('.lr-fact-name > span').evaluateAll((elements) =>
+      elements.map((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return range.getClientRects().length;
+      }),
+    );
+    expect.soft(numbers, 'one line per item number at ' + size + '%').toEqual([1, 1, 1]);
+    const label = await page.locator('.lr-fact-name b').first().boundingBox();
+    const answer = await page.locator('.lr-fact p').first().boundingBox();
+    expect.soft(Math.abs(label!.x - answer!.x), 'align the explanation with the title').toBeLessThan(1);
+    expect.soft(await gap('.jv-stack > .jv-equation', '.jv-stack > .jv-equation + p')).toBeGreaterThanOrEqual(16);
+  }
+  await openLesson('AIGP', 'read the digits without inventing a code');
+  expect.soft(await gap('.jv-edition [role="status"]', '.jv-edition .jv-subtle')).toBeGreaterThanOrEqual(16);
+  await openLesson('AIGP', 'pick the denominator first');
+  expect.soft(await gap('.jv-walk .jv-side', '.jv-walk .jv-cases')).toBeGreaterThanOrEqual(16);
+});

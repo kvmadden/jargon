@@ -1,0 +1,91 @@
+.identifier-entry {
+  --hint: color-mix(in srgb, var(--accent-jargon-hi) 68%, var(--text-primary));
+  overflow-wrap: anywhere;
+  color: var(--text-body);
+  font:
+    400 1.0625rem/1.5 'IBM Plex Sans',
+    sans-serif;
+  text-align: left;
+  padding-block: 12px;
+}
+.identifier-entry + .identifier-entry {
+  border-top: 1px solid var(--border-default);
+  margin-top: 16px;
+}
+.identifier-entry .identifier-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.identifier-entry .identifier-title h3 {
+  font:
+    500 clamp(1.3rem, 5vw, 1.75rem) / 1.24 'IBM Plex Mono',
+    monospace;
+  color: var(--text-primary);
+  letter-spacing: -0.05em;
+}
+.identifier-entry .identifier-title button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.identifier-entry p {
+  margin: 0 0 12px;
+  font-size: inherit;
+  line-height: 1.5;
+}
+.identifier-entry .identifier-full {
+  color: var(--text-primary);
+  font-size: 1.14em;
+  line-height: 1.3;
+}
+.identifier-entry .identifier-full strong,
+.identifier-entry a {
+  color: var(--hint);
+}
+.identifier-entry .identifier-pieces {
+  margin: 16px 0;
+}
+.identifier-entry .identifier-pieces div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 16px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border-default);
+}
+.identifier-entry .identifier-pieces dt {
+  color: var(--hint);
+  font-weight: 500;
+}
+.identifier-entry .identifier-cue {
+  border-left: 2px solid var(--hint);
+  padding-left: 14px;
+  margin: 20px 0;
+}
+.identifier-entry .identifier-cue b {
+  display: block;
+  color: var(--hint);
+  font-size: 0.9em;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.identifier-entry details {
+  border-top: 1px solid var(--border-default);
+}
+.identifier-entry summary,
+.identifier-entry a {
+  min-height: 48px;
+  line-height: 1.4;
+  padding: 13px 0;
+  cursor: pointer;
+  font-size: 1rem;
+}
+.identifier-entry summary {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.identifier-entry a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

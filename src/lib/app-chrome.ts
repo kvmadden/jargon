@@ -1,3 +1,5 @@
+import { studyKey } from '../practice/study-path';
+
 // The app bar (Kevin, 2026-11-03): search and feedback live in a bar at the
 // top of the page at every size, never in buttons floating over the content.
 //
@@ -57,6 +59,8 @@ export function activePlace(pathname: string): PlaceId | null {
 // Neither do the screens before an account is set up.
 const NO_NAV = [/^\/lesson(\/|$)/, /^\/crossword\//, /^\/study\/?$/, /^\/onboarding(\/|$)/, /^\/gift(\/|$)/, /^\/substrate\/?$/];
 
-export function showsNavigation(pathname: string): boolean {
+export function showsNavigation(pathname: string, search = ''): boolean {
+  // The focused reader includes an exit to Study paths and its own next action.
+  if (pathname === '/practice' && studyKey(pathname, search)?.startsWith('learn-')) return false;
   return showsAppBar(pathname) && !NO_NAV.some((pattern) => pattern.test(pathname));
 }

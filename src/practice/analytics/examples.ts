@@ -156,6 +156,10 @@ export function exampleCommands(query: string): Command[] {
     id: '/practice?q=CPHQ', kind: 'route', name: 'CPHQ practice',
     subtitle: 'mixed questions, visual examples and NAHQ links', keywords: [q], target: '/practice?q=CPHQ',
   }];
+  if (['aigp', 'aigp practice', 'aigp study'].includes(q)) return [{
+    id: '/practice?q=AIGP', kind: 'route', name: 'AIGP practice',
+    subtitle: 'teach first, then recall, with identifier decoding', keywords: [q], target: '/practice?q=AIGP',
+  }];
   const more = routeForName(q);
   if (more && !exampleForTerm(q)) {
     const url = '/practice/' + more.id + '?example=1';

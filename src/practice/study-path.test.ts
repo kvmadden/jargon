@@ -31,6 +31,14 @@ describe('study return after sign-in', () => {
 it.each([
   ['/practice?q=CPHQ', 'cphq'],
   ['/practice?q=CPHQ&challenge=1', 'cphq-test'],
+  ['/practice?q=AIGP', 'aigp'],
+  ['/practice?q=AIGP&set=diagnostic', 'aigp-diagnostic'],
+  ['/practice?q=AIGP&set=check', 'aigp-check'],
+  ['/practice?cert=all', 'cert-all'],
+  ['/practice?cert=AIGP', 'cert-aigp'],
+  ['/practice?cert=CPHQ', 'cert-cphq'],
+  ['/practice?cert=CSPO', 'cert-cspo'],
+  ['/practice?cert=PMP', 'cert-pmp'],
   ['/practice?concepts=1', 'concepts'],
   ['/practice?challenge=1&resume=1', 'resume-test'],
   ['/practice?mix=resume', 'resume-mix'],
@@ -43,4 +51,10 @@ it.each([
   const signIn = new URL(path, origin);
   expect(studySignInReturn(signIn)).toBe(origin + path);
   expect(studyAfterSignIn(signIn)).toBe(target);
+});
+
+it('discards unknown credentials and private query fragments', () => {
+  expect(studySignIn('/practice', '?cert=__proto__&note=personal')).toBe('/');
+  expect(studySignIn('/practice', '?cert=https%3A%2F%2Fexample.test')).toBe('/');
+  expect(studySignIn('/practice', '?q=AIGP&set=check%26note%3Dprivate')).toBe('/?study=aigp');
 });

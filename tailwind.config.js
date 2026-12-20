@@ -229,6 +229,16 @@ export default {
       addBase({
         ':root': {
           '--text-primary': colors.text.primary.dark,
+          '--text-secondary': colors.text.dim.dark,
+          '--text-body': colors.text.muted.dark,
+          '--text-on-action': colors.text.onBrand.dark,
+          '--bg-base': colors.surface.bg.dark,
+          '--surface-inner': colors.surface.surface.dark,
+          '--surface-card': colors.surface.card.dark,
+          '--status-info': colors.semantic.info.dark,
+          '--status-warning': colors.semantic.warning.dark,
+          '--status-success': colors.semantic.success.dark,
+          '--status-danger': colors.semantic.danger.dark,
         },
       }),
   ],
