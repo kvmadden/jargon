@@ -6,9 +6,9 @@ const flagged = hit + rows * falseAlarms;
 const errors = hit + rows * missed;
 const total = flagged + missed * rows + clear;
 export const groups = [
-  { label: 'false alarms', key: 'alarm', count: falseAlarms * rows },
-  { label: 'caught', key: 'hit', count: hit },
-  { label: 'missed', key: 'miss', count: missed * rows },
+  { label: 'false alarms', title: 'False alarms', key: 'alarm', count: falseAlarms * rows },
+  { label: 'caught', title: 'Errors caught', key: 'hit', count: hit },
+  { label: 'missed', title: 'Errors missed', key: 'miss', count: missed * rows },
 ] as const;
 export const views = [
   {
@@ -37,116 +37,71 @@ export const claimWalk = [
   {
     name: 'the audit',
     title: 'can we trust the flags?',
-    sub: 'An AI flags ' + flagged + ' possible billing errors. A reviewer checks all ' + total + ' claims.',
-    caption: hit + ' of the ' + flagged + ' flags were right.',
-    body: 'The ' + clear + ' clean claims the AI left alone stay off the chart.',
-    go: 'See how often a flag was right',
+    sub: 'AI flagged ' + flagged + ' of ' + total + ' claims.',
+    caption: 'A reviewer confirmed ' + hit + ' flags.',
+    body: clear + ' claims had no flag or error.',
+    go: 'Next · Precision',
   },
   {
     name: 'precision',
     title: 'Precision',
-    sub: views[0].why,
+    sub: 'What share of flags were right?',
     caption: hit + ' ÷ ' + flagged + ' =',
-    body:
-      'The ' +
-      (flagged - hit) +
-      ' false alarms count because the AI flagged them. So ' +
-      percent(hit, flagged) +
-      ' of its flags were right.',
-    go: 'Count all the errors',
+    body: 'Include the ' + (flagged - hit) + ' false alarms.',
+    go: 'Next · Recall',
   },
   {
     name: 'recall',
     title: 'Recall',
-    sub: views[1].why,
+    sub: 'What share of errors did it find?',
     caption: hit + ' ÷ ' + errors + ' =',
-    body:
-      'Same ' +
-      hit +
-      ' caught. Add the ' +
-      (errors - hit) +
-      ' missed and you get ' +
-      errors +
-      ' real errors. The AI caught ' +
-      percent(hit, errors) +
-      ' of them.',
-    go: 'Try a new example',
+    body: 'Include the ' + (errors - hit) + ' missed errors.',
+    go: 'Try it',
   },
   {
     name: 'new situation',
     title: 'A spam filter',
-    sub: 'You want to know how often the filter was right when it blocked an email.',
-    caption: 'What’s the rate? What’s it called?',
-    body: 'Work it out in your head if you like. This example is unscored.',
-    go: 'Show the explanation',
+    sub: 'How often was the filter right when it blocked an email?',
+    caption: 'Name the rate and calculate it.',
+    body: 'First decide which emails count.',
+    go: 'Show answer',
   },
   {
     name: 'explanation',
     title: 'Precision',
-    sub: 'Start with the ' + blocked + ' emails the filter blocked. Of those, ' + spam + ' were actually spam.',
+    sub: spam + ' of the ' + blocked + ' blocked emails were spam.',
     caption: spam + ' ÷ ' + blocked + ' =',
-    body:
-      'The ' +
-      inbox +
-      ' it missed belong in a different question. Recall asks what share of all ' +
-      (spam + inbox) +
-      ' spam emails it caught.',
-    go: 'Replay the lesson',
+    body: 'The ' + inbox + ' missed emails only count for recall.',
+    go: 'Replay',
   },
 ] as const;
 
-export function claimReading(isRecall: boolean) {
+export function claimReading(isRecall: boolean, tally = false) {
   const current = views[+isRecall]!;
   return [
     {
-      title: 'A flag can be wrong',
-      body:
-        'Each ring is a claim the AI flagged. A person checked it and found no error. Two columns of ' +
-        rows +
-        ' make ' +
-        (flagged - hit) +
-        ' false alarms.',
+      title: 'False alarms',
+      body: 'Each ring is a flag the reviewer cleared.',
     },
     {
-      title: 'Both agree',
-      body:
-        'Each solid dot is an error the AI flagged and a person confirmed. Three columns of ' +
-        rows +
-        ' make ' +
-        hit +
-        ' catches. Both percentages start with ' +
-        hit +
-        '.',
+      title: 'Errors caught',
+      body: 'Dots show real hits. Both rates start with these ' + hit + '.',
     },
     {
-      title: 'An error can slip by',
-      body:
-        'Each square is a real error the reviewer found but the AI missed. These ' +
-        (errors - hit) +
-        ' belong with real errors, even though no flag went up.',
+      title: 'Errors missed',
+      body: 'A square marks an error only the reviewer found.',
     },
     {
-      title: isRecall ? 'Count all real errors' : 'Count everything flagged',
+      title: 'Denominator',
       body:
-        (isRecall
-          ? hit + ' caught + ' + (errors - hit) + ' missed = ' + errors + ' real errors. '
-          : flagged - hit + ' false alarms + ' + hit + ' caught = ' + flagged + ' flags. ') +
-        'Divide ' +
-        hit +
-        ' by ' +
+        (tally ? 'Add the highlighted rows. ' : 'Count inside the box. ') +
+        'Divide by ' +
         current.base +
-        '. ' +
-        percent(hit, current.base) +
-        (isRecall ? ' of the real errors were caught.' : ' of the flags were right.'),
+        (isRecall ? ' errors.' : ' flags.'),
     },
     {
-      title: 'Where are the other ' + clear + '?',
-      body:
-        'The AI left ' +
-        clear +
-        ' error-free claims alone. They had neither a flag nor an error, so both calculations leave them out. All ' +
-        total +
-        ' claims are accounted for.',
+      title: 'The other ' + clear,
+      body: 'No error, no flag. Both rates leave these out.',
     },
   ];
 }

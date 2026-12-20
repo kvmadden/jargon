@@ -129,12 +129,47 @@ describe('visual lessons', () => {
     fireEvent.change(input, { target: { value: 'the denominator' } });
     hit(/pick the denominator first/i);
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'PPV' })).toBeNull();
+    hit(/^Contents$/);
+    fireEvent.click(screen.getByText('Terms on this page'));
     hit(/^PPV$/);
     expect(screen.getByRole('dialog').textContent).toContain('Positive predictive value');
     hit(/close panel/i);
-    hit(/see how often/i);
+    hit(/next · precision/i);
     cleanup();
     show(learn);
     expect(screen.getByRole('heading', { name: 'Precision' })).toBeTruthy();
+  });
+
+  it('keeps the same claims in place while changing which two rows count', () => {
+    const { container } = show(learn);
+    hit(/^Contents$/);
+    hit(/pick the denominator first/i);
+    hit(/next · precision/i);
+    const rows = () => Array.from(container.querySelectorAll('.jv-tally-row'));
+    const caught = rows()[1];
+    expect(rows().map((row) => row.querySelectorAll('circle,rect').length)).toEqual([10, 15, 5]);
+    expect(rows().map((row) => row.getAttribute('data-included'))).toEqual(['true', 'true', 'false']);
+    expect(container.querySelector('.jv-math')?.textContent).toMatch(/15 ÷ 25 =\s*60%/);
+    hit(/15 errors caught, counted/i);
+    expect(screen.getByRole('status').textContent).toContain('Both rates start with these 15');
+    hit(/close guide/i);
+    hit(/next · recall/i);
+    expect(rows()[1]).toBe(caught);
+    expect(rows().map((row) => row.getAttribute('data-included'))).toEqual(['false', 'true', 'true']);
+    expect(container.querySelector('.jv-math')?.textContent).toMatch(/15 ÷ 20 =\s*75%/);
+    hit(/5 errors missed, counted/i);
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Example' })).getByRole('button', { name: 'Back' }),
+    );
+    hit(/next · recall/i);
+    expect(screen.queryByRole('status')).toBeNull();
+    hit(/^try it$/i);
+    expect(container.querySelector('.jv-walk')?.textContent).not.toMatch(/precision|recall|75%|60%/i);
+    expect(rows()).toHaveLength(0);
+    hit(/^show answer$/i);
+    expect(container.querySelector('.jv-math')?.textContent).toMatch(/30 ÷ 40 =\s*75%/);
+    hit(/^finish example$/i);
+    expect(container.querySelector('.jv-walk')).toBeNull();
   });
 });
