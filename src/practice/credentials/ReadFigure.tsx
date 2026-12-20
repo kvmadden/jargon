@@ -9,7 +9,7 @@ export type ReadingProps = {
   name?: string;
   label?: string;
   compact?: boolean;
-  children?: ReactNode;
+  children?: (toggle: ReactNode) => ReactNode;
   panelId?: string;
 };
 
@@ -53,21 +53,25 @@ export function ReadFigure({
     change(null);
     requestAnimationFrame(() => ref.current?.focus({ preventScroll: true }));
   };
+  // Let a figure place the toggle beside its caption. The note stays
+  // outside the chart so the grid can give it the space used by the answer.
+  const toggle = (
+    <button
+      type="button"
+      ref={ref}
+      className="jv-help"
+      aria-expanded={!!stage}
+      aria-controls={id}
+      aria-label={compact ? (stage ? 'Close guide' : 'Guide to this chart') : undefined}
+      onClick={() => (stage ? done() : change(0))}
+    >
+      <Icon aria-hidden="true" size={compact || stage ? 17 : 18} />
+      {stage ? closeLabel : actionLabel}
+    </button>
+  );
   return (
     <div className="jv-reader">
-      <button
-        type="button"
-        ref={ref}
-        className="jv-help"
-        aria-expanded={!!stage}
-        aria-controls={id}
-        aria-label={compact ? (stage ? 'Close guide' : 'Guide to this chart') : undefined}
-        onClick={() => (stage ? done() : change(0))}
-      >
-        <Icon aria-hidden="true" size={compact || stage ? 17 : 18} />
-        {stage ? closeLabel : actionLabel}
-      </button>
-      {children}
+      {children ? children(toggle) : toggle}
       <div id={id} ref={note} hidden={!stage} className="jv-explain">
         {stage && step !== null ? (
           <>

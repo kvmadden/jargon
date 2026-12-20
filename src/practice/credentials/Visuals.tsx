@@ -112,54 +112,57 @@ function ClaimTally({ screen }: { screen: number }) {
   const caption = useId();
   const panelId = useId();
   return (
-    <figure className="jv-tally" aria-labelledby={caption}>
-      <figcaption id={caption}>
-        {screen === 0 ? (
-          '1 mark = 1 claim'
-        ) : (
-          <>
-            <span>Count </span>
-            {count.base}
-            {recall ? ' errors' : ' flags'}
-          </>
-        )}
-      </figcaption>
-      <ReadFigure step={part} change={change} parts={claimReading(recall, true)} compact panelId={panelId}>
-        <div className="jv-tally-rows" data-recall={recall}>
-          {groups.map(({ key, title, count: total }, i) => {
-            const included = recall ? i > 0 : i < 2;
-            return (
-              <button
-                type="button"
-                key={key}
-                className="jv-tally-row"
-                data-included={included}
-                aria-label={
-                  total + ' ' + title.toLowerCase() + (included ? ', counted' : ', excluded') + '. Explain'
-                }
-                aria-expanded={part === i}
-                aria-controls={panelId}
-                onClick={() => change(part === i ? null : i)}
-              >
-                <strong>{total}</strong>
-                <span>{title}</span>
-                <svg viewBox="0 0 76 42" aria-hidden="true" focusable="false">
-                  {Array.from({ length: total }, (_, n) => {
-                    const x = 8 + (n % claims.rows) * 15;
-                    const y = 21 + (Math.floor(n / claims.rows) - (total / claims.rows - 1) / 2) * 14;
-                    return key === 'miss' ? (
-                      <rect key={n} x={x - 4.5} y={y - 4.5} width="9" height="9" rx="1.5" />
-                    ) : (
-                      <circle key={n} cx={x} cy={y} r="4.7" fill={key === 'hit' ? 'currentColor' : 'none'} />
-                    );
-                  })}
-                </svg>
-              </button>
-            );
-          })}
-        </div>
-      </ReadFigure>
-    </figure>
+    <ReadFigure step={part} change={change} parts={claimReading(recall, true)} compact panelId={panelId}>
+      {toggle => (
+        <figure className="jv-tally" aria-labelledby={caption}>
+          <figcaption id={caption}>
+            {screen === 0 ? (
+              '1 mark = 1 claim'
+            ) : (
+              <>
+                <span>Count </span>
+                {count.base}
+                {recall ? ' errors' : ' flags'}
+              </>
+            )}
+          </figcaption>
+          {toggle}
+          <div className="jv-tally-rows" data-recall={recall}>
+            {groups.map(({ key, title, count: total }, i) => {
+              const included = recall ? i > 0 : i < 2;
+              return (
+                <button
+                  type="button"
+                  key={key}
+                  className="jv-tally-row"
+                  data-included={included}
+                  aria-label={
+                    total + ' ' + title.toLowerCase() + (included ? ', counted' : ', excluded') + '. Explain'
+                  }
+                  aria-expanded={part === i}
+                  aria-controls={panelId}
+                  onClick={() => change(part === i ? null : i)}
+                >
+                  <strong>{total}</strong>
+                  <span>{title}</span>
+                  <svg viewBox="0 0 76 42" aria-hidden="true" focusable="false">
+                    {Array.from({ length: total }, (_, n) => {
+                      const x = 8 + (n % claims.rows) * 15;
+                      const y = 21 + (Math.floor(n / claims.rows) - (total / claims.rows - 1) / 2) * 14;
+                      return key === 'miss' ? (
+                        <rect key={n} x={x - 4.5} y={y - 4.5} width="9" height="9" rx="1.5" />
+                      ) : (
+                        <circle key={n} cx={x} cy={y} r="4.7" fill={key === 'hit' ? 'currentColor' : 'none'} />
+                      );
+                    })}
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+        </figure>
+      )}
+    </ReadFigure>
   );
 }
 
