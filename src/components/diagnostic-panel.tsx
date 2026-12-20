@@ -375,7 +375,7 @@ function IngestionStatsSection({ ingest }: { ingest: IngestState }) {
               <p className="text-xs uppercase tracking-wider text-text-muted mb-2">
                 last {ingest.data.recent.length}
               </p>
-              <ul className="space-y-1.5">
+              <ul className="space-y-2">
                 {ingest.data.recent.map((row) => (
                   <li key={row.id} className="flex items-center justify-between gap-3">
                     <p className="text-xs font-mono text-text-primary truncate flex-1 min-w-0">
@@ -438,7 +438,7 @@ function PersonalizationStatsSection({ stats }: { stats: StatsState }) {
               <p className="text-xs uppercase tracking-wider text-text-muted mb-2">
                 last {stats.data.recent.length}
               </p>
-              <ul className="space-y-1.5">
+              <ul className="space-y-2">
                 {stats.data.recent.map((row) => (
                   <li key={row.id} className="flex items-center justify-between gap-3">
                     <p className="text-xs font-mono text-text-primary truncate flex-1 min-w-0">
@@ -489,14 +489,14 @@ function StatusHistogram({
         return (
           <li key={status} className="flex items-center gap-3" aria-label={`${status}: ${count} (${Math.round(pct)}%)`}>
             <p
-              className={`text-2xs font-mono uppercase tracking-wider w-44 shrink-0 truncate ${
+              className={`text-2xs font-mono uppercase tracking-wider w-[42%] max-w-[176px] shrink-0 truncate ${
                 isHappy ? 'text-accent-jargon-hi' : 'text-text-secondary'
               }`}
               title={status}
             >
               {status}
             </p>
-            <div className="flex-1 min-w-0 h-1.5 bg-bg-base rounded-full overflow-hidden">
+            <div className="flex-1 min-w-0 h-2 bg-bg-base rounded-full overflow-hidden">
               <div
                 className={isHappy ? 'bg-accent-jargon h-full' : 'bg-text-muted h-full'}
                 style={{ width: `${pct}%` }}

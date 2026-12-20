@@ -100,7 +100,7 @@ function MailFacts({ solved }: { solved: boolean }) {
   );
 }
 
-function ClaimTally({ screen }: { screen: number }) {
+export function ClaimTally({ screen }: { screen: number }) {
   const [detail, focus] = useState<{ screen: number; part: number | null } | null>(null);
   // Keep the same rows in the DOM for the comparison. A guide only belongs
   // to the current step, even when the learner comes back to it later.
@@ -658,15 +658,15 @@ export function CauseView() {
 const faxes = [
   [
     'fax tracker',
-    'delivered to machine',
-    'still unknown',
-    'A transmission log only shows the fax reached the machine. Does the member know their file is complete?',
+    'fax delivered',
+    'no page count',
+    'Delivery confirms the fax arrived. The member still can’t tell which pages to send again.',
   ],
   [
     'receipt',
-    'received by plan',
+    'fax delivered',
     'missing page 2',
-    'A receipt names what is missing. Test whether members send only the missing page and make fewer repeat submissions.',
+    'Now the member can send page 2 on its own. Check whether that saves a second full submission.',
   ],
 ] as const;
 export function FaxView() {
@@ -677,13 +677,13 @@ export function FaxView() {
       <Switch name="what to build" value={i} options={['tracker', 'receipt']} onChange={set} />
       <div role="status" className="jv-stack">
         <div key={i} className="jv-slip">
-          <div className="jv-eyebrow">{name} · request 07</div>
-          <p>transmission</p>
+          <div className="jv-eyebrow jv-stable" data-fit={faxes[1 - i]![0] + ' · request 07'}><span>{name} · request 07</span></div>
+          <p>delivery status</p>
           <strong>{message}</strong>
-          <p>what the member needs</p>
-          <strong>{record}</strong>
+          <p>page check</p>
+          <strong className="jv-stable" data-fit={faxes[1 - i]![2]}><span>{record}</span></strong>
         </div>
-        <p>{why}</p>
+        <p className="jv-stable" data-fit={faxes[1 - i]![3]}><span>{why}</span></p>
       </div>
     </section>
   );

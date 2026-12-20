@@ -48,7 +48,7 @@ export function CoverageModel() {
       </div>
     </div>
     <label className="flex min-h-[44px] cursor-pointer items-center gap-3 font-semibold">
-      <input className="h-5 w-5 shrink-0 accent-accent-jargon-hi" type="checkbox" checked={reversed}
+      <input className="h-[20px] w-[20px] shrink-0 accent-accent-jargon-hi" type="checkbox" checked={reversed}
         onChange={event => setReversed(event.target.checked)} />
       last claim reversed · no replacement
     </label>

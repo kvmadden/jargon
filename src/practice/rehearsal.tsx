@@ -82,7 +82,7 @@ export const rehearsal: Record<PracticeId, [string, string]> = {
 export function QuickRehearsal({ id, children }: { id: PracticeId; children?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const pane = useId();
-  return <div className="mb-5 max-w-2xl border-y border-border-default">
+  return <div className="mb-6 max-w-2xl border-y border-border-default">
     <button type="button" className="flex min-h-[48px] w-full items-center justify-between gap-3 py-2 text-left text-sm font-semibold text-accent-jargon-hi"
       aria-expanded={open} aria-controls={pane} onClick={() => setOpen(!open)}>
       {open ? 'close rehearsal' : children ? 'practice the interview again' : 'rehearse now · 1 min'}
@@ -105,7 +105,7 @@ function AnswerCheck({ id, real }: { id: PracticeId; real: boolean }) {
     <fieldset>
       <legend className="py-1 font-semibold">what made it into your answer?</legend>
       {items.map((line, index) => <label key={index} className="flex min-h-[44px] cursor-pointer items-center gap-3 py-1">
-        <input type="checkbox" className="h-5 w-5 shrink-0 accent-accent-jargon-hi" checked={marked.includes(index)}
+        <input type="checkbox" className="h-[20px] w-[20px] shrink-0 accent-accent-jargon-hi" checked={marked.includes(index)}
           onChange={e => setMarked(e.target.checked ? [...marked, index] : marked.filter(n => n !== index))} />
         {line}
       </label>)}

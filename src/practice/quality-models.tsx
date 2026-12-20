@@ -126,7 +126,7 @@ export function SafeguardModel() {
     <fieldset className="min-w-0">
       <legend className="font-semibold">Active checks</legend>
       {checks.map(([name, detail], i) => <label key={name} className="flex min-h-[44px] items-start gap-2 py-2">
-        <input type="checkbox" aria-label={name} checked={active[i]} className="mt-0.5 size-5 shrink-0 accent-accent-jargon-hi"
+        <input type="checkbox" aria-label={name} checked={active[i]} className="mt-[2px] h-[20px] w-[20px] shrink-0 accent-accent-jargon-hi"
           onChange={() => setActive(old => old.map((on, j) => i === j ? !on : on))} />
         <span><strong>{i + 1}. {name}</strong><span className="block">{detail}</span></span>
       </label>)}

@@ -57,17 +57,18 @@ export function Orders() {
 type PlotProps = {
   values: number[];
   limits: [number, number, number];
-  reference?: [number, number];
   goal?: number;
   onDrag?: (value: number) => void;
 };
 
-function Plot({ values, limits, goal, onDrag, reference }: PlotProps) {
+function Plot({ values, limits, goal, onDrag }: PlotProps) {
   const pct = goal === undefined;
   const [low, high] = pct ? [0, 20] : [6, 34];
-  const x = (i: number) => 20 + i * 24;
-  const y = (v: number) => 166 - 140 * (v - low) / (high - low);
-  const labels = limits.map((v, i) => ['LCL', 'CL', 'UCL'][i] + ' ' + (pct ? v.toFixed(1) + '%' : v));
+  const x = (i: number) => (pct ? 10 : 20) + i * 24;
+  const y = (v: number) => pct ? 140 - 114 * v / high : 166 - 140 * (v - low) / (high - low);
+  const labels = limits.map((v, i) => pct
+    ? ['Low', 'Base', 'High'][i] + ' ' + (+v.toFixed(1)) + '%'
+    : ['LCL', 'CL', 'UCL'][i] + ' ' + v);
   const title = pct ? 'weekly failure rate' : `waits (min) · dashed goal ≤ ${goal}`;
   const last = values.length - 1;
   const outside = values[last] > limits[2] || values[last] < limits[0];
@@ -80,25 +81,24 @@ function Plot({ values, limits, goal, onDrag, reference }: PlotProps) {
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
     onDrag(Math.max(low, Math.min(high, Math.round(low + (166 - point.y) * (high - low) / 140))));
   }
-  return <svg viewBox="0 0 344 194" className="mx-auto w-full max-w-xl tabular-nums" role="img" fill="currentColor" fontSize={15}
+  return <svg viewBox={pct ? "0 0 344 166" : "0 0 344 194"} className="mx-auto w-full max-w-xl tabular-nums" role="img" fill="currentColor" fontSize={15}
     aria-label={`${title}${pct ? ' (%)' : ''}. ${values.join(', ')}. ${labels.join(', ')}. last point ${outside ? 'outside' : 'inside'} the limits.`}>
-    <text x={9} y={16}>{title}</text>
-    {pct && <text x={337} y={16} textAnchor="end" fontWeight={700}>week 10 · {values[last]}%</text>}
-    {reference?.map(v => <path key={v} d={`M9 ${y(v)} H251`} stroke="currentColor" strokeDasharray="4 5" opacity=".55" />)}
-    <rect x={9} y={0} width={242} height={1} fill={accent} opacity={0.13} className={slide}
+    <text x={pct ? 0 : 9} y={16}>{title}</text>
+    {pct && <text x={343} y={16} textAnchor="end" fontWeight={700}>week 10 · {values[last]}%</text>}
+    <rect x={pct ? 0 : 9} y={0} width={pct ? 237 : 242} height={1} fill={accent} opacity={0.13} className={slide}
       style={{ transform: `translateY(${y(limits[2])}px) scaleY(${y(limits[0]) - y(limits[2])})` }} />
     {limits.map((v, i) => <g key={i} className={slide} style={{ transform: `translateY(${y(v)}px)` }}>
-      <path d="M9 0 H251" stroke={accent} opacity={i === 1 ? 0.6 : 1} strokeWidth={i === 1 ? 1 : 2} />
-      <text x={255} y={5} fontSize={14} fill={accent} fontWeight={600}>{labels[i]}</text>
+      <path d={pct ? "M0 0 H237" : "M9 0 H251"} stroke={accent} opacity={i === 1 ? 0.6 : 1} strokeWidth={i === 1 ? 1 : 2} />
+      <text x={pct ? 343 : 255} textAnchor={pct ? "end" : "start"} y={5} fontSize={14} fill={accent} fontWeight={600}>{labels[i]}</text>
     </g>)}
     {goal !== undefined && <path d={`M9 ${y(goal)} H251`} stroke="currentColor" strokeWidth={2} strokeDasharray="5 4" />}
     <polyline points={values.map((v, i) => x(i) + ',' + y(v)).join(' ')} stroke="currentColor" strokeWidth={2} fill="none" />
     {values.map((v, i) => <g key={i}>
       {i === last && outside && <circle cx={x(i)} cy={y(v)} r={10} stroke="currentColor" fill="none" strokeWidth={1.5} />}
       <circle cx={x(i)} cy={y(v)} r={i === last ? 6 : 3.4} fill={i === last ? accent : 'currentColor'} />
-      <text x={x(i)} y={187} textAnchor="middle">{i + 1}</text>
+      <text x={x(i)} y={pct ? 160 : 187} textAnchor="middle">{i + 1}</text>
     </g>)}
-    <text x={257} y={187}>{pct ? 'week' : 'visit'}</text>
+    <text x={pct ? 343 : 257} textAnchor={pct ? "end" : "start"} y={pct ? 160 : 187}>{pct ? 'week' : 'visit'}</text>
     {onDrag && <rect x={x(last) - 22} y={y(values[last]) - 22} width={44} height={44} fill="transparent"
       style={{ touchAction: 'none', cursor: 'ns-resize' }}
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
@@ -106,29 +106,42 @@ function Plot({ values, limits, goal, onDrag, reference }: PlotProps) {
   </svg>;
 }
 
-export function Limits() {
+// Proportion chart for independent pass/fail orders, with a fixed baseline.
+// The public sampler uses the same experiment but has its own unseen cases.
+export function Limits({ guided = true }: { guided?: boolean }) {
   const [index, setIndex] = useState(0);
   const n = (index + 1) * 100;
   const margin = 3 * Math.sqrt(0.1 * 0.9 / n) * 100;
   const upper = 10 + margin;
   return <>
-    <p>the baseline failure rate is 10%. predict what happens to the shaded band when the audit doubles. the weekly percentages stay fixed.</p>
+    <p>Usually 10% of orders fail. Is <b>17%</b> unusual?</p>
     <figure>
-      <Plot values={[8, 11, 7, 13, 9, 12, 10, 8, 12, 17]} limits={[10 - margin, 10, upper]} reference={index ? [1, 19] : undefined} />
-      <figcaption className="text-sm text-text-secondary">
-        {index ? 'dashes mark the original limits at 100 orders.' : 'the band spans 1% to 19% at 100 orders.'}
+      <Plot values={[8, 11, 7, 13, 9, 12, 10, 8, 12, 17]} limits={[10 - margin, 10, upper]} />
+      <figcaption className="mt-1 text-sm text-text-secondary">
+        Each dot is a week. The band between the limits shows usual variation.
       </figcaption>
     </figure>
-    <Choices label="orders audited per week" options={['100', '200', '300', '400', '500']} value={index} onChange={setIndex} />
-    <p aria-live="polite"><b>{17 * (index + 1)} of {n} failed.</b> 17% is {Math.abs(17 - upper).toFixed(1)} percentage points {17 > upper ? 'above' : 'below'} the upper limit.
-      {' '}{17 > upper ? 'a special cause is possible. verify the records and investigate what changed that week.' : 'common cause variation could explain this point.'}</p>
+    <Choices label="Orders checked each week" options={['100', '200', '300', '400', '500']} value={index} onChange={setIndex} />
+    <div aria-live="polite" aria-atomic="true" className="space-y-1 border-l-2 border-accent-jargon-hi pl-3">
+      <p className="font-semibold">{17 * (index + 1)} of {n} failed · {17 > upper ? 'Above the band' : 'Inside the band'}</p>
+      <p>{17 > upper
+        ? '17% exceeds ' + upper.toFixed(1) + '%. Check what changed.'
+        : '17% is below 19%. Try a larger audit.'}</p>
+    </div>
+    <p>With four times as many orders, each edge moves halfway toward the baseline. Larger samples vary less by chance.</p>
     <details className="text-sm text-text-secondary">
-      <summary className="cursor-pointer">where do the limits come from?</summary>
-      <p>CL is the baseline centerline. add three standard errors for the upper control limit (UCL) or subtract them for the lower limit (LCL).</p>
-      <p>0.10 ± 3 × √(0.10 × 0.90 ÷ {n}) gives {(10 - margin).toFixed(1)}% to {upper.toFixed(1)}%. this model assumes independent orders with the same underlying failure probability.</p>
+      <summary className="min-h-[44px] cursor-pointer py-3 font-semibold">How to calculate the limits</summary>
+      <div className="space-y-3 pb-2">
+        <p>This chart tracks a proportion, so it’s called a p chart. The centerline (CL) is the baseline rate. A team chooses its goal separately.</p>
+        <p>For this exercise, investigate any point strictly beyond either edge, even an unusually good result. A point right on a line hasn’t crossed it. The chart can flag a change without telling you its cause.</p>
+        <p>Each order passes or fails independently with the same underlying chance of failure. The standard error estimates the usual spread of the rate. Here it is √(0.10 × 0.90 ÷ {n}).</p>
+        <p>Add three standard errors for the upper control limit (UCL). Subtract three for the lower control limit (LCL). Keep the result between 0% and 100%.</p>
+        <p>At {n} orders, the limits are 10% ± {margin.toFixed(1)} percentage points, or {(10 - margin).toFixed(1)}% to {upper.toFixed(1)}%.</p>
+      </div>
     </details>
-    <Check question="find the smallest listed audit that puts 17% above the UCL." pass={n === 200}
-      hint="try the next smaller audit whenever you see a signal." why="larger audits narrow the band. the UCL falls from 19.0% at 100 to 16.4% at 200." />
+    {guided && <Check question="Find the smallest listed audit that puts 17% above the upper limit." pass={n === 200}
+      hint={n === 100 ? 'Check where the last dot falls if you audit more orders.' : 'Could a smaller audit also produce a signal?'}
+      why="The upper limit falls from 19% at 100 orders to 16.4% at 200. The failure rate stays at 17%." />}
   </>;
 }
 

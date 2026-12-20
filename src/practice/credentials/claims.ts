@@ -18,7 +18,7 @@ export const views = [
     count: hit,
     short: 'flagged claims',
     why: 'Of the claims the AI flagged, what share really had errors?',
-    cue: 'Start with all the flags, including false alarms.',
+    cue: 'Count hits plus false alarms.',
   },
   {
     term: 'recall',
@@ -27,7 +27,7 @@ export const views = [
     count: hit,
     short: 'real errors',
     why: 'Of all the claims with errors, what share did the AI catch?',
-    cue: 'Start with all the errors, including the ones the AI missed.',
+    cue: 'Count hits plus missed errors.',
   },
 ] as const;
 export const percent = (n: number, d: number) => +((n / d) * 100).toFixed(1) + '%';

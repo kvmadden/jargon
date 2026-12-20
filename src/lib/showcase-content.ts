@@ -110,17 +110,17 @@ export const VERDICT_ONE: Verdict = {
 export const DRAFT_TWO: Draft = {
   means: [
     'Think of the hall call button in your lobby.',
-    'Press it once and a car is on its way. Press it six more times and you still get one car, because the controller already has the call.',
-    'An idempotent operation works the same way. Running it again lands on a request that’s already in, so nothing doubles.',
+    'Press Up once and it lights up. Press it six more times while it’s lit and there’s still just one call waiting.',
+    'An idempotent operation works the same way. You can log two attempts and still open just one ticket.',
   ],
   example: 'The vendor says the work-order sync is idempotent, so if it retries overnight we won’t wake up to three tickets for the same leak.',
-  why: 'Apps retry whenever a connection drops. If the retry is idempotent, the leak shows up once instead of three times.',
+  why: 'A connection can drop after a ticket opens. A retry with the same report ID should leave you with one ticket.',
 };
 
 export const VERDICT_TWO: Verdict = {
   uses_analogy: true,
   overall: 'pass',
-  technical_accuracy_preserved: { result: 'pass', reasoning: 'Repeat runs leave the same final state.' },
+  technical_accuracy_preserved: { result: 'pass', reasoning: 'Repeating the request leaves the same intended result.' },
   analogy_is_grounded: { result: 'pass', reasoning: 'The lobby elevator is in the job field.' },
   analogy_fits_the_term: { result: 'pass', reasoning: 'A registered call ignores repeats, just like a retry-safe operation.' },
   example_reads_natural: { result: 'pass', reasoning: 'A real worry about the real app.' },
@@ -134,7 +134,7 @@ export const VERDICT_TWO: Verdict = {
 export const SWAP = {
   out: 'Doing your boiler rounds twice',
   in: 'Pressing the hall call button again',
-  why: 'A second inspection can find something new. A second press changes nothing, and that is what idempotent means.',
+  why: 'A second inspection can find something new. Press Up while it’s lit and you still have one pending call.',
 };
 
 /** Every sentence a learner reads, for the casing and punctuation test. */

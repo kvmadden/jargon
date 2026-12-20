@@ -63,7 +63,7 @@ export function LessonQuestionButton({ userId, context, answerer, className = ''
           setResult(null);
           setError(null);
         }}
-        className={`h-10 min-h-[44px] w-10 min-w-[44px] rounded-md border border-border-default bg-surface-card font-mono text-sm text-text-secondary transition-colors active:border-accent-jargon active:text-accent-jargon-hi focus:outline-none focus:ring-2 focus:ring-accent-jargon ${className}`}
+        className={`min-h-[44px] min-w-[44px] rounded-md border border-border-default bg-surface-card font-mono text-sm text-text-secondary transition-colors active:border-accent-jargon active:text-accent-jargon-hi focus:outline-none focus:ring-2 focus:ring-accent-jargon ${className}`}
         aria-label="ask a question about this lesson"
       >
         ?
