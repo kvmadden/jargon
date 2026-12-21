@@ -169,12 +169,12 @@ export const qualityDepthCases: PracticeCase[] = [
       },
       {
         kind: 'choice', correct: 1,
-        prompt: 'A supervisor believes evening staff ignored the request. What is the best next step after arranging support for this member?',
+        prompt: 'After helping the member, the supervisor wants to know whether the evening shift saw the request. Which investigation best answers that question?',
         hint: 'The timeline records what staff saw. What evidence would explain why?',
         choices: [
-          { text: 'Classify the omission as reckless because the member could have missed an appeal deadline.', why: 'Potential harm makes the event urgent. It does not establish that anyone consciously disregarded a substantial risk.' },
-          { text: 'Compare the queue logs with both shifts’ accounts and reproduce the handoff using a test record.', why: 'This can distinguish a routing fault, an unintended slip and a deliberate workaround. Ask what staff knew and what alternatives they had.' },
-          { text: 'Close the review as a software problem because the evening screen was empty.', why: 'An empty screen could reflect a filter, a role setting or a routing error. The cause remains open.' },
+          { text: 'Compare task completion rates before and after the shift change.', why: 'A drop in completion can reveal a pattern. It cannot show which tasks were visible to a particular person.' },
+          { text: 'Replay the handoff with both roles and compare it with the logs.', why: 'Check the actual route, filters and permissions against both accounts of the handoff. Use a test record to reproduce what each person saw.' },
+          { text: 'Compare staffing records and interviews about the evening workload.', why: 'Workload could help explain a delay. First establish that the request reached the right queue and was visible.' },
         ],
       },
       {
@@ -219,12 +219,12 @@ export const qualityDepthCases: PracticeCase[] = [
       },
       {
         kind: 'choice', correct: 0,
-        prompt: 'The team agreed to review every severity-10 failure before launch. Which recommendation follows its policy?',
+        prompt: 'Before launch, the team must test a safeguard for any failure rated 10 on severity. Which test should it run first?',
         hint: 'Look at the separate components behind the two identical ratings.',
         choices: [
-          { text: 'Match each submitted appeal to a receipt and investigate any gaps.', why: 'The policy resolves the tie. An unmatched submission can reveal a loss. Validate the control with deliberately unmatched test records.' },
-          { text: 'Use a single check for both failures because their scores match.', why: 'Equal totals hide different severity and detectability. Preventing duplicate letters would not necessarily catch a lost appeal.' },
-          { text: 'Review only duplicate letters because they occur more often.', why: 'Likelihood matters, but the policy requires reviewing the severity-10 failure before launch.' },
+          { text: 'Remove a receipt and check for an unmatched appeal.', why: 'A lost appeal scores 10 for severity. A missing receipt should trigger a check that the submitted appeal arrived.' },
+          { text: 'Send a second letter and check for a duplicate alert.', why: 'The duplicate letter ties for total score. Its severity is 2, so it does not trigger the prelaunch rule.' },
+          { text: 'Delay a status update and check for an overdue alert.', why: 'A late status update scores 3 for severity. The severity rule gives priority to the lost appeal.' },
         ],
       },
       {
@@ -329,9 +329,9 @@ export const qualityDepthCases: PracticeCase[] = [
         prompt: 'CMS specifies that the insulin exclusion applies during the D08 treatment period. How should the analyst handle this record?',
         hint: 'Start the treatment period at the first qualifying D08 fill. Compare the insulin date with that window.',
         choices: [
-          { text: 'Keep the member in the denominator and assess PDC.', why: 'The only insulin prescription precedes April 1. It falls outside the treatment period for this record.' },
-          { text: 'Exclude the member because both dates are in 2025.', why: 'The insulin rule uses the treatment period, which begins here on April 1. The calendar year alone is too broad.' },
-          { text: 'Count the member as meeting the threshold because there are two fills.', why: 'Two qualifying dates help establish eligibility. You still need the PDC calculation to assess the numerator.' },
+          { text: 'Keep the record and calculate the covered days.', why: 'The only insulin prescription precedes April 1. It falls outside the treatment period for this record.' },
+          { text: 'Drop the record for insulin use that year.', why: 'The insulin rule uses the treatment period, which begins here on April 1. The calendar year alone is too broad.' },
+          { text: 'Credit the record based on the two fills.', why: 'Two qualifying dates help establish eligibility. You still need the PDC calculation to assess the numerator.' },
         ],
       },
       {
@@ -390,9 +390,9 @@ export const qualityDepthCases: PracticeCase[] = [
         prompt: 'The 2027 D11 rule allows one enrollment gap of up to one calendar month. A reused D08 filter rejects any gap. How should the analyst correct the D11 report?',
         hint: 'Read the enrollment rule for the measure being reported. June is one calendar month.',
         choices: [
-          { text: 'Keep the rejection because every Part D measure uses the same enrollment test.', why: 'The D11 specification explicitly allows this gap. A rule from another measure can remove an eligible member.' },
-          { text: 'Restore the denominator only because the statin fill came after the gap.', why: 'The September fill was within the measurement year while the member was enrolled. It qualifies for the numerator.' },
-          { text: 'Restore the member to both counts and retest other records using the D11 rule.', why: 'The one-month gap is allowed. The diabetes fills establish eligibility and the September statin fill satisfies the numerator.' },
+          { text: 'Exclude from both counts because June was uncovered.', why: 'The D11 specification explicitly allows this gap. A rule from another measure can remove an eligible member.' },
+          { text: 'Restore to the denominator alone after the June gap.', why: 'The September fill was within the measurement year while the member was enrolled. It qualifies for the numerator.' },
+          { text: 'Restore to both counts under the D11 gap rule.', why: 'The one-month gap is allowed. The diabetes fills establish eligibility and the September statin fill satisfies the numerator.' },
         ],
       },
     ],

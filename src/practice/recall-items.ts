@@ -2,6 +2,8 @@ import type { CareId } from './study-path';
 
 export type RecallItem = {
   prompt: string;
+  setup: string;
+  facts?: [label: string, value: string][];
   choices: [string, string, string];
   correct: number;
   why: [string, string, string];
@@ -11,7 +13,14 @@ export type RecallItem = {
 export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> = {
   'mc-measures': [
     {
-      prompt: 'A store makes 96 calls to 80 flagged members. It logs 48 conversations, including eight repeat conversations. What percentage of flagged members did the store reach?',
+      prompt: 'What share of flagged members did the store reach?',
+      setup: 'A person can answer more than once.',
+      facts: [
+        ['Flagged members', '80'],
+        ['Calls placed', '96'],
+        ['Conversations', '48'],
+        ['Repeat conversations', '8'],
+      ],
       choices: ['41.7%', '50%', '60%'],
       correct: 1,
       why: [
@@ -21,7 +30,12 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'At a small store, 18 of 20 flagged members picked up within seven days. At a larger store, 42 of 80 did. Nobody appears on both lists. What pickup rate should the district report for all flagged members?',
+      prompt: 'What was the district’s seven-day pickup rate?',
+      setup: 'Each store reports pickups out of flagged members. Nobody is on both lists.',
+      facts: [
+        ['Small store', '18 of 20'],
+        ['Large store', '42 of 80'],
+      ],
       choices: ['71.25%', '52.5%', '60%'],
       correct: 2,
       why: [
@@ -31,20 +45,33 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'A dashboard counts pickups within seven days. All 120 members in last month’s group had seven days of follow-up. This month 80 members completed seven days and 40 were flagged yesterday. How would you compare performance today?',
-      choices: ['Compare fully observed groups and list the 40 pending', 'Count all 40 as misses until pickup', 'Include only early successes from the 40'],
+      prompt: 'Which seven-day pickup rate can you compare with last month’s?',
+      setup: 'Last month, everyone had seven full days of follow-up. Here are this month’s pickups.',
+      facts: [
+        ['Seven days observed', '56 of 80'],
+        ['Flagged yesterday', '8 of 40'],
+      ],
+      choices: ['70.0% · 56 of 80', '53.3% · 64 of 120', '72.7% · 64 of 88'],
       correct: 0,
       why: [
-        'Compare groups with seven full days of follow-up. Show the 40 pending separately and update the comparison when their windows close.',
-        'A member flagged yesterday still has time. Calling an unfinished window a failure can make this month look worse.',
-        'Early successes would enter the rate before other members had an equal chance to qualify, biasing the comparison upward.',
+        '56 of 80 had a timely pickup after a full observation period. Report the 40 newer cases separately until their windows close.',
+        '64 of 120 treats the 32 people still waiting after one day as misses. They have six days left.',
+        '64 of 88 adds eight early pickups while leaving out the other 32 recent cases. That favors early successes.',
       ],
     },
   ],
   'mc-access': [
     {
-      prompt: 'A claim rejects at hour 0. The plan receives the complete request at hour 18, approves at 25 and pays the rebilled claim at 27. Pickup occurs at 39. Which interval consumed the most time?',
-      choices: ['Plan review', 'Payment to pickup', 'Rejection to complete request'],
+      prompt: 'Which step took the most time?',
+      setup: 'The clock starts when a claim is rejected.',
+      facts: [
+        ['Claim rejected', 'Hour 0'],
+        ['Request submitted', 'Hour 18'],
+        ['Plan approved', 'Hour 25'],
+        ['Claim paid', 'Hour 27'],
+        ['Order picked up', 'Hour 39'],
+      ],
+      choices: ['Submission to approval', 'Payment to pickup', 'Rejection to submission'],
       correct: 2,
       why: [
         'The plan reviewed the request from hour 18 to 25, a seven-hour interval.',
@@ -53,8 +80,14 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'A plan’s step therapy message asks for evidence of a previous trial or an approved exception. The prescriber reports an earlier trial at another pharmacy. What should the team verify first?',
-      choices: ['Which records the plan accepts for the trial', 'Whether the current drug appears on the formulary', 'How quickly the exception team answers'],
+      prompt: 'What should the team verify first?',
+      setup:
+        'A plan requires proof of a previous trial or an approved exception. The prescriber reports a trial at another pharmacy.',
+      choices: [
+        'What counts as proof of prior use',
+        'If the drug is on the formulary',
+        'How long an exception takes',
+      ],
       correct: 0,
       why: [
         'Confirm what evidence the plan accepts, then help the office document the reported trial and check the new claim response.',
@@ -63,7 +96,14 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'Of 50 members facing a rejection, 40 get approvals. Of those, 36 have paid claims and 30 of the 36 pick up. Among approved members, where did the most people drop out?',
+      prompt: 'Where did the most people drop out after approval?',
+      setup: 'Each stage counts people from the previous group.',
+      facts: [
+        ['Initial rejections', '50'],
+        ['Approvals', '40'],
+        ['Paid claims', '36'],
+        ['Pickups', '30'],
+      ],
       choices: ['Rejection to approval', 'Paid claim to pickup', 'Approval to paid claim'],
       correct: 1,
       why: [
@@ -75,7 +115,12 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
   ],
   'mc-pdc': [
     {
-      prompt: 'In a 60-day report, a member has supply on days 1–20 and 29–60. Count both ends of each interval. How many days enter the numerator for proportion of days covered?',
+      prompt: 'How many days count as covered?',
+      setup: 'The report spans days 1 through 60. Count both ends of each interval.',
+      facts: [
+        ['First supply', 'Days 1–20'],
+        ['Next supply', 'Days 29–60'],
+      ],
       choices: ['52 days', '51 days', '53 days'],
       correct: 0,
       why: [
@@ -85,7 +130,13 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'A member gets 20 days of the same ingredient on days 1, 16 and 46. Carry early supply forward. For days 1–50, what is the proportion of days covered?',
+      prompt: 'What proportion of days 1–50 is covered?',
+      setup: 'Each fill supplies 20 days of the same ingredient. Carry unused supply forward.',
+      facts: [
+        ['First fill', 'Day 1'],
+        ['Second fill', 'Day 16'],
+        ['Third fill', 'Day 46'],
+      ],
       choices: ['80%', '90%', '100%'],
       correct: 1,
       why: [
@@ -95,7 +146,15 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'Four eligible members have 159/200, 80/100, 170/200 and 77/100 days covered. The dashboard rounds individual percentages to whole numbers. Apply the cutoff of at least 80% before rounding. What share of members qualifies?',
+      prompt: 'What share of members meets the 80% cutoff?',
+      setup:
+        'The dashboard shows whole percentages. Apply the cutoff to exact values. A rate of 80% qualifies.',
+      facts: [
+        ['Member A', '159 of 200 days'],
+        ['Member B', '80 of 100 days'],
+        ['Member C', '170 of 200 days'],
+        ['Member D', '77 of 100 days'],
+      ],
       choices: ['75%', '81%', '50%'],
       correct: 2,
       why: [
@@ -107,7 +166,12 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
   ],
   'mc-equity': [
     {
-      prompt: 'Among patients discharged on weekdays, 72 of 90 picked up within 48 hours. Among weekend discharges, 18 of 30 did. How large is the pickup gap in percentage points?',
+      prompt: 'How far apart are the two pickup rates?',
+      setup: 'These counts show who picked up within 48 hours of discharge. Compare percentage points.',
+      facts: [
+        ['Weekdays', '72 of 90'],
+        ['Weekends', '18 of 30'],
+      ],
       choices: ['25 points', '20 points', '54 points'],
       correct: 1,
       why: [
@@ -117,18 +181,29 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'After a discharge pilot, receipt within 48 hours changed from 55% to 54% for delivery and from 85% to 74% for in-person pickup. A manager celebrates a smaller gap. What belongs in the report?',
-      choices: ['The gap narrowed while both rates fell', 'Delivery improved by ten points', 'The two groups improved equally'],
+      prompt: 'How much did the gap narrow?',
+      setup: 'Compare the two groups’ 48-hour receipt rates before and after a discharge pilot.',
+      facts: [
+        ['Delivery', '55% → 54%'],
+        ['In person', '85% → 74%'],
+      ],
+      choices: ['10 percentage points', '11 percentage points', '20 percentage points'],
       correct: 0,
       why: [
-        'The gap shrank from 30 to 20 points. Delivery fell one point and in-person pickup fell eleven. Investigate both declines.',
-        'Ten points describes the reduction in the gap. Receipt within 48 hours for delivery slipped one point.',
-        'Neither group gained. The steeper drop in the in-person group accounts for the smaller gap.',
+        'The gap went from 30 to 20 points. Both rates fell. The smaller gap came from a steeper decline for in-person pickup.',
+        'Eleven points is the change for in-person pickup. Delivery fell by one point, too.',
+        'The new gap is 74% − 54% = 20 points. Compare it with the original gap of 85% − 55% = 30 points.',
       ],
     },
     {
-      prompt: 'A store predicts evening calls will lift timely pickup from 50% to 70% for 20 weekend discharges. Each gets one call. Twelve answer. Ten of them and two others pick up on time. What should the team take into its next test?',
-      choices: ['The 83% rate beats the prediction', 'Pickup stayed flat at 50%', 'Pickup reached 60%. Explore why eight calls went unanswered'],
+      prompt: 'Which pickup rate should you compare with the 70% goal?',
+      setup:
+        'The store called all 20 people discharged over the weekend. The goal covers the whole group. Here’s who picked up on time.',
+      facts: [
+        ['Answered the call', '10 of 12'],
+        ['No answer', '2 of 8'],
+      ],
+      choices: ['83.3%', '50.0%', '60.0%'],
       correct: 2,
       why: [
         'Ten of twelve reflects only people who answered. The prediction covered all 20 weekend discharges.',
@@ -139,8 +214,14 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
   ],
   'mc-variation': [
     {
-      prompt: 'A pharmacy tracks weekly wait times against a fixed median of 15 minutes. The next six values are 14, 12, 13, 10, 14 and 11. Flag six consecutive points on one side. What do you see?',
-      choices: ['A tie interrupts the run', 'No signal because values bounce', 'A downward shift'],
+      prompt: 'Which signal do these waits show?',
+      setup: 'Flag a shift after six consecutive weeks on the same side of the median.',
+      facts: [
+        ['Median', '15 minutes'],
+        ['Weeks 1–3', '14, 12, 13'],
+        ['Weeks 4–6', '10, 14, 11'],
+      ],
+      choices: ['A tie breaks the run', 'No shift in the data', 'A shift below median'],
       correct: 2,
       why: [
         'The value 14 appears twice. A tie with the median would require a value of 15.',
@@ -149,8 +230,18 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'A control chart has a center line of 12 minutes and limits of 6 and 18. The last three waits were 12, 11 and 19. Under a one-point-beyond-limits rule, what should the district leader do?',
-      choices: ['Wait for six points above 12', 'Check the 19-minute observation and that shift’s conditions', 'Reset the upper limit to 19'],
+      prompt: 'What should the district leader do first?',
+      setup: 'The store flags a single wait outside either limit or six in a row on one side of the center.',
+      facts: [
+        ['Center', '12 minutes'],
+        ['Limits', '6 to 18 minutes'],
+        ['Last three waits', '12, 11, 19 minutes'],
+      ],
+      choices: [
+        'Wait for five more high readings',
+        'Verify the last wait and its cause',
+        'Recalculate limits with this shift',
+      ],
       correct: 1,
       why: [
         'Six points on one side is a different rule. The stated control chart rule can signal from a single point.',
@@ -159,20 +250,32 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'A district’s pickup rate stays above its old median for eight weeks after a coaching program starts. On the same date, the report begins excluding unreachable members. How would you assess the coaching claim?',
-      choices: ['Rebuild both periods with the same eligibility rule', 'Credit coaching after six weeks above the median', 'Compare only the best and worst weeks'],
+      prompt: 'How would you check the coaching claim?',
+      setup:
+        'Pickup stayed above its old median for eight weeks after coaching began. That same week, the report stopped counting unreachable members.',
+      choices: [
+        'Apply one eligibility rule to both periods',
+        'Compare eight weeks before and after launch',
+        'Use a longer baseline for the old median',
+      ],
       correct: 0,
       why: [
-        'Recalculate both periods with one eligibility rule. A change in who counts can move the chart even if no store improves.',
-        'A shift can flag a change in the reported rate. The simultaneous reporting change prevents a clean attribution to coaching.',
-        'Picking extremes discards the trend and leaves the eligibility change unresolved.',
+        'Rebuild both periods with the same eligibility rule. Excluding hard-to-reach people can raise the rate even if no store improves.',
+        'Equal time spans still compare different groups. Check whether the rate changed when the same people are eligible.',
+        'More history can steady the baseline. It cannot fix the change in who enters the rate.',
       ],
     },
   ],
   'mc-safety': [
     {
-      prompt: 'Before adding weekend coverage, a team walks through a proposed callback queue. It asks how a case could vanish at shift change, what harm might follow and which failures to prevent first. Which method fits?',
-      choices: ['Failure modes and effects analysis', 'Root cause analysis of a past event', 'A run chart of callback volume'],
+      prompt: 'Which method fits this planning session?',
+      setup:
+        'A team walks through a proposed callback queue. Where could a case disappear at shift change? Who might be harmed? Which safeguards should come first?',
+      choices: [
+        'Failure modes and effects analysis',
+        'Root cause analysis of a near miss',
+        'Run chart of overdue callbacks',
+      ],
       correct: 0,
       why: [
         'Failure modes and effects analysis anticipates failures and their consequences so the team can prioritize safeguards before launch.',
@@ -181,18 +284,30 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'Two pharmacists bypass the same queue warning in separate near misses. Both cases are now resolved. Under a just culture approach, what should the review team establish before deciding how to respond?',
-      choices: ['Which case generated the larger complaint', 'Whether both pharmacists signed the training log', 'What each saw, understood and could reasonably do'],
+      prompt: 'What should a just culture review establish first?',
+      setup:
+        'Two pharmacists bypassed the same warning in separate near misses. Both cases are now resolved. The team must decide how to respond.',
+      choices: [
+        'How much harm each case could have caused',
+        'Whether both completed the same training',
+        'What each knew and could do at the time',
+      ],
       correct: 2,
       why: [
-        'Complaint severity tells you little about the options available or the risk each pharmacist understood when acting.',
-        'A training signature is useful context. It cannot establish how the warning appeared or whether a workable alternative existed.',
-        'Reconstruct each decision and examine the warning, workload and alternatives. Identical actions can arise from different circumstances and risk awareness.',
+        'Potential harm helps prioritize safeguards. It does not tell you how each person understood the warning or what alternatives were available.',
+        'A training record is useful context. Check how the warning actually appeared and whether each person had a workable alternative.',
+        'Reconstruct each decision. Look at the warning, the workload and the available options. The same action can reflect very different judgments.',
       ],
     },
     {
-      prompt: 'A backup queue should catch every overdue referral. In a drill, 12 referrals go overdue. The queue displays 14 alerts, including four repeats for already flagged referrals. Each alert concerns one overdue referral. What did the safeguard miss?',
-      choices: ['None', 'Two referrals', 'Four referrals'],
+      prompt: 'How many referrals did the backup queue miss?',
+      setup: 'Each alert refers to one overdue referral. Repeated alerts refer to cases already flagged.',
+      facts: [
+        ['Overdue referrals', '12'],
+        ['Alerts displayed', '14'],
+        ['Repeat alerts', '4'],
+      ],
+      choices: ['0 referrals', '2 referrals', '4 referrals'],
       correct: 1,
       why: [
         'Four alerts repeated earlier alerts. A surplus of messages can hide cases that never appeared.',
@@ -203,7 +318,13 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
   ],
   'mc-value': [
     {
-      prompt: 'A plan spends $9,000 over two months on outreach. It covers 6,000 members in month one and 9,000 in month two. What is the cost per member per month across both months?',
+      prompt: 'What did outreach cost per member per month?',
+      setup: 'The plan tracks enrollment separately each month.',
+      facts: [
+        ['Total for two months', '$9,000'],
+        ['Month one', '6,000 members'],
+        ['Month two', '9,000 members'],
+      ],
       choices: ['$1.00', '$1.20', '$0.60'],
       correct: 2,
       why: [
@@ -213,8 +334,16 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'Pickup rose from 68% to 75% at pilot stores and from 64% to 67% elsewhere. The pilot had 400 eligible cases this month and cost $4,800. Using the other stores’ change as the comparison, what did each estimated extra pickup cost?',
-      choices: ['$300', '$150', 'About $171'],
+      prompt: 'What did each extra pickup cost?',
+      setup:
+        'Use the change at other stores to estimate how much pickup would have improved without the pilot.',
+      facts: [
+        ['Pilot stores', '68% → 75%'],
+        ['Other stores', '64% → 67%'],
+        ['Eligible pilot cases', '400'],
+        ['Pilot cost', '$4,800'],
+      ],
+      choices: ['$300', '$150', '$171'],
       correct: 0,
       why: [
         'The pilot gained seven points against three elsewhere. Four points across 400 cases gives 16 estimated extra pickups. $4,800 ÷ 16 = $300.',
@@ -223,13 +352,20 @@ export const recallItems: Record<CareId, [RecallItem, RecallItem, RecallItem]> =
       ],
     },
     {
-      prompt: 'Expansion requires positive net value and no overdue referrals. The model estimates 20 extra pickups worth $350 each. The vendor costs $5,500 and added staff time costs $1,200. One referral is overdue. What do you recommend?',
-      choices: ['Expand with a $1,500 surplus', 'Resolve the referral and recheck the $300 margin', 'Stop because the pilot loses $300'],
+      prompt: 'Should the plan expand this pilot?',
+      setup: 'Expansion requires positive net value and no overdue referrals.',
+      facts: [
+        ['Extra pickups', '20 at $350 each'],
+        ['Vendor fee', '$5,500'],
+        ['Added staff time', '$1,200'],
+        ['Overdue referrals', '1'],
+      ],
+      choices: ['Hold · $1,500 surplus', 'Hold · $300 surplus', 'Expand · $300 surplus'],
       correct: 1,
       why: [
-        'The $1,500 estimate omits staff time. The overdue referral also leaves one expansion condition unmet.',
-        'Modeled value is $7,000 against $6,700 in costs. Assign the overdue referral today and verify the narrow margin before expanding.',
-        'Value exceeds total cost by $300. A small positive estimate warrants checking assumptions before making a funding commitment.',
+        'The open referral blocks expansion. The $1,500 estimate leaves out $1,200 of staff time.',
+        '20 × $350 gives $7,000 in value. Costs total $6,700. That leaves $300, but the overdue referral still blocks expansion.',
+        'The $300 margin meets the financial condition. Resolve the overdue referral before expanding.',
       ],
     },
   ],

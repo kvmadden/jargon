@@ -89,9 +89,9 @@ export const ai = {
   ],
   'tech-mcp-connections': [
     [
-      'one desktop host maintains simultaneous MCP connections to a calendar, a catalog and a map server. how many client instances serve these three connections?',
+      'one desktop host connects to separate calendar and catalog servers. it adds a map server, then makes a second request over the existing calendar connection. how many MCP client instances are active?',
       ['one', 'two', 'three', 'four'],
-      2, 'one host can manage several clients. each client maintains its own server connection.',
+      2, 'the calendar, catalog and map each have a client connection. reusing the calendar connection does not create a fourth client.',
     ],
     [
       'an editor combines a catalog result with a calendar result before showing a draft. which component owns that cross-connection view?',
@@ -188,9 +188,9 @@ export const ai = {
       1, 'all three attempts count. the stop condition applies even when the responses are disappointing.',
     ],
     [
-      'a shared 3,000-token guide ends at the cache breakpoint. each call adds a different 50-token question and receives a 100-token answer. on a full prefix hit, how many tokens come from cache? assume no other context.',
+      'a request starts with 800 tokens of instructions and a 2,200-token guide. the cache breakpoint follows the guide. a new question adds 50 tokens and the reply uses 100. on a full prefix hit, how many tokens come from cache?',
       ['3,150', '3,100', '3,050', '3,000'],
-      3, 'only the 3,000 shared input tokens precede the breakpoint. neither the changing question nor a previous generated answer belongs to that prefix.',
+      3, '800 + 2,200 = 3,000 shared input tokens before the breakpoint. the new question and generated reply are outside that prefix.',
     ],
     [
       'the model proposes a quantity of 4.5 for a function that accepts only whole packs. what should the app do?',

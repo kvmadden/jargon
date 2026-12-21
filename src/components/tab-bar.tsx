@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { PLACES, STUDY_PATH, activePlace, showsNavigation, type PlaceId } from '../lib/app-chrome';
+import './tab-bar.css';
 import { useUserStore } from '../stores/user-store';
 
 // Phone and tablet navigation: two places, the study action, two places.
@@ -46,8 +47,8 @@ export function TabBar() {
   const current = activePlace(pathname);
   const [first, second, third, fourth] = PLACES;
   return (
-    <>
-      {/* Keeps the last of any page clear of the bar: its 64px, plus a 16px
+    <div className="place-dock lg:hidden">
+      {/* Keeps the last of any page clear of the bar: its measured row, plus a 16px
           margin for the study button and its ring, which rise above it. */}
       <div aria-hidden="true" data-tab-bar-spacer="" className="mt-4 h-16 shrink-0 lg:hidden" style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }} />
       <nav
@@ -56,7 +57,7 @@ export function TabBar() {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border-default bg-surface-card lg:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="mx-auto grid h-16 max-w-md grid-cols-5 items-center px-2">
+        <div className="place-row mx-auto grid items-center">
           <PlaceTab {...first!} active={current === first!.id} />
           <PlaceTab {...second!} active={current === second!.id} />
           <div className="flex justify-center">
@@ -75,6 +76,6 @@ export function TabBar() {
           <PlaceTab {...fourth!} active={current === fourth!.id} />
         </div>
       </nav>
-    </>
+    </div>
   );
 }

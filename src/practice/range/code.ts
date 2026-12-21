@@ -266,7 +266,7 @@ export const code = {
     ],
     [
       'one order can request multiple distinct receipts. the queue may redeliver each request with a fresh delivery ID. which key should an atomic issuance check use?',
-      ['delivery ID', 'customer ID', 'order ID', 'receipt request ID'],
+      ['message delivery ID', 'billing customer ID', 'original order ID', 'receipt request ID'],
       3, 'repeated delivery can occur even when both workers function correctly. record the logical request atomically with the issuance so repeats cannot create another receipt.',
     ],
     [

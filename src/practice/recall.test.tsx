@@ -72,6 +72,12 @@ it('shows a review at local midnight and keeps its schedule out of the two-path 
   show();
   const card=within(screen.getByRole('region',{name:'spaced recall'}));
   const previous=localStorage.getItem(storageKey('a'));
+  const q = recallItems['mc-measures'][0];
+  expect(card.getByRole('group')).toHaveAccessibleName(q.prompt);
+  expect(card.getByText(q.setup)).toBeVisible();
+  for (const [label, value] of q.facts!) {
+    expect(card.getByText(label).nextElementSibling?.textContent).toBe(value);
+  }
   const backup=bothPathsBackup(data);
   const check=card.getByText('check recall') as HTMLButtonElement;
   expect(check.disabled).toBe(true);
@@ -79,12 +85,18 @@ it('shows a review at local midnight and keeps its schedule out of the two-path 
   fireEvent.click(check);
   expect(card.getByText(/Next review for this topic · Dec 22/)).toBeTruthy();
   expect(card.getByRole('link').getAttribute('href')).toBe('/practice/customer-pbr?path=interview');
+  fireEvent.click(card.getByText('compare the choices'));
+  expect(card.getByText(q.setup)).toBeVisible();
+  for (const [label, value] of q.facts!) {
+    expect(card.getByText(label).nextElementSibling?.textContent).toBe(value);
+  }
   expect(readRound('a','mc-measures')?.left).toEqual([1,2]);
   expect(readRound('b','mc-measures')).toBeUndefined();
   expect(Object.keys(JSON.parse(localStorage.getItem(key)!)).sort()).toEqual(['base','day','left','retry']);
   expect(localStorage.getItem(storageKey('a'))).toBe(previous);
   expect(bothPathsBackup(data)).toBe(backup);
   fireEvent.click(card.getByText('finish review'));
+  expect(screen.getByText(/next recall · Dec 22/)).toHaveFocus();
   expect(screen.queryByText(/quick recall/)).toBeNull();
   page.unmount();
   act(()=>{vi.advanceTimersByTime(1000);});
@@ -148,4 +160,16 @@ it('does not replace a newer completion and its recall schedule from an older ta
   fireEvent.click(screen.getByText('check recall'));
   expect(readRound('a', 'mc-measures')).toEqual(newer);
   expect(screen.getByText(/newer attempt/i)).toBeTruthy();
+});
+
+it('keeps the right choice from standing out by length', () => {
+  for (const [topic, questions] of Object.entries(recallItems)) {
+    for (const q of questions) {
+      const sizes = q.choices.map((answer) => answer.length);
+      const longestOther = Math.max(...sizes.filter((_, i) => i !== q.correct));
+      expect
+        .soft(sizes[q.correct], topic + ' · ' + q.prompt)
+        .toBeLessThanOrEqual(Math.max(10, longestOther * 1.33));
+    }
+  }
 });

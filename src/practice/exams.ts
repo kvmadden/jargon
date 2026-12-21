@@ -276,12 +276,12 @@ export const examCases: PracticeCase[] = [
       },
       {
         kind: 'choice',
-        prompt: 'Program B also has rates of 10% and 30% within the two risk groups. Which statement belongs in the results brief?',
+        prompt: 'Which finding belongs in a comparison of late refills for the same mix of lower-risk and higher-risk members?',
         hint: 'Imagine giving both programs the same mix of members. Then consider what the data can establish.',
         choices: [
-          { text: 'The observed gap disappears with the same risk mix', why: 'Both programs reach 20% with a 50/50 mix. The original totals reflect who enrolled in each program.' },
-          { text: 'Moving everyone to A will prevent 12 late refills per 100 members', why: 'That forecast uses the raw difference as an intervention effect. It ignores the starting risk mix.' },
-          { text: 'The programs work equally well for every member', why: 'Group rates cannot tell us how the same individual would have fared under each program.' },
+          { text: 'The adjusted gap is zero. The raw gap reflects the risk mix.', why: 'B has 2 of 20 late refills at lower risk and 24 of 80 at higher risk. Both programs have rates of 10% and 30%, so any common mix gives them equal rates. This comparison cannot prove that switching programs would help a particular member.' },
+          { text: 'A keeps a 12-point lead. Its total rate was 14% versus 26%.', why: 'The 12 points compare different groups. Four in five members of B started at higher risk, compared with one in five for A.' },
+          { text: 'A keeps a six-point lead. Its 14% beats B’s adjusted 20%.', why: 'This adjusts B alone. With equal shares of each risk group, A also has a late-refill rate of 20%.' },
         ],
         correct: 0,
       },

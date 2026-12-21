@@ -1,17 +1,17 @@
 import { test, expect, type Page, type Route } from './test';
-import { AUTH_STORAGE_KEY } from './supabase-local';
+import { AUTH_STORAGE_KEY, LOCAL_E2E_SUPABASE_URL } from './supabase-local';
 
 // ─── Auth spec ────────────────────────────────────────────────────────────────
 //
-// Jargon is single-user (owner@example.com only). Magic link auth via Supabase.
+// Email sign-in uses the code or link from the same message.
 // These tests mock the Supabase OTP call so no real email is sent.
 //
 // Playwright starts the dev server with a forced loopback-only Supabase URL.
 // No local Supabase process or hosted credentials are required.
 
-const ALLOWED_EMAIL = 'owner@example.com';
-const BLOCKED_EMAIL = 'notowner@example.com';
-const LOCAL_SUPABASE_HOSTNAME = 'jargon-local.localhost';
+const ALLOWED_EMAIL = 'learner@example.test';
+const BLOCKED_EMAIL = 'blocked@example.test';
+const LOCAL_SUPABASE_HOSTNAME = new URL(LOCAL_E2E_SUPABASE_URL).hostname;
 
 async function fulfillLocalOtp(
   route: Route,
@@ -47,14 +47,14 @@ test.describe('splash screen', () => {
     await goToSplash(page);
     await expect(page.getByText('Speak the room.')).toBeVisible();
     await expect(page.getByPlaceholder('your email')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'send magic link' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'send code', exact: true })).toBeVisible();
   });
 
   test('send button is enabled by default (no disabling before email entered)', async ({ page }) => {
     await goToSplash(page);
     // The button is enabled; the form has `required` on the email field which will
     // stop submission in-browser. The button should not be disabled at rest.
-    const btn = page.getByRole('button', { name: 'send magic link' });
+    const btn = page.getByRole('button', { name: 'send code', exact: true });
     await expect(btn).toBeEnabled();
   });
 });
@@ -208,32 +208,33 @@ test.describe('allowlist enforcement', () => {
 
 // ─── Magic link flow (mocked) ────────────────────────────────────────────────
 
-test.describe('magic link send flow', () => {
+test.describe('email code send flow', () => {
   test.beforeEach(async ({ page }) => {
     // The assertion is request-level proof that the browser targets only the
     // forced loopback Supabase stand-in before the response is mocked.
     await page.route('**/auth/v1/otp**', fulfillLocalOtp);
   });
 
-  test('Owner email → button shows "sending…" then "check your email"', async ({ page }) => {
+  test('invited email → button shows "sending…" then "check your email"', async ({ page }) => {
     // Mock a successful OTP send so the test is deterministic — two real sends to the
     // same email in one run get rate-limited by Supabase (flaky "check your email").
     await page.route('**/auth/v1/otp**', fulfillLocalOtp);
     await goToSplash(page);
     await page.getByPlaceholder('your email').fill(ALLOWED_EMAIL);
-    await page.getByRole('button', { name: 'send magic link' }).click();
+    await page.getByRole('button', { name: 'send code', exact: true }).click();
 
     // During send: button text changes to "sending…"
     // After: "check your email" card appears
     await expect(page.getByText('check your email')).toBeVisible({ timeout: 5000 });
     await expect(page.getByText(ALLOWED_EMAIL)).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'email code' })).toHaveAttribute('autocomplete', 'one-time-code');
   });
 
   test('email input is cleared / hidden after successful send', async ({ page }) => {
     await page.route('**/auth/v1/otp**', fulfillLocalOtp);
     await goToSplash(page);
     await page.getByPlaceholder('your email').fill(ALLOWED_EMAIL);
-    await page.getByRole('button', { name: 'send magic link' }).click();
+    await page.getByRole('button', { name: 'send code', exact: true }).click();
     await expect(page.getByText('check your email')).toBeVisible({ timeout: 5000 });
 
     // The email input should no longer be in the DOM (replaced by the "sent" card)
@@ -254,7 +255,7 @@ test.describe('auth error handling', () => {
 
     await goToSplash(page);
     await page.getByPlaceholder('your email').fill(ALLOWED_EMAIL);
-    await page.getByRole('button', { name: 'send magic link' }).click();
+    await page.getByRole('button', { name: 'send code', exact: true }).click();
 
     // Error text should appear; form should still be present
     await expect(page.getByPlaceholder('your email')).toBeVisible({ timeout: 5000 });
@@ -276,7 +277,7 @@ test.describe('authenticated user redirect', () => {
           access_token: 'fake-access-token',
           token_type: 'bearer',
           expires_in: 3600,
-          user: { id: 'user-owner', email: ALLOWED_EMAIL },
+          user: { id: 'fixture-learner', email: ALLOWED_EMAIL },
         }),
       });
     });
@@ -286,7 +287,7 @@ test.describe('authenticated user redirect', () => {
       route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ id: 'user-owner', email: ALLOWED_EMAIL }),
+        body: JSON.stringify({ id: 'fixture-learner', email: ALLOWED_EMAIL }),
       });
     });
 

@@ -1237,8 +1237,8 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     termId: "aid-agent",
-    prompt: "A support assistant can query an order, search policy or ask for clarification. The right next step depends on what it just learned. Which behavior best demonstrates agentic control?",
-    options: ["Routing every case by a preset table", "Calling all tools in a fixed order", "Fetching the same policy every time", "Choosing a tool after weighing the result"], correctIndex: 3,
+    prompt: "A support assistant gets no match for an order number. Which design lets the assistant decide how to continue?",
+    options: ["A routing rule sends misses to a person", "A retry counter sends a second lookup", "A template asks for an email on a miss", "A model weighs asking versus searching"], correctIndex: 3,
     why: "An agent can choose the next action from the evidence available at that point. A fixed table can branch too, but its authors have already chosen the path for each condition.",
   },
   {

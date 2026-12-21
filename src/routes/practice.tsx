@@ -50,7 +50,7 @@ const PracticeMix = lazy(() => import('../practice/range/PracticeMix'));
 
 type Write = (id: string, record: RecordOfCase) => void;
 const pageLayout = 'mx-auto w-full px-4 pb-12 text-text-primary sm:px-6 lg:pt-8 [&_a:focus-visible]:outline [&_button:focus-visible]:outline [&_a:focus-visible]:outline-offset-4 [&_button:focus-visible]:outline-offset-4';
-const page = pageLayout + ' max-w-5xl pt-4';
+const page = pageLayout + ' practice-page max-w-5xl pt-4';
 const smallLink = 'inline-flex min-h-[44px] items-center text-sm font-semibold text-accent-jargon-hi';
 const label = 'font-mono text-sm text-text-secondary';
 
@@ -329,7 +329,7 @@ function Catalog({ user, data, preview }: { user: string; data: Progress; previe
           <span className="ml-2 inline-block text-sm font-normal text-text-secondary">{(interview || isWeeks) && !filtered ? finished + ' of ' + items.length + ' finished' : items.length + (items.length === 1 ? ' case' : ' cases')}</span>
         </summary>
         {managed && !care && !filtered && <Link to={carePath} className={smallLink}>open the seven-week path →</Link>}
-        <ul>{items.map(c => {
+        <ul className="practice-case-list">{items.map(c => {
           const state = data[c.id];
           const inProgress = caseDraft(user,c.id,review,preview).read(state?.updated??fresh().updated,c.challenges);
           return <li className="border-t border-border-default" key={c.id}>
