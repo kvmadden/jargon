@@ -69,7 +69,6 @@ function RecallQuestion({ item, submit }: { item: Due; submit: (n: number) => vo
       <button type="submit" disabled={answer === undefined} className={primary}>
         check recall
       </button>
-      <p className="recall-note">Review dates stay in this browser. Your quiz score stays the same.</p>
     </form>
   );
 }
@@ -96,6 +95,7 @@ function Feedback({ result }: { result: Result }) {
                 : 'Next review for this topic · ' +
                   dayLabel(dueDay(next)) +
                   (ok ? '' : '. You’ll see this question again.')}
+            {saved && <span>Saved in this browser · quiz score unchanged</span>}
           </p>
         </DecisionReview>
       </div>
