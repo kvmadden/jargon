@@ -1,13 +1,14 @@
+import { CaseDrawing } from '../analytics/CaseDrawing';
 import type { ReactNode } from 'react';
 
 const hi = 'var(--accent-jargon-hi)';
 const ink = 'currentColor';
 
 function clue(label: string, marks: ReactNode) {
-  return <svg role="img" aria-label={label} viewBox="0 0 300 86" fontSize="14" fill={ink}
-    textAnchor="middle" className="mx-auto block w-full max-w-sm rounded-xl bg-bg-base">
+  return <CaseDrawing label={label} viewBox="0 0 300 86" fill={ink}
+    textAnchor="middle">
     {marks}
-  </svg>;
+  </CaseDrawing>;
 }
 
 function bar(x: number, y: number, total: number, part: number) {

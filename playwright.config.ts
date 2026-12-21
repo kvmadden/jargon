@@ -43,7 +43,7 @@ export default defineConfig({
     },
     {
       name: 'desktop-pilot',
-      testMatch: /(diagram-sizing|feedback-loop|guided-program|new-formats|polish-inventory|redesign)\.spec\.ts/,
+      testMatch: /(case-figures|diagram-sizing|feedback-loop|guided-program|new-formats|polish-inventory|redesign)\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 900 },

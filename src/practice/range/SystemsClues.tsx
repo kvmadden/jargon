@@ -1,9 +1,10 @@
+import { CaseDrawing } from '../analytics/CaseDrawing';
 import type { ReactNode } from 'react';
 
 const ink = 'currentColor';
 const color = 'var(--accent-jargon-hi)';
-const shell = (label: string, plot: ReactNode) => <svg className="mx-auto block w-full max-w-sm rounded-xl bg-bg-base"
-  role="img" aria-label={label} viewBox="0 0 300 88" fontSize="14" textAnchor="middle" fill={ink}>{plot}</svg>;
+const shell = (label: string, plot: ReactNode) => <CaseDrawing
+  label={label} viewBox="0 0 300 88" textAnchor="middle" fill={ink}>{plot}</CaseDrawing>;
 
 function sequence(top: string[], bottom: string[]) {
   return shell(top.map((t,i) => t + ' ' + bottom[i]).join(', '), <>

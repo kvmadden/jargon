@@ -1,5 +1,5 @@
 import { domains } from '../analytics/sequence';
-import { question } from '../analytics/questions';
+import { caseWording, question } from '../analytics/questions';
 import { inScope, weave } from '../range/registry';
 import { diagnostic } from './forms';
 
@@ -54,7 +54,8 @@ export function paper(form: 0 | 1, ids?: readonly string[]): Paper {
       correct:q.correct,why:[q.why],exampleIndex:q.index};
   });
   const stamp=hash(JSON.stringify(items.map(q=>[q.prompt,q.choices,q.correct])));
-  return {id:(groups?'short':'cphq')+'-'+form+'-'+stamp,names,items,cphq:!groups,form};
+  return {id:(groups?'short':'cphq')+'-'+form+'-'+stamp,names,
+    items: groups ? items.map(q=>caseWording(q.topic,q.exampleIndex,q)) : items,cphq:!groups,form};
 }
 
 export const empty = (set: Paper): State => ({cursor:0,done:false,answers:set.items.map(()=>({pick:-1,confidence:0}))});

@@ -1,13 +1,14 @@
+import { CaseDrawing } from './CaseDrawing';
 import type { ReactNode } from 'react';
 
 const ink = 'currentColor';
 const accent = 'var(--accent-jargon-hi)';
 
 function Figure({ label, children, height = 104 }: { label: string; children: ReactNode; height?: number }) {
-  return <svg className="mx-auto mb-3 block w-full max-w-sm rounded-xl bg-bg-base tabular-nums"
-    viewBox={`0 0 300 ${height}`} role="img" aria-label={label} fill={ink} textAnchor="middle" fontSize={15}>
+  return <CaseDrawing
+    viewBox={`0 0 300 ${height}`} label={label} fill={ink} textAnchor="middle">
     {children}
-  </svg>;
+  </CaseDrawing>;
 }
 
 // Paired bars use a common scale. The separate right column keeps the event
@@ -143,10 +144,10 @@ export function PopulationFigures({ topic, index }: { topic: string; index: numb
     case 'reach2':
       return <Figure label="Of 100 eligible, the in-person group of 46 and video group of 31 overlap by 12.">
         <text x={150} y={19}>100 eligible</text>
-        {[110, 190].map(x => <ellipse key={x} cx={x} cy={62} rx={68} ry={34}
+        {[100, 200].map(x => <ellipse key={x} cx={x} cy={62} rx={80} ry={34}
           stroke={accent} fill={accent} fillOpacity=".10" />)}
-        <text x={85} y={58}>in person</text><text x={85} y={77}>46 total</text>
-        <text x={215} y={58}>video</text><text x={215} y={77}>31 total</text>
+        <text x={72} y={58}>in person</text><text x={72} y={77}>46 total</text>
+        <text x={228} y={58}>video</text><text x={228} y={77}>31 total</text>
         <text x={150} y={58}>both</text><text x={150} y={77} fontWeight={700}>12</text>
       </Figure>;
     case 'reach3':

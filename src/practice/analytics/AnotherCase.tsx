@@ -1,4 +1,5 @@
 import { Pause, PacePanel, usePace } from './Pace';
+import { showDecision } from '../Decision';
 import { exampleForCase } from './examples';
 import { ExplainCase, ExplainExample } from '../ExplainTerm';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -8,7 +9,7 @@ import { ProcessFigures } from './ProcessFigures';
 import { CaseFigures } from './CaseFigures';
 import { ComparisonFigures } from './ComparisonFigures';
 import { caseByKey, title, weave, type Area } from '../range/registry';
-import { question } from './questions';
+import { caseWording, question } from './questions';
 import {
   attempts, chooseTopic, domainSummary, qualityAreas, readHistory,
   record, saveHistory, topics, variants, type History, type Topic,
@@ -104,7 +105,8 @@ export function Decisions({ topic, user, explore, leave, resume, scope = quality
     if (user) setFailed(!saveHistory(user, next));
     if (!topic) pace.record({ topic: current, count, recorded: true });
   }
-  const q = question(current, count);
+  const item = question(current, count);
+  const q = caseWording(current, item.index, item);
   const last = pace.reached && !answered && pace.p.turn?.recorded ? pace.p.turn : undefined;
   return <div ref={top} tabIndex={-1} className="scroll-mt-[84px] focus:outline-none">
     {paused && <PacePanel pace={pace} answered={answered}
@@ -117,8 +119,8 @@ export function Decisions({ topic, user, explore, leave, resume, scope = quality
     {pace.failed && <p role="alert" className="text-sm">session length is temporary here.</p>}
     <div hidden={paused} className={paused?'hidden':''}>
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm text-text-secondary">
-      <span>{topic ? 'same concept' : scope.find(a => a.keys.includes(current))?.name}</span>
-      <span className="text-accent-jargon-hi">{revisit ? 'revisit' : count >= variants ? 'another pass' : topic ? 'case' : 'question'} · {topic ? (q.index + 1) + ' / ' + variants : n}</span>
+      {!topic && <span>{scope.find(a => a.keys.includes(current))?.name}</span>}
+      <span className="text-accent-jargon-hi">{revisit ? 'revisit' : count >= variants ? 'another pass' : topic ? 'case' : 'question'} {topic ? (q.index + 1) + ' of ' + variants : n}</span>
       {!topic && <Pause pace={pace} turn={{ topic: current, count, recorded: answered }}/>}
     </div>
     <Turn paused={paused} restored={serial === 0 && !!saved?.recorded} user={user} key={serial} q={q} topic={current} mixed={!topic} submit={submit} go={go} explore={explore}/>
@@ -143,7 +145,7 @@ function Turn({ user, q, topic, mixed, submit, go, explore, restored, paused }: 
   const open = restored || answer !== undefined;
   const correct = answer === q.correct;
   useEffect(() => {
-    if (open && !paused) feedback.current?.scrollIntoView?.({ block: 'center' });
+    if (open && !paused) showDecision(feedback.current);
   }, [open, paused]);
   return <div className="space-y-3">
     <p className="text-base font-medium leading-relaxed">{q.prompt}</p>
@@ -153,31 +155,31 @@ function Turn({ user, q, topic, mixed, submit, go, explore, restored, paused }: 
       <InferenceFigures topic={topic} index={q.index} />
       <PopulationFigures topic={topic} index={q.index} />
     </>}
-    <div className="space-y-2">
+    <div className="decision-choices case-options">
       {q.choices.map((option, i) => {
         const best = open && i === q.correct;
         const mark = best ? '✓' : answer === i ? '×' : 'ABCD'[i];
         return <button type="button" key={option} aria-pressed={answer === i}
           disabled={open}
-          className={'flex min-h-[48px] w-full items-center gap-3 rounded-lg border p-3 text-left text-base motion-safe:transition-colors ' +
-            (best ? 'border-accent-jargon-hi bg-accent-jargon/[0.14]' : 'border-border-default bg-bg-base')}
+          data-best={best || undefined}
           onClick={() => {
             if (open) return;
             submit(i === q.correct, unsure);
             setAnswer(i);
           }}>
-          <span aria-hidden="true" className="shrink-0 font-mono font-semibold text-accent-jargon-hi">{mark}</span>
+          <span aria-hidden="true">{mark}</span>
           <span>{option}</span>
         </button>;
       })}
     </div>
-    {!open ? <label className="flex min-h-[44px] items-center gap-2 text-sm text-text-secondary">
-      <input type="checkbox" checked={unsure} onChange={e => setUnsure(e.target.checked)} className="h-4 w-4 accent-accent-jargon-hi"/>
-      guessing · bring this back even if I’m right
-    </label> : <div ref={feedback} className="space-y-3">
-      <div role="status" className="leading-relaxed">
+    {!open ? <label className="case-guess">
+      <input type="checkbox" checked={unsure} onChange={e => setUnsure(e.target.checked)} />
+      <span>I’m guessing. Ask me again.</span>
+    </label> : <div className="space-y-3">
+      <div ref={feedback} tabIndex={-1} role="status" className="case-explanation">
         {restored && <p className="mb-2 text-sm text-text-secondary">already answered · your first try counts</p>}
-        <strong>{correct ? 'yes. ' : 'best answer · ' + q.choices[q.correct] + '. '}</strong>{q.why}
+        <strong>{correct ? 'yes.' : 'best answer · ' + q.choices[q.correct]}</strong>
+        <p>{q.why}</p>
         {!restored && (unsure || !correct) && mixed && <p className="mt-2 text-sm text-text-secondary">this topic is marked for review.</p>}
       </div>
       {explore && <button type="button" aria-expanded={show} className={link}

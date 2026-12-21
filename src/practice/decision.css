@@ -31,6 +31,41 @@
   font: 500 .9rem/1.25 'IBM Plex Mono', monospace;
   color: var(--choice-ink);
 }
+.case-options button, p:has(+ .case-options), p:has(+ .case-drawing) { text-wrap: pretty; }
+.case-options button {
+  background: var(--bg-base);
+  font-size: 1rem;
+}
+.case-options button[data-best] {
+  background: var(--choice-quiet);
+  border-color: var(--choice-ink);
+}
+.case-guess {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text-secondary);
+  font-size: .875rem;
+  line-height: 1.4;
+}
+.case-guess input {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--accent-jargon-hi);
+}
+.case-explanation {
+  display: grid;
+  gap: 8px;
+  padding-block: 8px;
+  line-height: 1.5;
+  font-size: 1rem;
+  scroll-margin-block: 16px;
+  overflow-wrap: anywhere;
+  outline-offset: 4px;
+}
+.case-explanation > strong { font-weight: 600; }
 .decision-review {
   display: grid;
   gap: 16px;
@@ -58,7 +93,7 @@
 }
 .decision-review .decision-best h3 { color: var(--choice-ink); }
 @media (hover: hover) {
-  .decision-choices button:hover {
+  .decision-choices button:enabled:hover {
     background: var(--choice-quiet);
     color: var(--choice-ink);
     border-color: var(--choice-ink);

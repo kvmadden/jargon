@@ -1,3 +1,4 @@
+import { CaseDrawing } from './CaseDrawing';
 import { FieldClues } from '../range/FieldClues';
 import { SystemsClues } from '../range/SystemsClues';
 import { AiClues } from '../range/AiClues';
@@ -10,11 +11,11 @@ import type { ReactNode } from 'react';
 const ink = 'currentColor';
 const accent = 'var(--accent-jargon-hi)';
 
-function Figure({ label, children }: { label: string; children: ReactNode }) {
-  return <svg className="mx-auto mb-3 block w-full max-w-sm rounded-xl bg-bg-base tabular-nums"
-    viewBox="0 0 300 94" role="img" aria-label={label} fill={ink} textAnchor="middle" fontSize="14">
+function Figure({ label, children, height = 94 }: { label: string; children: ReactNode; height?: number }) {
+  return <CaseDrawing
+    viewBox={`0 0 300 ${height}`} label={label} fill={ink} textAnchor="middle">
     {children}
-  </svg>;
+  </CaseDrawing>;
 }
 
 export function CaseFigures({ topic }: { topic: string }) {
@@ -42,17 +43,17 @@ export function CaseFigures({ topic }: { topic: string }) {
       </Figure>;
     case 'runs': {
       const waits = [18, 17, 19, 16, 20, 18, 19];
-      const y = (v: number) => 26 + (20 - v) * 11;
-      return <Figure label="Median 20. Waits of 18, 17, 19, 16, 20, 18. Proposed seventh wait 19.">
+      const y = (v: number) => 34 + (20 - v) * 11;
+      return <Figure height={108} label="Median 20. Waits of 18, 17, 19, 16, 20, 18. Proposed seventh wait 19.">
         <text x="10" y="17" textAnchor="start">median 20</text>
         <text x="289" y="17" textAnchor="end">next?</text>
-        <path d="M8 26 H292" stroke={ink} strokeDasharray="4 3" opacity=".55" />
+        <path d={`M8 ${y(20)} H292`} stroke={ink} strokeDasharray="4 3" opacity=".55" />
         <polyline points={waits.slice(0, 6).map((v, i) => `${21 + i * 43},${y(v)}`).join(' ')}
           fill="none" stroke={accent} strokeWidth="2" />
-        <path d="M236 48 L279 37" stroke={ink} strokeDasharray="4 3" />
+        <path d={`M236 ${y(18)} L279 ${y(19)}`} stroke={ink} strokeDasharray="4 3" />
         {waits.map((v, i) => <g key={i} transform={`translate(${21 + i * 43} ${y(v)})`}>
           <circle r="4" stroke={accent} strokeWidth="2" fill={i === 6 ? 'none' : accent} />
-          <text y={i === 4 ? -10 : 19}>{v}</text>
+          <text y={i === 4 ? -11 : 20}>{v}</text>
         </g>)}
       </Figure>;
     }
@@ -94,28 +95,31 @@ export function CaseFigures({ topic }: { topic: string }) {
           </g>)}
       </Figure>;
     case 'risk':
-      return <Figure label="30-day risk, control to intervention. A, 12% to 6%. B, 4% to 2%.">
-        <text x="150" y="18">30-day risk · control → pilot</text>
+      return <Figure height={106} label="30-day risk from control to pilot. A, 12% to 6%. B, 4% to 2%.">
+        <text x="48" y="21">30-day risk</text>
+        <text x="129" y="21">control</text>
+        <text x="253" y="21">pilot</text>
+        <path d="M12 33 H288" stroke={ink} opacity=".22" />
         {[[12, 6], [4, 2]].map(([from, to], i) =>
-          <g key={i} transform={`translate(0 ${41 + i * 33})`}>
-            <text x="16" y="5" fontWeight="bold">{i ? 'B' : 'A'}</text>
-            <path d={`M${54 + from * 16} 0 H${54 + to * 16} m6 -5 l-6 5 6 5`} strokeWidth="2" fill="none" stroke={accent} />
-            <text x={62 + from * 16} y="5" textAnchor="start">{from}%</text>
-            <text x={44 + to * 16} y="5" textAnchor="end">{to}%</text>
+          <g key={i} transform={`translate(0 ${52 + i * 31})`}>
+            <text x="48" y="5" fontWeight="bold">{i ? 'B' : 'A'}</text>
+            <text x="129" y="5">{from}%</text>
+            <path d="M168 0 H214 m-6 -5 6 5 -6 5" strokeWidth="2" fill="none" stroke={accent} />
+            <text x="253" y="5">{to}%</text>
           </g>)}
       </Figure>;
     case 'studies':
-      return <Figure label="All discharges in 2024, split by consult documentation. Check each group for a 30-day return.">
-        <text x="51" y="41">all 2024</text>
-        <text x="51" y="59">discharges</text>
-        <path d="M95 47 H104 V21 H115 M104 47 V73 H115 M204 21 H227 M204 73 H227" stroke={ink} fill="none" />
-        <text x="159" y="52">consult?</text>
-        {[21, 73].map((y, i) => <g key={y} transform={`translate(0 ${y})`}>
+      return <Figure height={108} label="All discharges in 2024, split by consult documentation. Check each group for a 30-day return.">
+        <text x="51" y="48">all 2024</text>
+        <text x="51" y="66">discharges</text>
+        <path d="M95 54 H104 V26 H115 M104 54 V82 H115 M204 26 H227 M204 82 H227" stroke={ink} fill="none" />
+        <text x="159" y="59">consult?</text>
+        {[26, 82].map((y, i) => <g key={y} transform={`translate(0 ${y})`}>
           <rect x="115" y="-16" width="89" height="32" rx="6" fill={accent} opacity=".16" />
           <text x="159" y="5">{i ? 'no record' : 'on record'}</text>
           <path d="M222 -4 L227 0 L222 4" fill="none" stroke={ink} />
-          <text x="262" y="-1">30-day</text>
-          <text x="262" y="14">return?</text>
+          <text x="262" y="-4">30-day</text>
+          <text x="262" y="16">return?</text>
         </g>)}
       </Figure>;
     case 'waits':

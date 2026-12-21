@@ -1,13 +1,13 @@
+import { CaseDrawing } from '../analytics/CaseDrawing';
 import type { ReactNode } from 'react';
 
 const accent = 'var(--accent-jargon-hi)';
 
 function frame(description: string, evidence: ReactNode) {
-  return <svg viewBox="0 0 300 88" role="img" aria-label={description}
-    className="mx-auto block w-full max-w-sm rounded-xl bg-bg-base"
-    fill="currentColor" fontSize="14" textAnchor="middle" strokeLinecap="round" strokeLinejoin="round">
+  return <CaseDrawing viewBox="0 0 300 88" label={description}
+    fill="currentColor" textAnchor="middle" strokeLinecap="round" strokeLinejoin="round">
     {evidence}
-  </svg>;
+  </CaseDrawing>;
 }
 
 function line(d: string, color = 'currentColor') {
@@ -132,8 +132,8 @@ export function InteropClues({ topic }: { topic: string }) {
         {line('M18 32H150Q160 32 170 44T190 56H213M18 56H213L206 49M213 56L206 63')}
         <circle cx="85" cy="32" r="4" fill={accent} />
         <circle cx="85" cy="56" r="4" fill={accent} />
-        <text x="254" y="40">R4 reply</text>
-        <text x="254" y="67" fontWeight="700" fontSize="25" fill={accent}>412</text>
+        <text x="254" y="32">R4 reply</text>
+        <text x="254" y="66" fontWeight="700" fontSize="25" fill={accent}>412</text>
       </>);
     default:
       return null;

@@ -68,6 +68,20 @@ it('scopes short tests to the chosen cases with two different prompt pools',()=>
   }
 });
 
+it('keeps an earlier risk attempt when the diagram supplies the numbers', () => {
+  const form = paper(1, ['methods-nnt']);
+  const previous = { ...form, id: 'short-1-2818735531' };
+  const state = empty(previous);
+  state.cursor = 1;
+  state.answers[1] = { pick: 0, confidence: 2 };
+  save(user, previous, state);
+  expect(read(user, form)).toEqual(state);
+  const trial = form.items[1];
+  expect(trial.prompt).toContain('prevent one event');
+  expect(trial.choices).toEqual(['17 in A and 50 in B', '16 in A and 50 in B', '2 in A and 2 in B', '6 in A and 2 in B']);
+  expect(trial.correct).toBe(state.answers[1].pick);
+});
+
 it('resumes a skipped question, confidence and review interval on the same account',()=>{
   const view=render(<Assessment user={user} leave={()=>{}}/>);
   click('7 questions');click('start A →');click('skip for now →');click('guess');

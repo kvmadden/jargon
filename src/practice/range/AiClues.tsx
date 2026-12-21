@@ -1,3 +1,5 @@
+import { CaseDrawing } from '../analytics/CaseDrawing';
+
 const accent = 'var(--accent-jargon-hi)';
 
 function Book({ x }: { x: number }) {
@@ -98,8 +100,8 @@ function clue(topic: string) {
         <text fill="currentColor" stroke="none" x="150" y="17">same 200 requests</text>
         {[180,186].map((n,i) => <g key={n} transform={'translate(0 ' + (38 + 28*i) + ')'}>
           <text fill="currentColor" stroke="none" x="53" y="5" textAnchor="end">{i ? 'after' : 'before'}</text>
-          <path d="M61 0h150" opacity=".2" strokeWidth="10" strokeLinecap="butt" />
-          <path d={'M61 0h' + n*.75} stroke={accent} strokeWidth="10" strokeLinecap="butt" />
+          <path d="M63 0h141" opacity=".2" strokeWidth="10" strokeLinecap="butt" />
+          <path d={'M63 0h' + n * 141 / 200} stroke={accent} strokeWidth="10" strokeLinecap="butt" />
           <text fill="currentColor" stroke="none" x="216" y="5" textAnchor="start">{n} correct</text>
         </g>)}
       </>] as const;
@@ -129,9 +131,9 @@ function clue(topic: string) {
 export function AiClues({ topic }: { topic: string }) {
   const scene = clue(topic);
   if (!scene) return null;
-  return <svg className="mx-auto block w-full max-w-sm rounded-xl bg-bg-base" viewBox="0 0 300 86"
-    role="img" aria-label={scene[0]} textAnchor="middle" fontSize="14" fill="none" stroke="currentColor"
+  return <CaseDrawing viewBox="0 0 300 86"
+    label={scene[0]} textAnchor="middle" fill="none" stroke="currentColor"
     strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round">
     {scene[1]}
-  </svg>;
+  </CaseDrawing>;
 }
