@@ -129,9 +129,7 @@ describe('TermQuickPeek', () => {
     fireEvent.click(retry);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('loading…'));
     expect(screen.queryByRole('button', { name: 'try again' })).not.toBeInTheDocument();
-    // Focus comes back in a passive effect, which can run a tick after the
-    // loading text paints, so wait for it rather than checking at once.
-    await waitFor(() => expect(dialog).toHaveFocus());
+    expect(dialog).toHaveFocus();
 
     await act(async () => {
       finishRetry?.({
@@ -149,4 +147,27 @@ describe('TermQuickPeek', () => {
     expect(loaded).toHaveAccessibleDescription('moves commits onto a new base');
   });
 
+  it('moves focus before a retry removes its button and leaves the persistent close control alone', async () => {
+    const atLookup: (Element | null)[] = [];
+    lookup.mockImplementation(async () => {
+      atLookup.push(document.activeElement);
+      return { data: null, error: { message: 'offline' } };
+    });
+    render(<TermQuickPeek termId="term-offline" onClose={vi.fn()} onSeeFull={vi.fn()} />);
+    const dialog = screen.getByRole('dialog');
+    const close = screen.getByRole('button', { name: 'close term preview' });
+    const retry = await screen.findByRole('button', { name: 'try again' });
+    retry.focus();
+    fireEvent.click(retry);
+    const again = await screen.findByRole('button', { name: 'try again' });
+    expect(atLookup[1]).toBe(dialog);
+    expect(dialog).toHaveFocus();
+
+    // A pointer activation may leave focus on the permanent close grip.
+    close.focus();
+    fireEvent.click(again);
+    await screen.findByRole('alert');
+    expect(atLookup[2]).toBe(close);
+    expect(close).toHaveFocus();
+  });
 });
