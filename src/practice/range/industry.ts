@@ -349,7 +349,7 @@ export const industry = {
   ],
   'industry-claims-history': [
     [
-      'one fill key has a paid event, a reversal and a paid resubmission by cutoff. a dashboard counts distinct keys with a final paid status. what does this history contribute?',
+      'the ledger shows Q7 paid, Q7 reversed, then Q7 paid again before cutoff. the dashboard counts distinct fill keys with a final paid status. what does this history contribute?',
       ['zero fills', 'one fill', 'two fills', 'three fills'],
       1, 'the resubmission restores paid status on the same key. two payment events still describe one qualifying fill.',
     ],

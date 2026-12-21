@@ -104,12 +104,12 @@ export const qualityVariants: PracticeCase[] = [
       },
       {
         kind: 'choice', correct: 2,
-        prompt: 'Returns shows 20% of study variation and 4% contribution to variance in the same run. Can the analyst apply the under-10% study variation rule to the 4% figure?',
+        prompt: 'The Returns team sees 20% study variation and 4% contribution to variance for the same run. The limit is under 10% of study variation. Which finding should the analyst report?',
         hint: 'Variance is the square of the standard deviation. Compare the two figures as fractions.',
         choices: [
-          { text: 'Yes, because the lower percentage is more precise.', why: 'The columns describe different quantities. A smaller number does not establish greater precision.' },
-          { text: 'No, because one of the figures must be a transcription error.', why: 'The two values are consistent. Squaring 0.20 gives 0.04.' },
-          { text: 'No, apply that rule to 20% and review the intended use.', why: 'The rule uses standard deviations. A 4% share of variance corresponds to a 20% ratio of standard deviations.' },
+          { text: 'The run passes because 4% is below the limit.', why: 'The 4% figure is a share of variance. The stated limit applies to the ratio of standard deviations.' },
+          { text: 'The two values disagree, so repeat the run.', why: 'The two values are consistent. Squaring 0.20 gives 0.04.' },
+          { text: 'The run misses the limit because the ratio is 20%.', why: 'The rule uses standard deviations. A 4% share of variance corresponds to a 20% ratio of standard deviations.' },
         ],
       },
     ],

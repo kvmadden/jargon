@@ -128,12 +128,12 @@ export const variantCases: PracticeCase[] = [
           headers: ['Concept', 'Bound value set', 'Local code'],
           rows: [['A', 'Applicable code A1', 'L1'], ['B', 'No applicable code', 'L2']],
         },
-        prompt: 'The profile adds no other coding restrictions. Which pair of records follows this extensible binding?',
+        prompt: 'Each record needs a code. Which pair follows the extensible binding if this profile adds no other conditions?',
         hint: 'An extensible binding still requires a code from the bound set when one applies.',
         choices: [
-          { text: 'A includes A1 and may include L1. B uses L2.', why: 'A1 covers concept A, so include it. The set has no applicable code for B, which permits an appropriate alternative code.' },
+          { text: 'A uses A1 and L1. B uses L2.', why: 'A1 covers concept A, so include it. The set has no applicable code for B, which permits an appropriate alternative code.' },
           { text: 'A uses L1 alone. B uses L2.', why: 'A local preference cannot displace A1 when that bound code applies. L1 can accompany it.' },
-          { text: 'Both use A1 because the set must supply a code for every record.', why: 'A1 describes A. Assigning it to B would change the meaning to force a match.' },
+          { text: 'A uses A1 alone. B uses A1.', why: 'A1 describes A. Assigning it to B would change the meaning to force a match.' },
         ],
       },
       {
@@ -333,12 +333,12 @@ export const variantCases: PracticeCase[] = [
       },
       {
         kind: 'choice', correct: 1,
-        prompt: 'A dashboard reports B, C and D together as previous users. What should the analyst change?',
+        prompt: 'A dashboard groups B, C and D as previous users. Which labels would make the report accurate?',
         hint: 'Separate positive evidence of prior use from an inability to observe the full period.',
         choices: [
-          { text: 'Classify B, C and D as new starts because their pharmacy feeds show no prior fills.', why: 'B has a qualifying medical claim. C and D lack sufficient observation to meet the clean-window rule.' },
-          { text: 'Flag B for a prior claim, C for short enrollment and D for a missing medical feed.', why: 'B has evidence of a prior event. C has incomplete enrollment and D has a missing data source. Those gaps need different checks.' },
-          { text: 'Classify B, C and D as prior users because all three failed the new-start screen.', why: 'Exclusion can reflect a gap in the data. Treating every exclusion as a prior event overstates what was observed.' },
+          { text: 'B unknown, C short enrollment, D missing medical feed.', why: 'B has a qualifying medical claim. Its pharmacy history alone would miss that evidence.' },
+          { text: 'B prior claim, C short enrollment, D missing medical feed.', why: 'B has evidence of a prior event. C has incomplete enrollment and D has a missing data source. Those gaps need different checks.' },
+          { text: 'B prior claim, C new start, D missing medical feed.', why: 'C has 72 days of history. An empty record over that period cannot establish a clean 90 days.' },
         ],
       },
       {

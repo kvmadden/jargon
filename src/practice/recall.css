@@ -1,0 +1,159 @@
+/* The case list also appears in interview and topic search results. A
+   short action must never take the width reserved for a readable title. */
+.practice-page { overflow-wrap: anywhere; }
+.practice-case-list { container: case-list / inline-size; }
+.practice-case-list > li > a > span:first-child { min-width: 0; }
+@container case-list (width < 18rem) {
+  .practice-case-list > li > a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}
+@media (max-width: 1023px) {
+  #root:has(.practice-page):has([data-tab-bar]) {
+    scroll-padding-block-end: calc(max(108px, 4.5rem) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.recall-card {
+  --recall-ink: color-mix(in srgb, var(--accent-jargon-hi) 62%, var(--text-primary));
+  --recall-line: var(--border-default);
+  container: review / inline-size;
+  overflow-wrap: anywhere;
+}
+.recall-card > button {
+  scroll-margin-top: 12px;
+  padding-block: 14px;
+  color: var(--recall-ink);
+}
+.recall-topic, .recall-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.recall-topic > span + span, .recall-progress, .recall-note {
+  color: var(--text-secondary);
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.recall-progress {
+  border-top: 1px solid var(--recall-line);
+  padding-top: 12px;
+}
+.recall-question, .recall-case, .recall-feedback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.recall-case { gap: 8px; }
+.recall-case h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.26;
+  text-wrap: pretty;
+}
+.recall-case p, .recall-feedback p { color: var(--text-body); line-height: 1.45; }
+.recall-case dl {
+  margin-top: 6px;
+  border-radius: 10px;
+  padding-inline: 14px;
+  background: var(--bg-base);
+  font-size: .9375rem;
+  line-height: 1.4;
+}
+.recall-case dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 3px 14px;
+  padding-block: 9px;
+}
+.recall-case dl > div + div, .recall-feedback details, .recall-comparison {
+  border-top: 1px solid var(--recall-line);
+}
+.recall-case dt { color: var(--text-secondary); }
+.recall-case dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.recall-question fieldset {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.recall-question label {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  align-content: center;
+  align-items: start;
+  column-gap: 12px;
+  min-height: 48px;
+  padding: 11px 12px;
+  border: 1px solid var(--recall-line);
+  border-radius: 10px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.recall-question label:has(input:checked) {
+  background: color-mix(in srgb, var(--accent-jargon-hi) 10%, var(--bg-base));
+  border-color: var(--recall-ink);
+}
+.recall-question label:has(input:focus-visible) {
+  outline: 2px solid var(--recall-ink);
+  outline-offset: 2px;
+}
+.recall-question input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-top: .1375rem;
+  accent-color: var(--recall-ink);
+}
+.recall-question button:disabled {
+  color: var(--text-secondary);
+  background: var(--bg-base);
+  opacity: 1;
+}
+.recall-outcome { scroll-margin-block: 16px; }
+.recall-outcome:focus { outline: none; }
+.recall-feedback summary {
+  font-weight: 600;
+  line-height: 1.4;
+  padding-block: 13px;
+  cursor: pointer;
+}
+.recall-comparison { padding-top: 14px; margin-top: 16px; }
+.recall-comparison h4 { font-weight: 600; margin-bottom: 4px; }
+.recall-comparison h4 span { color: var(--recall-ink); }
+@container review (width < 16rem) {
+  .recall-case h3 { font-size: 1.125rem; }
+  .recall-case dl > div { flex-direction: column; }
+  .recall-case dl, .recall-question label { padding-inline: 8px; }
+  .recall-question label { column-gap: 8px; }
+  .recall-feedback .decision-best { padding: 12px 8px; }
+}
+
+/* On a wide page the evidence and response belong side by side, with
+   one shared left and right edge for the review and the next case. */
+@container review (min-width: 42rem) {
+  .recall-question {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    column-gap: 32px;
+  }
+  .recall-question .recall-case {
+    grid-row: 1 / span 3;
+    align-content: start;
+  }
+  .recall-outcome .decision-review:has(> div + div) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 24px;
+  }
+  .recall-outcome .decision-review > div:not(.decision-best) { padding-block: 14px; }
+  .recall-outcome .recall-note { grid-column: 1 / -1; }
+  .recall-feedback .recall-case, .recall-feedback p { max-width: 70ch; }
+  .recall-feedback + button { width: auto; min-width: 12rem; }
+}

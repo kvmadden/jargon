@@ -298,21 +298,20 @@ test.describe('inventory: getting in', () => {
     await shot(page, '01-splash');
   });
 
-  test('sign-in: the form, the sent state and the pasted link', async ({ page }) => {
+  test('sign-in: form, sent state and code entry', async ({ page }) => {
     await page.route('**/auth/v1/otp**', (r) => r.fulfill(json({})));
     await page.addInitScript(() => window.localStorage.setItem('jargon-seen-landing', '1'));
     await page.goto('/');
     await expect(page.getByPlaceholder('your email')).toBeVisible();
     await shot(page, '05-sign-in');
     await page.getByPlaceholder('your email').fill('learner@example.test');
-    await page.getByRole('button', { name: 'send magic link' }).click();
+    await page.getByRole('button', { name: 'send code', exact: true }).click();
     await expect(page.getByText('check your email')).toBeVisible();
     await shot(page, '06-sign-in-sent');
-    const paste = page.getByRole('button', { name: /using the home screen app/ });
-    if (await paste.count()) {
-      await paste.click();
-      await shot(page, '07-sign-in-paste');
-    }
+    const code = page.getByRole('textbox', { name: 'email code' });
+    await expect(code).toBeVisible();
+    await code.fill('123456');
+    await shot(page, '07-sign-in-code');
   });
 
   test('sign-in: checking the invite on a first launch', async ({ page }) => {

@@ -373,7 +373,7 @@ test('a written answer survives closing only by choice and stays out of practice
 test('a signed-out CPHQ learner keeps the diagnostic destination but no pasted text', async ({ page }) => {
   await page.goto('/practice?q=CPHQ&challenge=1&note=discard');
   await page.getByRole('button', { name: 'member sign in' }).click();
-  await expect(page.getByRole('button', { name: /send magic link/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'send code', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/?\?study=cphq-test$/);
   // Simulate returning with the invited session, without sending a real email.
   await world(page);
@@ -419,4 +419,89 @@ test('a wrong answer in an older tab cannot erase a number saved in a second tab
   await expect(other.getByRole('textbox')).toHaveValue('34');
   await page.getByRole('button', { name: 'reload saved case' }).click();
   await expect(page.getByRole('textbox')).toHaveValue('34');
+});
+
+test('enlarged text keeps navigation, case actions and recall feedback within reach', async ({ page }) => {
+  test.setTimeout(95000);
+  await world(page);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.addInitScript((id) => {
+    const complete = { cursor: 0, missed: [], done: true, updated: Date.now() - 7 * 86400000 };
+    localStorage.setItem('jargon:practice:v1:' + id, JSON.stringify({ 'mc-access': complete }));
+  }, USER);
+  await page.goto('/practice?path=managed-care');
+  const review = page.getByRole('region', { name: 'spaced recall' });
+  await expect(review).toBeVisible();
+  const nav = page.locator('nav[data-tab-bar]');
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, size] of [
+    [320, 100],
+    [390, 125],
+    [430, 150],
+    [320, 200],
+  ]) {
+    await page.setViewportSize({ width: width!, height: 720 });
+    await page.evaluate((scale) => (document.documentElement.style.fontSize = scale + '%'), size);
+    const issues = await nav.evaluate((el) => {
+      const links = [...el.querySelectorAll('a')];
+      const problems: string[] = [];
+      const labels = links.map((link) => {
+        const a = link.getBoundingClientRect();
+        const span = link.querySelector('span')!;
+        const b = span.getBoundingClientRect();
+        if (
+          a.width < 44 ||
+          a.height < 44 ||
+          a.top < 0 ||
+          a.bottom > innerHeight + 0.5 ||
+          b.left < a.left - 0.5 ||
+          b.right > a.right + 0.5 ||
+          b.bottom > a.bottom + 0.5 ||
+          b.width < 1 ||
+          parseFloat(getComputedStyle(span).fontSize) < 14
+        )
+          problems.push(link.innerText + ' outside its target');
+        return b;
+      });
+      for (const [i, a] of labels.entries())
+        for (const b of labels.slice(i + 1)) {
+          if (Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom) < 6)
+            problems.push('labels touch');
+        }
+      for (const a of document.querySelectorAll('main li a')) {
+        const box = a.getBoundingClientRect();
+        if (box.width && (a.scrollWidth > a.clientWidth + 1 || box.right > innerWidth + 0.5))
+          problems.push(a.textContent?.slice(0, 30) + ' clips');
+      }
+      if (links.length !== 5) problems.push('missing tab');
+      return problems;
+    });
+    expect.soft(issues, width + 'px at ' + size + '%').toEqual([]);
+  }
+  await review.getByRole('button', { name: /quick recall/ }).click();
+  await review.getByRole('radio').first().check();
+  await review.getByRole('button', { name: /check recall/i }).click();
+  const feedback = review.getByRole('status');
+  await expect(feedback).toBeVisible();
+  await expect
+    .poll(() =>
+      feedback.evaluate((e) => {
+        const r = e.getBoundingClientRect();
+        return r.top >= 0 && r.top < innerHeight / 2;
+      }),
+    )
+    .toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(review.locator('summary')).toBeFocused();
+  const end = await contentClearsTabBar(page);
+  expect(end!.gap, end!.last).toBeGreaterThanOrEqual(0);
+  // Negative control. A visible item after the spacer really is inaccessible.
+  await page.locator('#root').evaluate((root) => {
+    const item = document.createElement('button');
+    item.textContent = 'test last action';
+    root.append(item);
+  });
+  const hidden = await contentClearsTabBar(page);
+  expect(hidden!.gap).toBeLessThan(0);
+  expect(hidden!.last).toContain('test last action');
 });

@@ -69,12 +69,12 @@ export const managedCareCases: PracticeCase[] = [
       },
       {
         kind: 'choice', correct: 2,
-        prompt: 'Which measure would still show this patient as waiting at hour 72?',
+        prompt: 'At hour 72, which rate still counts this case in the denominator but leaves it out of the numerator?',
         hint: 'Which event establishes that someone obtained the prescription?',
         choices: [
           { text: 'Approvals per submitted request', why: 'Approval counted at hour 28. The patient still faced the full copay.' },
           { text: 'Paid claims per approved request', why: 'The pharmacy received a paid response at hour 30. The bag could still sit in the bin.' },
-          { text: 'Verified pickups within 72 hours per initial case', why: 'This patient stays in the denominator with no pickup recorded. Count one case per prescription episode even when the pharmacy rebills several times.' },
+          { text: 'Pickups per rejected prescription', why: 'This patient stays in the denominator with no pickup recorded. Count one case per prescription episode even when the pharmacy rebills several times.' },
         ],
       },
       {

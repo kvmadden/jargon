@@ -328,7 +328,7 @@ export const field = {
       2, 'only three completions per hour reduce the backlog after absorbing arrivals. 24 ÷ 3 = 8 hours.',
     ],
     [
-      'an analyst can process six renewals or four new applications in 30 minutes. tasks have fixed lengths. how long will two new applications and three renewals take?',
+      'an analyst can process twelve renewals or eight new applications in an hour. tasks have fixed lengths. how long will two new applications and three renewals take?',
       ['30 minutes', '25 minutes', '35 minutes', '37.5 minutes'],
       0, 'two new applications take 15 minutes at 7.5 each. three renewals take 15 minutes at five each. a single blended rate would ignore task mix.',
     ],
@@ -356,7 +356,7 @@ export const field = {
     ],
     [
       'the same intake cohort has 120 prescriptions ready but 126 first pickups. each order must pass through both steps in sequence. what most directly tests the contradiction?',
-      ['audit unique activity dates', 'compare totals by location', 'match patient IDs across steps', 'link ready and pickup events by order ID'],
+      ['match steps by activity date', 'match steps by store and month', 'match steps by patient ID', 'match steps by order ID'],
       3, 'match on the order ID, check event order and look for repeated first pickups. a patient can have multiple orders, so patient counts can mask the defect.',
     ],
     [

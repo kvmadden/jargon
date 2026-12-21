@@ -153,12 +153,12 @@ export const qualityCases: PracticeCase[] = [
       },
       {
         kind: 'choice', correct: 1,
-        prompt: 'A one-shift routing test meets its target for accepted tasks. Duplicate callbacks rise from 1 to 6 per shift. What should the team do next?',
+        prompt: 'A one-shift test meets its target for accepted tasks. Duplicate callbacks rise from 1 to 6. Which test best checks whether the new handoff can meet both goals?',
         hint: 'Which result might reveal a cost of the change?',
         choices: [
-          { text: 'Expand to every site because acceptance improved.', why: 'The primary result is encouraging, but the extra calls may burden patients and staff.' },
-          { text: 'Review duplicate calls, adjust the handoff and retest.', why: 'Duplicate calls are a balancing measure. Study why they rose, then adapt the change before expanding.' },
-          { text: 'Drop acceptance tracking and count only duplicate calls.', why: 'That could hide a return of missed tasks. Keep the primary measure and the balancing measure together.' },
+          { text: 'Roll out to a second site and pool acceptance rates.', why: 'A second site can test whether the gain travels. Pooling acceptance rates still misses the extra calls.' },
+          { text: 'Adjust how staff claim tasks and track both rates.', why: 'Duplicate calls are a balancing measure. Test whether clearer ownership reduces duplicates while keeping acceptance high.' },
+          { text: 'Add a call log and compare the number of duplicates.', why: 'That can detect duplicate calls. You still need to know whether the next shift accepts the tasks.' },
         ],
       },
       {
@@ -195,7 +195,7 @@ export const qualityCases: PracticeCase[] = [
     challenges: [
       {
         kind: 'choice', correct: 1,
-        prompt: 'A review was signed on day 9 with no independent check. Which finding does the record support?',
+        prompt: 'A review was signed on day 9 without an independent check. Which requirements did the team miss?',
         evidence: {
           kind: 'table', caption: 'New case · all days measured from receipt',
           headers: ['Source', 'Rule'],
@@ -203,9 +203,9 @@ export const qualityCases: PracticeCase[] = [
         },
         hint: 'Check each source separately before describing the finding.',
         choices: [
-          { text: 'All three requirements were missed.', why: 'The day-9 signature was within the regulatory deadline. The internal deadline was earlier.' },
-          { text: 'Accreditation and local checks failed.', why: 'The independent check is absent and the signature came after day 7. The regulatory timing requirement was met.' },
-          { text: 'Only the internal signing deadline was missed.', why: 'Timely regulatory signing leaves the independent verification requirement unresolved.' },
+          { text: 'Regulatory and local deadlines', why: 'Day 9 meets the regulatory deadline. The earlier local deadline was missed, as was the independent check.' },
+          { text: 'Accreditation and local policy', why: 'The independent check is missing, and the signature came after day 7. Day 9 still meets the regulatory deadline.' },
+          { text: 'Regulatory and accreditation rules', why: 'The independent check is missing. The signature meets the regulatory deadline but misses the local one.' },
         ],
       },
       {
@@ -213,14 +213,14 @@ export const qualityCases: PracticeCase[] = [
         prompt: 'The team has corrected the affected records. Which plan provides the strongest evidence that the new safeguard works?',
         hint: 'Consider how the reviewer will know whether later cases follow the new process.',
         choices: [
-          { text: 'The supervisor confirms everyone read the revised policy.', why: 'Acknowledgment documents communication. The team still needs to observe compliance in new cases.' },
-          { text: 'An analyst rechecks only the original corrected records.', why: 'Rechecking validates the repair of those records, leaving recurrence in future cases unknown.' },
-          { text: 'Audit both checks weekly on new cases. Escalate misses.', why: 'A named owner, repeat sampling and a response to exceptions let the team verify performance over time.' },
+          { text: 'Check policy sign-offs weekly and escalate missing ones.', why: 'A signature confirms receipt. It cannot tell you whether a real review was independently checked or signed on time.' },
+          { text: 'Resample the corrected files and document both checks.', why: 'Rechecking validates the repair of those records, leaving recurrence in future cases unknown.' },
+          { text: 'Sample new files weekly and flag missed checks.', why: 'A new sample each week tests whether both safeguards hold after the repair. Escalate misses for follow-up.' },
         ],
       },
       {
         kind: 'choice', correct: 0,
-        prompt: 'Closure requires three consecutive weekly samples with every case passing both checks. A miss restarts the sequence. What happens after week 4?',
+        prompt: 'Closure takes three consecutive weeks in which every audited case passes both checks. If all future cases pass, when can the team first close this finding?',
         evidence: {
           kind: 'table', caption: 'Cases meeting both requirements',
           headers: ['Week', 'Passed', 'Audited'],
@@ -228,9 +228,9 @@ export const qualityCases: PracticeCase[] = [
         },
         hint: 'Identify the most recent miss, then apply the closure rule.',
         choices: [
-          { text: 'Wait for one more clean week.', why: 'Weeks 3 and 4 are the first two consecutive clean samples after the miss. Week 5 could complete the run.' },
-          { text: 'Close because three samples were perfect.', why: 'Weeks 1, 3 and 4 were perfect, but the sequence broke in week 2.' },
-          { text: 'Close because the combined pass rate exceeds 98%.', why: '79 of 80 is 98.75%. The team agreed to a consecutive-sample rule, so the aggregate cannot authorize closure.' },
+          { text: 'After week 5', why: 'Weeks 3 and 4 are the first two consecutive clean samples after the miss. Week 5 could complete the run.' },
+          { text: 'After week 4', why: 'Weeks 1, 3 and 4 were perfect, but the sequence broke in week 2.' },
+          { text: 'After week 7', why: 'Starting a new three-week count after week 4 would discard the clean samples from weeks 3 and 4.' },
         ],
       },
     ],

@@ -29,6 +29,9 @@ export async function contentClearsTabBar(page: Page) {
     let last = '';
     for (const el of document.querySelectorAll<HTMLElement>('#root *')) {
       if (nav.contains(el)) continue;
+      // Closed <details> can retain layout boxes for their hidden descendants.
+      // Only their summary is painted and available to a learner.
+      if (el.checkVisibility?.() === false) continue;
       const style = getComputedStyle(el);
       if (style.display === 'none' || style.visibility === 'hidden' || style.position === 'fixed') continue;
       const own = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim().length > 0);
