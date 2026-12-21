@@ -1,13 +1,14 @@
+import { CaseDrawing } from './CaseDrawing';
 import type { ReactNode } from 'react';
 
 const ink = 'currentColor';
 const accent = 'var(--accent-jargon-hi)';
 
 function Panel({ label, children, height = 110 }: { label: string; children: ReactNode; height?: number }) {
-  return <svg className="mx-auto mb-3 block w-full max-w-sm rounded-xl bg-bg-base tabular-nums"
-    viewBox={`0 0 300 ${height}`} role="img" aria-label={label} fill={ink} fontSize={15} textAnchor="middle">
+  return <CaseDrawing
+    viewBox={`0 0 300 ${height}`} label={label} fill={ink} textAnchor="middle">
     {children}
-  </svg>;
+  </CaseDrawing>;
 }
 
 function Interval({ left, right, y, center }: { left: number; right: number; y: number; center?: number }) {
@@ -76,16 +77,16 @@ export function InferenceFigures({ topic, index }: { topic: string; index: numbe
       return <PairRows label="standard error · minutes" total={6} rows={[['study A', 2, '2'], ['study B', 6, '6']]} />;
     case 'forest/6': {
       const x = (v: number) => 112 + 166 * Math.log(v / .57) / Math.log(1.18 / .57);
-      return <Panel height={135} label="Pooled risk ratio 0.82. 95% confidence interval 0.74 to 0.91 and prediction interval 0.57 to 1.18.">
-        <text x={9} y={19} textAnchor="start">risk ratio · 0.82</text>
-        <path d={`M${x(1)} 25V104`} stroke={ink} strokeDasharray="4 3" />
-        <text x={x(1)} y={18}>1</text>
-        <text x={9} y={51} textAnchor="start">95% CI</text>
-        <Interval left={x(.74)} right={x(.91)} center={x(.82)} y={46} />
-        {[.74, .91].map(v => <text x={x(v)} y={33} key={v}>{v}</text>)}
-        <text x={9} y={96} textAnchor="start">prediction</text>
-        <Interval left={x(.57)} right={x(1.18)} y={91} />
-        {[.57, 1.18].map(v => <text x={x(v)} y={121} key={v}>{v}</text>)}
+      return <Panel height={154} label="Pooled risk ratio 0.82. 95% confidence interval 0.74 to 0.91 and prediction interval 0.57 to 1.18.">
+        <text x={9} y={20} textAnchor="start">risk ratio · 0.82</text>
+        <path d={`M${x(1)} 27V123`} stroke={ink} strokeDasharray="4 3" />
+        <text x={x(1)} y={20}>1</text>
+        <text x={9} y={64} textAnchor="start">95% CI</text>
+        <Interval left={x(.74)} right={x(.91)} center={x(.82)} y={59} />
+        {[.74, .91].map(v => <text x={x(v)} y={44} key={v}>{v}</text>)}
+        <text x={9} y={113} textAnchor="start">prediction</text>
+        <Interval left={x(.57)} right={x(1.18)} y={108} />
+        {[.57, 1.18].map(v => <text x={x(v)} y={138} key={v}>{v}</text>)}
       </Panel>;
     }
     case 'forest/7':

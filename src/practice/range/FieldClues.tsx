@@ -1,13 +1,13 @@
+import { CaseDrawing } from '../analytics/CaseDrawing';
 import type { ReactNode } from 'react';
 
 const ink = 'var(--accent-jargon-hi)';
 
 function panel(label: string, plot: ReactNode) {
-  return <svg viewBox="0 0 300 88" role="img" aria-label={label}
-    className="mx-auto block w-full max-w-sm rounded-xl bg-bg-base"
-    fill="currentColor" fontSize={14} textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
+  return <CaseDrawing viewBox="0 0 300 88" label={label}
+    fill="currentColor" textAnchor="middle" style={{ fontVariantNumeric: 'tabular-nums' }}>
     {plot}
-  </svg>;
+  </CaseDrawing>;
 }
 
 function dot(x: number, y: number, r = 4) {
@@ -45,10 +45,10 @@ export function FieldClues({ topic }: { topic: string }) {
       </>);
     case 'launch':
       return panel('approval and ordering work. stock remains unopened two days after delivery', <>
-        <path d="M24 19H54Q65 19 76 32L86 43M24 66H54Q65 66 76 54L86 43H267"
+        <path d="M24 27H54Q65 27 76 36L86 43M24 59H54Q65 59 76 50L86 43H246"
           fill="none" stroke="currentColor" opacity=".45" strokeWidth={2} />
-        {dot(24, 19)}{dot(24, 66)}{dot(122, 43)}
-        <text x={66} y={15}>approval</text><text x={66} y={83}>order</text>
+        {dot(24, 27)}{dot(24, 59)}{dot(122, 43)}
+        <text x={52} y={19}>approval</text><text x={52} y={80}>order</text>
         <text x={126} y={68}>delivery</text>
         <text x={192} y={33}>2 days</text>
         <g fill="none" stroke={ink} strokeWidth={2} strokeLinejoin="round">

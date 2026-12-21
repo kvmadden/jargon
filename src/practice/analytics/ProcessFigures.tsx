@@ -1,13 +1,14 @@
+import { CaseDrawing } from './CaseDrawing';
 import type { ReactNode } from 'react';
 
 const ink = 'currentColor';
 const hi = 'var(--accent-jargon-hi)';
 
 function Frame({ label, children }: { label: string; children: ReactNode }) {
-  return <svg className="mx-auto mb-3 block w-full max-w-sm rounded-xl bg-bg-base tabular-nums"
-    viewBox="0 0 300 108" role="img" aria-label={label} fill={ink} textAnchor="middle" fontSize={14}>
+  return <CaseDrawing
+    viewBox="0 0 300 108" label={label} fill={ink} textAnchor="middle">
     {children}
-  </svg>;
+  </CaseDrawing>;
 }
 
 function Orders({ index }: { index: number }) {

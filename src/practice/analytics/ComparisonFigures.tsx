@@ -1,13 +1,14 @@
+import { CaseDrawing } from './CaseDrawing';
 import type { ReactNode } from 'react';
 
 const ink = 'currentColor';
 const accent = 'var(--accent-jargon-hi)';
 
 function Figure({ label, children, height = 108 }: { label: string; children: ReactNode; height?: number }) {
-  return <svg className="mx-auto mb-3 block w-full max-w-sm rounded-xl bg-bg-base tabular-nums"
-    viewBox={`0 0 300 ${height}`} role="img" aria-label={label} fill={ink} textAnchor="middle" fontSize={15}>
+  return <CaseDrawing
+    viewBox={`0 0 300 ${height}`} label={label} fill={ink} textAnchor="middle">
     {children}
-  </svg>;
+  </CaseDrawing>;
 }
 
 // A shared count scale within each comparison. Preserve the unequal sample sizes.
@@ -41,7 +42,7 @@ function Pathway({ second }: { second: boolean }) {
         {j < 2 && <path d="M31 0 H45 M40 -5 L45 0 L40 5" stroke={ink} fill="none" />}
       </g>)}
     </g>)}
-    <text x={150} y={101} fontSize={14}>{second ? '¹ among booked patients' : 'people per month'}</text>
+    <text x={150} y={101}>{second ? '¹ among booked patients' : 'people per month'}</text>
   </Figure>;
 }
 
@@ -87,7 +88,7 @@ export function ComparisonFigures({ topic, second }: { topic: string; second: bo
       return <Figure label="50 results. 30 on time, 4 late, 6 overdue and 10 due tomorrow." height={120}>
         {[30, 4, 6, 10].map((n, i) => <g key={n} transform={`translate(0 ${19 + i * 27})`}>
           <text x={9} y={5} textAnchor="start">{['on time', 'late', 'overdue', 'due tomorrow'][i]}</text>
-          {Array.from({ length: n }, (_, j) => <rect key={j} x={114 + j * 4.8} y={-7} width="3.4" height="14" rx="1" fill={accent} />)}
+          {Array.from({ length: n }, (_, j) => <rect key={j} x={121 + j * 4.5} y={-7} width="3.4" height="14" rx="1" fill={accent} />)}
           <text x={288} y={5} textAnchor="end" fontWeight={600}>{n}</text>
         </g>)}
       </Figure>;
@@ -100,7 +101,7 @@ export function ComparisonFigures({ topic, second }: { topic: string; second: bo
             stroke={j < share / 10 ? accent : ink} fill={j < share / 10 ? accent : 'none'} />)}
           <text x={285} y={5} textAnchor="end">{share}%</text>
         </g>)}
-        <text x={150} y={101} fontSize={14}>filled blocks · routine share of volume</text>
+        <text x={150} y={101}>filled blocks · routine share of volume</text>
       </Figure>;
     case 'studies':
       return <Figure label="50 people who fell and 100 who did not. 20 people in each group had changed rooms.">

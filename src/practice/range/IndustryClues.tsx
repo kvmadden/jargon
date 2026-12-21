@@ -1,3 +1,4 @@
+import { CaseDrawing } from '../analytics/CaseDrawing';
 import type { ReactNode } from 'react';
 
 const ink = 'currentColor';
@@ -5,11 +6,10 @@ const accent = 'var(--accent-jargon-hi)';
 
 function figure(label: string, content: ReactNode) {
   return (
-    <svg viewBox="0 0 300 88" role="img" aria-label={label}
-      className="mx-auto block w-full max-w-sm rounded-xl bg-bg-base"
-      fill={ink} fontSize={14} fontVariant="normal">
+    <CaseDrawing viewBox="0 0 300 88" label={label}
+      fill={ink} fontVariant="normal">
       {content}
-    </svg>
+    </CaseDrawing>
   );
 }
 
@@ -103,10 +103,10 @@ export function IndustryClues({ topic }: { topic: string }) {
     case 'industry-claims-history':
       return figure('One fill key has three events before cutoff. Paid, reversed, then resubmitted and paid.', <>
         {label(150, 19, 'one fill key')}
-        {line('M28 43H277M271 37L277 43L271 49')}
-        {[34, 129, 229].map(x => <circle key={x} cx={x} cy={43} r={5} fill={accent} />)}
-        {label(34, 68, 'paid')}{label(129, 68, 'reversal')}
-        {label(229, 66, 'resubmitted')}{label(229, 81, 'and paid')}
+        {line('M28 39H277M271 33L277 39L271 45')}
+        {[34, 129, 229].map(x => <circle key={x} cx={x} cy={39} r={5} fill={accent} />)}
+        {label(34, 61, 'paid')}{label(129, 61, 'reversal')}
+        {label(229, 61, 'resubmitted')}{label(229, 80, 'and paid')}
       </>);
     case 'industry-launch-gates':
       return figure('20 sites have a contract, 18 have certification and 15 have both.', <>

@@ -616,3 +616,24 @@ test('the first CPHQ action clears the raised study control at default size', as
   });
   expect(gap).toBeGreaterThanOrEqual(12);
 });
+
+test('mixed practice shows explanations from the start with enlarged text', async ({ page }) => {
+  await world(page);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/practice?q=CPHQ');
+  const mix = page.getByRole('region', { name: 'mixed CPHQ practice' });
+  const choices = mix.locator('button[aria-pressed]');
+  await expect(choices).toHaveCount(4);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.evaluate(() => document.fonts.ready);
+  await choices.first().click();
+  const explanation = mix.getByRole('status').first();
+  await expect(explanation).toBeVisible();
+  await expect.poll(() => explanation.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(8);
+  await expect.poll(() => explanation.evaluate(el => el.getBoundingClientRect().top)).toBeLessThan(360);
+  await expect(explanation).toBeFocused();
+  await mix.getByRole('button', { name: 'one more like this' }).click();
+  await expect(choices.first()).toBeEnabled();
+  await expect(explanation).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

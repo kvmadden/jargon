@@ -32,3 +32,18 @@ export function question(topic: Topic, count: number) {
   }
   return { prompt, choices: order.map(i => choices[i]), correct: order.indexOf(correct), why, index };
 }
+
+// Short quizzes use the original wording and choice order to find an
+// unfinished attempt. Format the visible text after identifying the form.
+export function caseWording<T extends { prompt: string; choices: string[] }>(
+  topic: string, index: number | undefined, item: T,
+): T {
+  if (topic !== 'risk' || index !== 0) return item;
+  return {
+    ...item,
+    prompt: 'For each trial, how many people need the pilot treatment to prevent one event in 30 days?',
+    choices: item.choices.map(option => option
+      .replace(/^A (\d+) and B (\d+)$/, '$1 in A and $2 in B')
+      .replace(/^both (\d+)$/, '$1 in A and $1 in B')),
+  };
+}

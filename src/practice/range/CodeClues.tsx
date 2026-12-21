@@ -1,3 +1,5 @@
+import { CaseDrawing } from '../analytics/CaseDrawing';
+
 const hi = 'var(--accent-jargon-hi)';
 const ink = 'currentColor';
 
@@ -22,15 +24,15 @@ export function CodeClues({ topic }: { topic: string }) {
       label = 'the fix on the feature branch targets main. release is the intended first destination.';
       scene = <>
         <g strokeWidth="2" fill="none">
-          <path d="M29 43 H99 C122 43 124 21 145 21 H207 m-6 -5 6 5 -6 5" stroke={ink} />
+          <path d="M29 43 H99 C122 43 124 27 145 27 H207 m-6 -5 6 5 -6 5" stroke={ink} />
           <path d="M99 43 C122 43 124 65 145 65 H207" stroke={hi} strokeDasharray="5 3" />
           <path d="M201 60 l6 5 -6 5" stroke={hi} />
         </g>
         {[29, 60, 91].map(x => <circle key={x} cx={x} cy="43" r="5" />)}
         <text x="60" y="26">feature</text>
         <text x="60" y="69">fix</text>
-        <text x="169" y="15">PR</text>
-        <text x="250" y="26">main</text>
+        <text x="169" y="20">PR</text>
+        <text x="250" y="32">main</text>
         <text x="169" y="57" fill={hi}>wanted</text>
         <text x="250" y="70" fill={hi}>release</text>
       </>;
@@ -38,7 +40,7 @@ export function CodeClues({ topic }: { topic: string }) {
     case 'code-api':
       label = 'reservation POST, timeout, then a decision five seconds later. same-key window is 24 hours.';
       scene = <>
-        <path d="M35 39 H265" stroke={ink} strokeWidth="2" strokeDasharray="4 3" />
+        <path d="M35 39 H114 M148 39 H250" stroke={ink} strokeWidth="2" strokeDasharray="4 3" />
         <circle cx="35" cy="39" r="6" />
         <g fill="none" stroke={ink} strokeWidth="2">
           <circle cx="131" cy="39" r="13" />
@@ -121,8 +123,7 @@ export function CodeClues({ topic }: { topic: string }) {
     default:
       return null;
   }
-  return <svg viewBox="0 0 300 86" role="img" aria-label={label} fontSize="15" textAnchor="middle"
-    className="mx-auto block w-full max-w-sm rounded-xl bg-bg-base" fill={ink}>
+  return <CaseDrawing viewBox="0 0 300 86" label={label} textAnchor="middle" fill={ink}>
     {scene}
-  </svg>;
+  </CaseDrawing>;
 }

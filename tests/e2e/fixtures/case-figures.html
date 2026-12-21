@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Practice case exhibits</title>
+    <link href="./fonts/ibm-plex.css" rel="stylesheet">
+    <style>section:empty { display: none }</style>
+  </head>
+  <body class="font-sans bg-bg-base text-text-primary">
+    <main id="cases" class="practice-page" style="padding: 0 16px"></main>
+    <script type="module">
+      import { createElement as h } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import '../../../src/styles/globals.css';
+      import '../../../src/practice/recall.css';
+      import { caseByKey } from '../../../src/practice/range/registry';
+      import { variants } from '../../../src/practice/analytics/sequence';
+      import { Exhibit } from '../../../src/practice/assessment/Exhibit';
+
+      createRoot(document.getElementById('cases')).render(
+        Array.from(caseByKey.keys()).flatMap(topic =>
+          Array.from({ length: variants }, (_, exampleIndex) => {
+            const id = topic + '/' + exampleIndex;
+            return h('section', {
+              key: id, 'data-case': id,
+              className: 'space-y-4 rounded-xl border border-border-default bg-surface-card p-4',
+            }, h(Exhibit, { item: { topic, exampleIndex } }));
+          })
+        )
+      );
+    </script>
+  </body>
+</html>

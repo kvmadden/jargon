@@ -63,7 +63,7 @@ export const firstCases = {
   "risk": [
     "two randomized pilots each cut 30-day risk by half. A falls from 12% to 6%. B falls from 4% to 2%. what are their numbers needed to treat?",
     ["A 6 and B 2", "both 2", "A 17 and B 50", "A 16 and B 50"],
-    2, "use the absolute risk reduction. 1 ÷ 0.06 is 16.67, rounded up to 17. 1 ÷ 0.02 is 50. the same relative benefit can mean very different absolute benefits.",
+    2, "Both trials cut relative risk in half. Use the absolute drop. In A, 1 ÷ 0.06 is 16.67, so round up to 17 people. In B, 1 ÷ 0.02 is 50 people.",
   ],
   "speed": [
     "a shorter pickup script improves throughput. patients may now leave unsure about next steps. which balancing measure most directly tests that concern?",
