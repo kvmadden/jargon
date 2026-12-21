@@ -67,25 +67,30 @@ it('keeps every decision and its consequence independent of display order', () =
     expect(Math.max(...counts) - Math.min(...counts)).toBeLessThanOrEqual(1);
   }
 });
-it.each(Object.keys(packs) as Track[])('walks the entire %s story, reviews choices and can restart', (track) => {
-  show('/practice?cert=' + track);
-  expect(screen.getByRole('heading', { name: trackInfo[track].title })).toBeTruthy();
-  const list = packs[track];
-  for (const [n, row] of list.entries()) {
-    expect(screen.getByText(row.ask)).toBeTruthy();
-    const x = (row.best + (n % 2)) % 3;
-    const answer = screen.getByText(row.answers[x]![0]);
-    fireEvent.click(answer);
-    expect(within(screen.getByRole('status')).getByText(row.term)).toBeTruthy();
-    expect(screen.getByText(row.answers[x]![1])).toBeTruthy();
-    fireEvent.click(screen.getByText(n === list.length - 1 ? /review the story/ : /next decision/));
-  }
-  expect(screen.getByText(Math.ceil(list.length / 2) + ' of ' + list.length + ' best choices')).toBeTruthy();
-  fireEvent.click(screen.getByText('play again'));
-  fireEvent.click(screen.getByText('restart story'));
-  expect(screen.getByText(list[0]!.ask)).toBeTruthy();
-  expect(screen.queryByRole('status')).toBeNull();
-});
+it.each(Object.keys(packs) as Track[])(
+  'walks the entire %s story, reviews choices and can restart',
+  (track) => {
+    show('/practice?cert=' + track);
+    expect(screen.getByRole('heading', { name: trackInfo[track].title })).toBeTruthy();
+    const list = packs[track];
+    for (const [n, row] of list.entries()) {
+      expect(screen.getByText(row.ask)).toBeTruthy();
+      const x = (row.best + (n % 2)) % 3;
+      const answer = screen.getByText(row.answers[x]![0]);
+      fireEvent.click(answer);
+      expect(within(screen.getByRole('status')).getByText(row.term)).toBeTruthy();
+      expect(screen.getByText(row.answers[x]![1])).toBeTruthy();
+      fireEvent.click(screen.getByText(n === list.length - 1 ? /review the story/ : /next decision/));
+    }
+    expect(
+      screen.getByText(Math.ceil(list.length / 2) + ' of ' + list.length + ' best choices'),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByText('play again'));
+    fireEvent.click(screen.getByText('restart story'));
+    expect(screen.getByText(list[0]!.ask)).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  },
+);
 it('isolates learner and story progress, and gracefully handles malformed progress or denied storage', () => {
   show('/practice?cert=CSPO');
   fireEvent.click(screen.getByText(/entire order/));
@@ -104,7 +109,7 @@ it('isolates learner and story progress, and gracefully handles malformed progre
   });
   fireEvent.click(screen.getByText(/entire order/));
   expect(screen.getByRole('alert')).toBeTruthy();
-  expect(screen.getByText('good call')).toBeTruthy();
+  expect(within(screen.getByRole('status')).getByText('Correct')).toBeVisible();
 });
 it('prevents an accidental one-letter recall and opens a direct test after switching tracks', () => {
   const component = (route: string) => (
@@ -155,4 +160,53 @@ it('hides every explanation until scoring and contrasts the learner’s exact ch
   expect(screen.getByText(/The second hospital can repeat/).closest('details')?.open).toBe(false);
   fireEvent.click(screen.getByText('compare the other choices'));
   expect(screen.getByText(/The second hospital can repeat/).closest('details')?.open).toBe(true);
+});
+
+it('keeps the answer length from giving away the decision', () => {
+  const rows = Object.values(packs).flat();
+  for (const units of [(s: string) => s.length, (s: string) => s.split(/\s+/).length]) {
+    const successes = (rank: typeof Math.max) =>
+      rows.reduce((total, q) => {
+        const lengths = q.answers.map((a) => units(a[0]));
+        const extreme = rank(...lengths);
+        return total + (lengths[q.best] === extreme ? 1 / lengths.filter((n) => n === extreme).length : 0);
+      }, 0);
+    expect(successes(Math.max)).toBeLessThanOrEqual(rows.length * 0.45);
+    expect(successes(Math.min)).toBeLessThanOrEqual(rows.length * 0.45);
+  }
+  for (const q of rows) {
+    const lengths = q.answers.map((a) => a[0].length);
+    expect(Math.max(...lengths) - Math.min(...lengths), q.chapter).toBeLessThanOrEqual(21);
+    expect(new Set(q.answers.map((a) => a[1])).size).toBe(3);
+  }
+});
+
+it('shows the choice and correction once, and leaves the case in view', () => {
+  show('/practice?cert=CSPO');
+  const row = packs.CSPO[0]!;
+  fireEvent.click(screen.getByText(row.answers[0][0]));
+  const feedback = within(screen.getByRole('status'));
+  expect(feedback.getByText(row.answers[0][0])).toBeVisible();
+  expect(feedback.getByText(row.answers[row.best]![0])).toBeVisible();
+  expect(screen.getByText(row.ask)).toBeVisible();
+  expect(screen.queryByText(row.answers[2][0])).toBeNull();
+  expect(screen.queryByText(/your choice/i)).toBeVisible();
+});
+
+it('resumes an older story without attributing new wording to an earlier pick', () => {
+  const key = 'jargon:story:1:CSPO:reader';
+  localStorage.setItem(key, JSON.stringify({ index: 0, picks: [0] }));
+  show('/practice?cert=CSPO');
+  expect(screen.getByText(/earlier version/i)).toBeVisible();
+  expect(screen.queryByText(/your choice/i)).toBeNull();
+  expect(screen.getByText(packs.CSPO[0]!.answers[1][0])).toBeVisible();
+  fireEvent.click(screen.getByText(/next decision/));
+  fireEvent.click(screen.getByText(packs.CSPO[1]!.answers[2][0]));
+  expect(screen.getByText(packs.CSPO[1]!.answers[2][1])).toBeVisible();
+  cleanup();
+  show('/practice?cert=CSPO');
+  expect(screen.queryByText(/earlier version/i)).toBeNull();
+  fireEvent.click(screen.getByText(/previous decision/));
+  expect(screen.getByText(/earlier version/i)).toBeVisible();
+  expect(JSON.parse(localStorage.getItem(key)!).picks).toEqual([0, 2]);
 });

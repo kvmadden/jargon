@@ -1,0 +1,72 @@
+/* The sample and the full case share the response column. A fixed
+   letter column keeps wrapped choices and their first lines aligned. */
+.decision-choices, .decision-review {
+  --choice-ink: color-mix(in srgb, var(--accent-jargon-hi) 70%, var(--text-primary));
+  --choice-quiet: color-mix(in srgb, var(--accent-jargon-hi) 9%, var(--bg-base));
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+}
+.decision-choices {
+  display: grid;
+  gap: 10px;
+}
+.decision-choices button {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: baseline;
+  align-content: center;
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  min-height: 52px;
+  text-align: left;
+  padding: 12px 14px;
+  line-height: 1.38;
+  border-radius: 10px;
+  color: var(--text-primary);
+}
+.decision-choices button > span:first-child {
+  text-align: center;
+  font: 500 .9rem/1.25 'IBM Plex Mono', monospace;
+  color: var(--choice-ink);
+}
+.decision-review {
+  display: grid;
+  gap: 16px;
+}
+.decision-review > div {
+  display: grid;
+  gap: 6px;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--text-body);
+}
+.decision-review h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .875rem;
+  font-weight: 500;
+}
+.decision-review h3 svg { flex: none; }
+.decision-review > div h3 + p { font-weight: 600; color: var(--text-primary); }
+.decision-review .decision-best {
+  padding: 14px 16px;
+  background: var(--choice-quiet);
+  border-radius: 12px;
+}
+.decision-review .decision-best h3 { color: var(--choice-ink); }
+@media (hover: hover) {
+  .decision-choices button:hover {
+    background: var(--choice-quiet);
+    color: var(--choice-ink);
+    border-color: var(--choice-ink);
+  }
+}
+@media (forced-colors: active) {
+  .decision-best { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+@container (max-width: 15rem) {
+  .decision-choices button { column-gap: 6px; padding-inline: 8px; }
+}

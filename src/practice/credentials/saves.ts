@@ -1,6 +1,6 @@
 import { localDay, type Round } from '../recall';
 import { courses, sections } from './catalog';
-import { manuals, firstFile, practiceOrder, type FileProgress } from './standard-files';
+import { manuals, firstFile, practiceOrder, pristineFile, type FileProgress } from './standard-files';
 import { claimWalk } from './claims';
 import type { Track } from './packs';
 
@@ -17,7 +17,8 @@ export type Mark = {
   rounds: Record<string, Round>;
   retryGuides: boolean;
 };
-export const bookmarkKey = (user: string, track: Track) => 'jargon:reading:v1:' + JSON.stringify([user, track]);
+export const bookmarkKey = (user: string, track: Track) =>
+  'jargon:reading:v1:' + JSON.stringify([user, track]);
 export function freshMark(track: Track): Mark {
   return {
     id: sections[track][0]!.card.id,
@@ -107,6 +108,11 @@ function parse(text: string | null, track: Track): Mark {
   }
   return {
     ...candidate,
+    // An unfinished pair should refer to the same case on both steps.
+    file:
+      !candidate.file.revision && ['choose', 'explain'].includes(candidate.file.stage)
+        ? pristineFile(candidate.file, candidate.file.trial)
+        : candidate.file,
     readAt: Number.isSafeInteger(candidate.readAt) ? candidate.readAt : candidate.changed,
     rounds,
     retryGuides: candidate.retryGuides === true,
@@ -122,7 +128,13 @@ export function readMark(user: string, track: Track): Mark {
   }
 }
 export type SaveNotice = 'saved' | 'temporary' | 'conflict';
-export function saveMark(user: string, track: Track, next: Mark, prior: Mark, preservePlace = false): SaveNotice {
+export function saveMark(
+  user: string,
+  track: Track,
+  next: Mark,
+  prior: Mark,
+  preservePlace = false,
+): SaveNotice {
   const key = bookmarkKey(user, track);
   try {
     const current = parse(localStorage.getItem(key), track);

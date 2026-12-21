@@ -141,7 +141,7 @@ const quality = [
 const evaluation = [
   check(
     'A reviewer checks 120 claims, including claims the model cleared.',
-    'Which calculation tells staff how often a claim in their flagged queue really needs a fix?',
+    'What share of flagged claims actually needed a fix?',
     1,
     ['24 ÷ 40 = 60%', 'That measures recall. It includes the 16 errors outside the queue. Staff are asking about the 30 flags they see.'],
     ['24 ÷ 30 = 80%', 'The queue holds 30 flags. Subtract the 6 false alarms to get 24 real errors. Precision is 24 out of 30.'],

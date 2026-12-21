@@ -1,6 +1,6 @@
 import { beforeEach, describe, it, expect, vi, afterEach } from 'vitest';
 import { readMark, saveMark, bookmarkKey } from './saves';
-import { firstFile, pristineFile } from './standard-files';
+import { firstFile, pristineFile, reasonWasRight } from './standard-files';
 import { sections, studyTracks } from './catalog';
 import { decodeIdentifier } from '../decoder';
 
@@ -36,6 +36,23 @@ describe('study bookmarks', () => {
     expect(saveMark('reader', 'AIGP', { ...initial, id: 'edition' }, initial)).toBe('conflict');
     expect(readMark('reader', 'AIGP').id).toBe('the-numbers');
   });
+  it('restarts an unfinished document pair from the same case, keeping earlier results', () => {
+    const initial = readMark('reader', 'AIGP');
+    const file = { ...pristineFile({ ...firstFile(), read: [0, 1, 2, 3], first: 2 }, 2),
+      revision: undefined, stage: 'explain' as const, pick: 3 };
+    const store = (snapshot: unknown) => localStorage.setItem(bookmarkKey('reader', 'AIGP'),
+      JSON.stringify({ ...initial, id: 'the-numbers', file: snapshot }));
+    store(file);
+    expect(readMark('reader', 'AIGP').file).toMatchObject({
+      trial: 2, first: 2, current: 3, stage: 'choose', pick: null, revision: 2
+    });
+    store({ ...file, first: 3, stage: 'feedback', clue: 1 });
+    const old = readMark('reader','AIGP').file;
+    expect(old.stage).toBe('feedback');
+    expect(reasonWasRight(old)).toBe(true);
+    expect(reasonWasRight({ ...old, revision: 2, clue: 0 })).toBe(true);
+  });
+
   it('recovers from stale ids, malformed JSON and out-of-range case state', () => {
     const clean = readMark('reader', 'AIGP');
     for (const raw of [

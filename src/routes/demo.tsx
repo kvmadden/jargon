@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronLeft } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { PronounceButton } from '../components/pronounce-button';
 import { Wordmark } from '../components/wordmark';
@@ -42,8 +42,8 @@ function SampleReader({ links }: { links: ReturnType<typeof demoLinks> }) {
         <Link className="sample-link" aria-label="member sign in" to={links.signIn}><span><span className="guest-member">member </span>sign in</span></Link>
       </div>
     </header>
-    <main data-lesson={practice ? undefined : topic}>
-      {practice ? <SamplePractice topic={topic} onExit={() => example(topic)} /> : <>
+    <main data-practice={practice || undefined} data-lesson={practice ? undefined : topic}>
+      {practice ? <SamplePractice topic={topic} /> : <>
         <div className="sample-heading">
           <p className="sample-label">{card.topic}</p>
           <div className="flex items-center gap-2">
@@ -60,19 +60,22 @@ function SampleReader({ links }: { links: ReturnType<typeof demoLinks> }) {
         </>}
       </>}
       <footer>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <div className="sample-secondary">
+          {practice ? <button className="sample-link" type="button" onClick={() => example(topic)}>
+            <ChevronLeft size={16} aria-hidden="true" /> Back to example
+          </button> :
           <button className="sample-link" type="button" onClick={() => example(tech ? 'CPHQ' : 'systems')}>
             {tech ? 'try a CPHQ lesson' : 'try a tech term'}
-          </button>
+          </button>}
           <details className="sample-menu" ref={menu}>
-            <summary>more lessons <ChevronDown size={16} aria-hidden="true" /></summary>
+            <summary>More lessons <ChevronDown size={16} aria-hidden="true" /></summary>
             <div>
-              {(Object.keys(samples) as Sample[]).filter(s => s !== topic && s !== (tech ? 'CPHQ' : 'systems')).map(k =>
-                <button type="button" key={k} onClick={() => example(k)}>{k} · {samples[k].title}</button>)}
+              {(Object.keys(samples) as Sample[]).filter(s => s !== topic && (practice || s !== (tech ? 'CPHQ' : 'systems'))).map(k =>
+                <button type="button" key={k} onClick={() => example(k)}>{k === 'systems' ? 'Tech term' : k} · {samples[k].title}</button>)}
             </div>
           </details>
         </div>
-        <p className="text-sm text-text-secondary">Leaving this sample clears your progress.</p>
+        {practice && <p className="text-sm text-text-secondary">Leaving practice clears this round.</p>}
       </footer>
     </main>
   </div>;
