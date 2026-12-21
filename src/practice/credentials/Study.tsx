@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight, ChevronLeft } from 'lucide-react';
+import { DecisionChoices, DecisionReview, showDecision } from '../Decision';
+import './story.css';
 import { primary, quiet } from '../challenge';
 import { orderedAigpLessons } from '../aigp/lessons';
 import { orderedCphqLessons } from '../cphq-lessons';
@@ -12,16 +15,16 @@ import { learnPath } from './reader';
 import { full } from './full';
 import { checkpoint } from './checkpoint';
 
-const base = 'j-exam mx-auto w-full max-w-2xl space-y-4 pb-8';
 const box = 'rounded-xl border border-border-default bg-surface-card p-4';
 const muted = 'text-sm text-text-secondary';
-const link = 'inline-flex min-h-[44px] items-center font-semibold text-sm text-accent-jargon-hi hover:underline';
-const label = 'font-mono text-xs uppercase tracking-wider text-accent-jargon-hi';
-const title = 'text-3xl font-semibold tracking-tight';
+const link =
+  'inline-flex min-h-[44px] items-center font-semibold text-sm text-accent-jargon-hi hover:underline';
 const tracks = Object.keys(packs) as Track[];
 const studyKey = (id: string, track: Track) => 'jargon:story:1:' + track + ':' + id;
 const steps = (track: Track) => packs[track].length;
-type Progress = { index: number; picks: number[] };
+// Old picks still use the same answer keys and score. Never tell a returning
+// reader they picked the new wording for a question they have not seen.
+type Progress = { index: number; picks: number[]; previousCount: number };
 function readStory(user: string, track: Track): Progress {
   try {
     const p = JSON.parse(localStorage.getItem(studyKey(user, track)) || 'null');
@@ -34,11 +37,18 @@ function readStory(user: string, track: Track): Progress {
       p.index <= p.picks.length &&
       p.picks.length <= steps(track)
     )
-      return p;
+      return {
+        index: p.index,
+        picks: p.picks,
+        previousCount:
+          Number.isInteger(p.previousCount) && p.previousCount >= 0 && p.previousCount <= p.picks.length
+            ? p.previousCount
+            : p.picks.length,
+      };
   } catch {
     /* A blocked store still allows a single sitting. */
   }
-  return { index: 0, picks: [] };
+  return { index: 0, picks: [], previousCount: 0 };
 }
 function External({ url, name }: { url: string; name: string }) {
   return (
@@ -53,17 +63,20 @@ function Tools() {
       <summary className="font-semibold">exam day · notes, highlighting and crossing out</summary>
       <div className="space-y-3 pb-4">
         <p>
-          At home, use the tools inside the exam. Leave paper and pens outside. The controls in this practice set
-          are optional.
+          At home, use the tools inside the exam. Leave paper and pens outside. The controls in this practice
+          set are optional.
         </p>
         <div>
           <h3 className="font-semibold">AIGP + PMP · Pearson OnVUE</h3>
           <p className={muted}>
-            Both list a digital whiteboard for typing or drawing. Highlight and strikethrough are available in some
-            Pearson configurations. Check your tutorial before counting on either.
+            Both list a digital whiteboard for typing or drawing. Highlight and strikethrough are available in
+            some Pearson configurations. Check your tutorial before counting on either.
           </p>
           <div className="flex flex-wrap gap-x-4">
-            <External name="try the whiteboard" url="https://www.pearsonvue.com/us/en/onvue/whiteboard.html" />
+            <External
+              name="try the whiteboard"
+              url="https://www.pearsonvue.com/us/en/onvue/whiteboard.html"
+            />
             <External name="AIGP" url="https://www.pearsonvue.com/us/en/iapp/onvue.html" />
             <External name="PMP" url="https://www.pearsonvue.com/us/en/pmi/onvue.html" />
           </div>
@@ -199,26 +212,22 @@ function Story({ track, user, offline }: { track: Track; user: string; offline: 
   }
   function choose(option: number) {
     if (index !== picks.length) return;
-    write({ index, picks: [...picks, option] });
-    requestAnimationFrame(() => {
-      feedback.current?.focus({ preventScroll: true });
-      feedback.current?.scrollIntoView?.({ block: 'nearest' });
-    });
+    write({ ...story, picks: [...picks, option] });
+    requestAnimationFrame(() => showDecision(feedback.current));
   }
   return (
-    <section className={base}>
-      <Link className={link} to={home}>
-        ← all study paths
-      </Link>
-      <header ref={header} tabIndex={-1} className="scroll-mt-[72px] space-y-2 outline-none">
-        <div className={'flex justify-between gap-2 ' + label}>
+    <section className="j-exam story">
+      <header ref={header} tabIndex={-1}>
+        <div className="story-top">
+          <Link to={home}>
+            <ChevronLeft size={17} aria-hidden="true" /> all study paths
+          </Link>
           <span>
-            {track} / {track === 'CSPO' ? 'primer' : 'case'}
+            {track} · {active ? index + 1 + ' of ' + list.length : 'recap'}
           </span>
-          <span>{active ? index + 1 + ' of ' + list.length : 'recap'}</span>
         </div>
-        <h1 className={title}>{info.title}</h1>
         <progress aria-label="decisions made" value={picks.length} max={list.length} />
+        <h1>{info.title}</h1>
       </header>
       {problem && (
         <p role="alert" className="text-accent-vantage">
@@ -226,64 +235,32 @@ function Story({ track, user, offline }: { track: Track; user: string; offline: 
         </p>
       )}
       {active ? (
-        <article className="space-y-4" key={index}>
-          <div className={box + ' space-y-2'}>
-            <div className={label}>{active.chapter}</div>
-            <p className="leading-relaxed">{active.scene}</p>
+        <article key={index}>
+          <div className="story-scene">
+            <p className="story-chapter">{active.chapter}</p>
+            <p>{active.scene}</p>
           </div>
-          <h2 className="text-lg font-semibold">{active.ask}</h2>
-          <div className="space-y-2">
-            {order.map((n, position) => (
-              <button
-                key={n}
-                disabled={pick !== undefined}
-                onClick={() => choose(n)}
-                className={
-                  'flex min-h-[48px] w-full items-baseline gap-3 rounded-lg border px-3 py-3 text-left ' +
-                  (pick === n
-                    ? 'border-accent-jargon-hi bg-surface-card'
-                    : 'border-border-default enabled:hover:bg-surface-card')
-                }
+          <h2>{active.ask}</h2>
+          {pick === undefined ? (
+            <DecisionChoices choices={active.answers} order={order} onChoose={choose} />
+          ) : (
+            <div className="story-feedback" ref={feedback} tabIndex={-1}>
+              <DecisionReview
+                choices={active.answers}
+                pick={pick}
+                best={active.best}
+                previous={index < story.previousCount}
               >
-                <span className={label}>{'ABC'[position]}</span>
-                <span>
-                  {active.answers[n]![0]}
-                  {pick !== undefined && (pick === n || active.best === n) && (
-                    <span className="mt-1 block text-sm font-semibold text-accent-jargon-hi">
-                      {pick === n ? 'your choice' : ''}
-                      {pick === n && active.best === n ? ' · ' : ''}
-                      {active.best === n ? 'best fit' : ''}
-                    </span>
-                  )}
-                </span>
-              </button>
-            ))}
-          </div>
-          {pick !== undefined && (
-            <div ref={feedback} tabIndex={-1} className="scroll-mt-[72px] space-y-3 outline-none">
-              <div role="status" className={box + ' space-y-3'}>
-                <p className={label}>{active.best === pick ? 'good call' : 'what happens next'}</p>
-                <p>{active.answers[pick]![1]}</p>
-                {active.best !== pick && (
-                  <p>
-                    <b>Why {'ABC'[order.indexOf(active.best)]} works · </b>
-                    {active.answers[active.best]![1]}
-                  </p>
-                )}
-                <div className="border-t border-border-default pt-3">
-                  <h3 className="mb-1 font-semibold">{active.term}</h3>
-                  <p className={muted}>{active.rule}</p>
-                </div>
-              </div>
-              <button className={primary + ' w-full'} onClick={() => go(index + 1)}>
-                {index + 1 === list.length ? 'review the story' : 'next decision'} →
+                <aside className="story-rule">
+                  <h3>{active.term}</h3>
+                  <p>{active.rule}</p>
+                </aside>
+              </DecisionReview>
+              <button className="story-next" type="button" onClick={() => go(index + 1)}>
+                {index + 1 === list.length ? 'review the story' : 'next decision'}{' '}
+                <ArrowRight size={19} aria-hidden="true" />
               </button>
             </div>
-          )}
-          {index > 0 && (
-            <button className={link} onClick={() => go(index - 1)}>
-              ← previous decision
-            </button>
           )}
         </article>
       ) : (
@@ -291,6 +268,9 @@ function Story({ track, user, offline }: { track: Track; user: string; offline: 
           <h2 className="text-xl font-semibold">
             {score} of {list.length} best choices
           </h2>
+          {story.previousCount > 0 && (
+            <p className={muted}>This total includes answers from an earlier version.</p>
+          )}
           <p className={muted}>Try explaining each term from memory. Open a row to check yourself.</p>
           {list.map((step, n) => (
             <details key={step.term} className="border-t border-border-default">
@@ -314,7 +294,7 @@ function Story({ track, user, offline }: { track: Track; user: string; offline: 
                 <button
                   className={primary}
                   onClick={() => {
-                    write({ index: 0, picks: [] });
+                    write({ index: 0, picks: [], previousCount: 0 });
                     setRetry(false);
                     header.current?.scrollIntoView?.({ block: 'start' });
                   }}
@@ -330,9 +310,16 @@ function Story({ track, user, offline }: { track: Track; user: string; offline: 
           )}
         </section>
       )}
-      <Link to={learnPath(track)} className={link}>
-        Open the {track} lessons →
-      </Link>
+      <div className="story-links">
+        {active && index > 0 && (
+          <button type="button" onClick={() => go(index - 1)}>
+            <ChevronLeft size={16} aria-hidden="true" /> previous decision
+          </button>
+        )}
+        <Link to={learnPath(track)}>
+          Open the {track} lessons <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </div>
       <Topics track={track} />
       <details className="border-t border-border-default">
         <summary>More practice and references</summary>
@@ -344,7 +331,11 @@ function Story({ track, user, offline }: { track: Track; user: string; offline: 
           )}
           {extras[track].map(([name, to]) =>
             offline || to.startsWith('https:') ? (
-              <External key={to} name={name} url={to.startsWith('/') ? 'https://jargon.kvmadden.com' + to : to} />
+              <External
+                key={to}
+                name={name}
+                url={to.startsWith('/') ? 'https://jargon.kvmadden.com' + to : to}
+              />
             ) : (
               <Link key={to} className={link} to={to}>
                 {name} →
@@ -354,7 +345,9 @@ function Story({ track, user, offline }: { track: Track; user: string; offline: 
           <External name={info.link} url={info.guide} />
         </div>
       </details>
-      {track === 'CSPO' && <p className={muted}>A short introduction for a course with no certification exam.</p>}
+      {track === 'CSPO' && (
+        <p className={muted}>A short introduction for a course with no certification exam.</p>
+      )}
       <p className={muted}>Story progress stays in this browser.</p>
     </section>
   );

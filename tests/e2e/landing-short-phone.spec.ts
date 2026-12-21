@@ -59,7 +59,8 @@ test('a guest can use a different example, check a chart and sign in for the ori
   await expect(page.getByRole('status')).toContainText('14.5%');
   await page.getByRole('button', { name: 'Next case' }).click();
   await expect(page.getByText('Lab B only')).toHaveCount(0);
-  await page.getByRole('button', { name: 'try a tech term' }).click();
+  await page.getByText('More lessons').click();
+  await page.getByRole('button', { name: /Tech term · idempotent/ }).click();
   await page.getByRole('button', { name: 'shopping' }).click();
   await page.getByRole('button', { name: 'simulate checkout' }).click();
   await page.getByRole('button', { name: 'retry payment' }).click();
@@ -92,12 +93,13 @@ test('short phone shows the result and starts each exercise at the top', async (
   await page.getByRole('button', { name: 'press again' }).click();
   await expect(page.getByRole('button', { name: 'check my understanding' })).toBeInViewport({ ratio: 1, timeout: 1500 });
   await page.getByRole('button', { name: 'check my understanding' }).click();
-  await expect(page.getByRole('heading', { name: 'Your turn' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: /systems · practice/ })).toBeInViewport();
   await page.getByRole('button', { name: /A delivery receipt/ }).click();
   await expect(page.getByRole('status')).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: 'Next case' }).click();
-  await expect(page.getByRole('heading', { name: 'Your turn' })).toBeInViewport();
-  await page.getByRole('button', { name: 'try a CPHQ lesson' }).click();
+  await expect(page.getByRole('heading', { name: /systems · practice/ })).toBeInViewport();
+  await page.getByText('More lessons').click();
+  await page.getByRole('button', { name: /CPHQ · control limits/ }).click();
   await expect(page.getByRole('heading', { name: 'control limits' })).toBeInViewport();
 });
 
@@ -141,13 +143,14 @@ test('each certificate opens a working guest lesson and keeps its return destina
     await page.getByRole('button', { name: control, exact: true }).click();
     await expect(page.getByText(effect, {exact: cert !== 'CPHQ'}).first()).toBeVisible();
     await page.getByRole('button', {name:'try a practice question'}).click();
-    await expect(page.getByRole('heading', {name:'Your turn'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: new RegExp(cert + ' · practice')})).toBeVisible();
     await expect(page.getByRole('status')).toHaveCount(0);
-    await page.locator('.sample-answers button').first().click();
+    await page.locator('.decision-choices button').first().click();
     await expect(page.getByRole('status')).toBeVisible();
     await page.getByRole('button', { name: 'Next case' }).click();
     await expect(page.getByRole('status')).toHaveCount(0);
-    await page.getByRole('button', {name:'try a tech term'}).click();
+    await page.getByText('More lessons').click();
+    await page.getByRole('button', {name:/Tech term · idempotent/}).click();
     await expect(page.getByRole('link', { name: 'member sign in' })).toHaveAttribute('href', '/?study=' + key + '&signin=1');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
@@ -207,4 +210,55 @@ test('the signed-out start never crops the right edge at 200% text', async ({pag
     expect(gap).toBeGreaterThanOrEqual(16);
     await expect(page.getByRole('button', {name:'member sign in'})).toBeVisible();
   }
+});
+
+test('a chart cannot push the lesson paragraphs apart on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 830 });
+  await page.goto('/demo?study=learn-cphq');
+  await page.getByRole('button', {name: '400', exact: true}).click();
+  await page.evaluate(() => document.fonts.ready);
+  const blocks = await page.locator('.sample-heading, .sample-example > p, .sample-example > details')
+    .evaluateAll(els => els.map(el => {
+      const {top, bottom, left} = el.getBoundingClientRect();
+      return {top, bottom, left};
+    }));
+  expect(blocks).toHaveLength(5);
+  for (const [n, rect] of blocks.entries()) {
+    if (!n) continue;
+    expect(Math.abs(rect.left - blocks[0]!.left)).toBeLessThanOrEqual(1);
+    const gap = rect.top - blocks[n-1]!.bottom;
+    expect(gap).toBeGreaterThanOrEqual(14);
+    expect(gap).toBeLessThanOrEqual(24);
+  }
+});
+
+test('practice keeps the evidence and question still, then shows one explanation and one next step', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto('/demo?study=learn-aigp');
+  await page.getByRole('button', { name: 'try a practice question' }).click();
+  await page.evaluate(() => document.fonts.ready);
+  const positions = () => page.locator('.sample-index, .sample-data, .sample-task h2').evaluateAll(els =>
+    els.map(el => {
+      const r = el.getBoundingClientRect();
+      return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+    }));
+  const before = await positions();
+  expect(before.length).toBe(3);
+  const answerRows = page.locator('.decision-choices button');
+  expect(await answerRows.count()).toBe(3);
+  const dataBottom = before[1]![1]! + before[1]![3]!;
+  expect(before[2]![1]! - dataBottom).toBeGreaterThanOrEqual(18);
+  await answerRows.first().click();
+  await expect(page.getByRole('status')).toContainText('Best answer');
+  await expect(page.getByRole('button', {name:'Next case'})).toBeInViewport({ratio:1});
+  expect(await positions()).toEqual(before);
+  await expect(answerRows).toHaveCount(0);
+  await expect(page.locator('.sample-feedback button')).toHaveCount(1);
+  await expect(page.getByText('24 ÷ 30 = 80%', {exact:true})).toHaveCount(1);
+  await expect(page.locator('.sample-secondary .sample-link')).toHaveCount(1);
+  const bars = await page.locator('.sample-secondary .sample-link, .sample-secondary summary').evaluateAll(els => els.map(el => {
+    const r = el.getBoundingClientRect();
+    return r.y + r.height / 2;
+  }));
+  expect(Math.abs(bars[0]! - bars[1]!)).toBeLessThanOrEqual(1);
 });

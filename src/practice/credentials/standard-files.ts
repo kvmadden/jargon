@@ -17,9 +17,13 @@ export type Guide = {
   action: string;
   shape: string;
   example: string;
+  scene: string;
   challenge: string;
   reason: string;
   near: string;
+  prompt: string;
+  rationale: string;
+  distinction: string;
 };
 export const manuals: readonly Guide[] = [
   {
@@ -38,10 +42,16 @@ export const manuals: readonly Guide[] = [
     action: 'Review controls',
     shape: 'The checklist shows an audit. Who approves AI use and checks the controls?',
     example: 'Think of the policies and review schedule for an entire pharmacy network.',
+    scene: 'The newsroom',
     challenge:
-      'A publisher wants independent certification of how it governs AI across all its newsrooms. Which standard sets the requirements?',
-    reason: 'The publisher wants an audit of its whole management system.',
-    near: 'A risk assessment alone would satisfy the request.',
+      'A publisher has already ranked errors in its news feed. An auditor now needs criteria to check how every newsroom authorizes AI use and reviews its controls.',
+    reason: 'The auditor needs a common test for how the newsrooms govern AI.',
+    near: 'The publisher has evaluated errors in its news feed.',
+    prompt: 'Look at the scope of the audit. What does the auditor have to check across every newsroom?',
+    rationale:
+      '42001 gives the auditor management system requirements. A risk ranking covers just one part of that system.',
+    distinction:
+      'Ranking errors fits risk management. The ranking is finished, and the audit asks a broader question.',
   },
   {
     id: 'risk',
@@ -58,10 +68,16 @@ export const manuals: readonly Guide[] = [
     action: 'Spot a risk',
     shape: 'The warning sign marks a risk. What could go wrong and how should we handle it?',
     example: 'Think of tracing how a refill could go to the wrong store, then choosing a check to catch it.',
+    scene: 'A late delivery',
     challenge:
-      'A freight company wants a process to estimate the likelihood of routing failures and choose controls for them. Which AI guide fits?',
-    reason: 'The team needs a method for analyzing and treating risk.',
-    near: 'The company has asked for a management system certificate.',
+      'A freight team knows which customers suffer when AI picks a bad route. Now it must estimate how often each failure could occur, set priorities and select safeguards.',
+    reason: 'The team needs a way to prioritize failures and decide how to treat them.',
+    near: 'The team has identified which customers suffer when routes go wrong.',
+    prompt: 'Separate the people already identified from the decisions the team still needs to make.',
+    rationale:
+      '23894 guides risk management. Here the team must weigh likelihood and consequences, then decide how to respond.',
+    distinction:
+      'A list of affected customers helps with an impact assessment. The next job is to choose safeguards.',
   },
   {
     id: 'impact',
@@ -79,10 +95,17 @@ export const manuals: readonly Guide[] = [
     action: 'Who’s affected?',
     shape: 'The people represent groups this system could affect. Would some members have to wait longer?',
     example: 'Think of checking which patients have a longer journey after pickup locations change.',
+    scene: 'The new bus map',
     challenge:
-      'A city is studying how a particular transit algorithm changes access for shift workers and wheelchair users. Which guide fits that assessment most directly?',
-    reason: 'The city is assessing the consequences for affected groups.',
-    near: 'The city is defining the term “algorithm” for all departments.',
+      'A city uses AI to plan bus routes. It already logs routing errors. Would a new map make it harder for night workers or wheelchair users to reach their jobs?',
+    reason: 'The city is assessing how the new map could affect access for specific riders.',
+    near: 'The city has an ongoing process for tracking errors in its routing software.',
+    prompt:
+      'Separate what the agency monitors today from what the council wants to learn about the proposed map.',
+    rationale:
+      '42005 guides an assessment of one AI system’s effects on people. A route may be technically correct and still leave riders stranded.',
+    distinction:
+      'Monitoring failures helps manage risk. It won’t show who loses access even when the route works as designed.',
   },
   {
     id: 'terms',
@@ -100,10 +123,16 @@ export const manuals: readonly Guide[] = [
     action: 'Define terms',
     shape: 'The book gives everyone the same vocabulary. What does each word mean?',
     example: 'Think of agreeing on what counts as a refill before comparing refill rates.',
+    scene: 'Two research labs',
     challenge:
-      'Two developers use “training data” and “test data” differently. Which AI standard would give them common vocabulary?',
-    reason: 'They need agreed definitions before they can compare work.',
-    near: 'They need to estimate harms to affected people.',
+      'Two labs want to compare the risks of two AI products. One calls just the predictor a “model.” The other includes the whole workflow. They need to settle that disagreement first.',
+    reason: 'The labs disagree on the boundary between a model and a system.',
+    near: 'The labs plan to compare the risks of two different products.',
+    prompt: 'Which question is blocking the comparison before anyone can start rating risks?',
+    rationale:
+      '22989 supplies common concepts and terms. Agree on what each lab means by a model before comparing results.',
+    distinction:
+      'The later comparison may call for risk guidance. The immediate problem is that the labs use a word differently.',
   },
 ];
 export const manualRefs: Reference[] = [
@@ -119,9 +148,15 @@ export const fileOrder = [
   [3, 0, 1, 2],
   [1, 2, 3, 0],
 ];
-export const reasonOrder = [1, 0, 1, 0];
+export const reasonOrder = [1, 0, 0, 1];
+// Before the scenarios changed, a saved clue used the alternating button order.
+// Preserve those results without attributing a rewritten reason to the learner.
+export function reasonWasRight(p: FileProgress) {
+  return p.clue === (p.revision === 2 ? reasonOrder[p.trial] : 1 - (p.trial % 2));
+}
 export type FileStage = 'learn' | 'choose' | 'explain' | 'feedback';
 export type FileProgress = {
+  revision?: 2;
   stage: FileStage;
   current: number;
   read: number[];
@@ -135,6 +170,7 @@ export type FileProgress = {
 export function firstFile(index = 0): FileProgress {
   const current = Number.isInteger(index) && !!manuals[index] ? index : 0;
   return {
+    revision: 2,
     stage: 'learn',
     current,
     read: [current],
@@ -147,7 +183,16 @@ export function firstFile(index = 0): FileProgress {
   };
 }
 export function pristineFile(p: FileProgress, trial: number): FileProgress {
-  return { ...p, stage: 'choose', current: practiceOrder[trial]!, trial, pick: null, clue: null, help: false };
+  return {
+    ...p,
+    revision: 2,
+    stage: 'choose',
+    current: practiceOrder[trial]!,
+    trial,
+    pick: null,
+    clue: null,
+    help: false,
+  };
 }
 export function openFile(p: FileProgress, index: number): FileProgress {
   return { ...p, stage: 'learn', current: index, read: [...new Set([...p.read, index])] };
@@ -156,6 +201,7 @@ export function resolveFile(p: FileProgress, pick: number, clue: number): FilePr
   const held = pick === p.current && clue === reasonOrder[p.trial] && !p.help;
   return {
     ...p,
+    revision: 2,
     stage: 'feedback',
     clue,
     pick,

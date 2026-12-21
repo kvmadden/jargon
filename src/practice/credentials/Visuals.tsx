@@ -441,12 +441,13 @@ function Range({
     </label>
   );
 }
-export function EarnedValue() {
+export function EarnedValue({ focusPair = false }: { focusPair?: boolean } = {}) {
   const [ev, setEv] = useState(60),
     [ac, setAc] = useState(75),
     [pv, setPv] = useState(80);
   const [measure, set] = useState(0);
   const [step, read] = useState<number | null>(null);
+  const showAll = !focusPair || step !== null;
   const source = measure ? pv : ac;
   const result = source > 0 ? ev / source : null;
   const n = ev / 10,
@@ -545,7 +546,7 @@ export function EarnedValue() {
       <ReadFigure step={step} change={read} parts={steps} name="formula" />
       <div className="jv-money">
         <Range name="EV · Earned value" sub={n + ' done'} n={ev} change={setEv} focus={step === 0} />
-        <Range
+        {(showAll || !measure) && <Range
           name="AC · Actual cost"
           sub="spent"
           n={ac}
@@ -553,15 +554,15 @@ export function EarnedValue() {
           step={5}
           skip={!!measure}
           focus={(step === 1 && !measure) || step === 3}
-        />
-        <Range
+        />}
+        {(showAll || !!measure) && <Range
           name="PV · Planned value"
           sub={planned + ' due'}
           n={pv}
           change={setPv}
           skip={!measure}
           focus={step === 1 && !!measure}
-        />
+        />}
       </div>
       <div className="jv-actions">
         <p className="jv-subtle">k = thousand</p>
@@ -768,12 +769,12 @@ export function WaitView({ initial = 0 }: { initial?: 0 | 20 } = {}) {
       />
       <div role="status" aria-atomic="true" className="jv-verdict">
         <h4>
-          {recorded <= final ? 'Meets' : 'Misses'} the {final}-minute target
+          Report {recorded <= final ? 'meets' : 'misses'} the {final}-minute target
         </h4>
         <p>
           {start === 0
             ? 'The report includes all 30 minutes the customer waited.'
-            : 'The report leaves out ' + start + ' minutes. The customer still waited 30.'}
+            : 'It leaves out ' + start + ' minutes. The person waited 30 minutes.'}
         </p>
       </div>
       <div className="jv-actions">

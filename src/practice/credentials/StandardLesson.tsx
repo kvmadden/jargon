@@ -11,6 +11,7 @@ import {
   pristineFile,
   resolveFile,
   reasonOrder,
+  reasonWasRight,
   fileOrder,
   manualRefs,
   type FileProgress,
@@ -295,11 +296,11 @@ function Practice({
   const reason = p.stage === 'explain';
   const ask = p.stage === 'choose';
   const good = p.pick === p.current;
-  const clueGood = p.clue === reasonOrder[p.trial];
+  const clueGood = reasonWasRight(p);
   const end = p.trial === manuals.length - 1;
   const answers = reason ? [guide.reason, guide.near] : [];
   if (reasonOrder[p.trial]) answers.reverse();
-  const items = reason ? answers : fileOrder[p.trial]!.map((i) => 'ISO/IEC ' + manuals[i]!.number);
+  const items = reason ? answers : fileOrder[p.trial]!.map((i) => manuals[i]!.number);
   const [selected, pick] = useState<number | null>(null);
   const head = useRef<HTMLHeadingElement>(null);
   const message = useId();
@@ -310,25 +311,31 @@ function Practice({
   return (
     <div className="std-case">
       <div className="std-problem">
-        <h3 className="std-mono" ref={head} tabIndex={-1}>
-          {'Practice · ' + (p.trial + 1) + ' of 4'}
-        </h3>
+        <div className="std-scene-head">
+          <h3 ref={head} tabIndex={-1}>
+            {exit ? guide.scene : 'Case ' + (p.trial + 1) + ' of ' + manuals.length}
+          </h3>
+          {!feedback ? (
+            <button
+              type="button"
+              className="std-hint"
+              disabled={p.help}
+              onClick={() => go({ ...p, help: true })}
+              aria-controls={message}
+            >
+              <Eye size={17} aria-hidden="true" />
+              {p.help ? 'Hint shown' : 'Show a hint'}
+            </button>
+          ) : null}
+        </div>
         <p className="std-question">{guide.challenge}</p>
-        {reason ? <p className="std-first">Your choice · ISO/IEC {manuals[p.pick!]!.number}</p> : null}
-        {!feedback ? (
-          <button
-            type="button"
-            className="std-hint"
-            disabled={p.help}
-            onClick={() => go({ ...p, help: true })}
-            aria-controls={message}
-          >
-            <Eye size={18} aria-hidden="true" />
-            {p.help ? 'Hint shown' : 'Show a hint'}
-          </button>
+        {reason ? (
+          <p className="std-first">
+            <span>Your choice</span> <b>ISO/IEC {manuals[p.pick!]!.number}</b>
+          </p>
         ) : null}
         <div id={message} role="status">
-          {p.help && !feedback ? <p>{guide.cue}</p> : null}
+          {p.help && !feedback ? <p className="std-prompt">{guide.prompt}</p> : null}
         </div>
       </div>
       {feedback ? (
@@ -342,23 +349,19 @@ function Practice({
                   ? 'Right with a hint'
                   : 'Right number and reason'}
           </div>
-          <p className="std-rule">
+          {p.revision !== 2 && <p>This result is from an earlier case. Here is the updated example.</p>}
+          <div className="std-rationale">
             <strong>
               ISO/IEC {guide.number} · {guide.label}
             </strong>
-          </p>
-          <p>{guide.reason}</p>
-          {!good ? (
+            <p>{guide.rationale}</p>
+          </div>
+          {!good && p.revision === 2 ? (
             <p>
-              Your choice, {manuals[p.pick!]!.number}, {manuals[p.pick!]!.rule}
+              You picked {manuals[p.pick!]!.number}. That guide {manuals[p.pick!]!.rule}
             </p>
           ) : null}
-          {!clueGood ? (
-            <p>
-              You chose “{guide.near}” {guide.number} {guide.rule}
-            </p>
-          ) : null}
-          <p>{guide.contrast}</p>
+          {!clueGood ? <p>{guide.distinction}</p> : null}
           {end ? (
             <div className="std-finish">
               <strong>{p.first} of 4</strong> with the right document and reason, without hints.
@@ -396,7 +399,7 @@ function Practice({
         </div>
       ) : (
         <div className="std-answers">
-          <h4>{ask ? 'Which document?' : 'Which detail guided you?'}</h4>
+          <h4>{ask ? 'Which document fits this request?' : 'Which fact determines the choice?'}</h4>
           <div
             className={ask ? 'std-options' : 'std-options why'}
             role="group"
@@ -404,7 +407,13 @@ function Practice({
           >
             {items.map((a, i) => (
               <button type="button" key={a} aria-pressed={selected === i} onClick={() => pick(i)}>
-                {a}
+                {ask ? (
+                  <>
+                    <span>ISO/IEC</span> <b>{a}</b>
+                  </>
+                ) : (
+                  a
+                )}
               </button>
             ))}
           </div>
@@ -427,7 +436,7 @@ function Practice({
           </button>
         </div>
       )}
-      {!end || !feedback ? (
+      {!exit && (!end || !feedback) ? (
         <button type="button" className="std-hint return" onClick={review}>
           <ArrowLeft size={18} aria-hidden="true" />
           Leave practice and review

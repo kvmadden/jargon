@@ -20,7 +20,7 @@ function Evaluation() {
         <p className="jv-stable" data-fit={views[1 - metric].cue}><span>{v.cue}</span></p>
       </div>
     </div>
-    <p className="sample-rule">To count misses, check unflagged claims.</p>
+    <p className="sample-rule">To find misses, check unflagged claims.</p>
   </section>;
 }
 
@@ -31,19 +31,17 @@ export function CredentialExample({ topic }: { topic: Exclude<Sample, 'systems'>
     case 'CPHQ':
       return <section aria-label="control chart" className="sample-example">
         <Limits guided={false} />
-        <p className="sample-rule">Check points past either edge, even good ones. A goal is separate.</p>
       </section>;
     case 'PMP':
       return <section aria-label="upgrade project" className="sample-example">
-        <p>Each finished upgrade adds $10,000 to <strong>earned value (EV)</strong>, the budgeted value of work done.</p>
-        <EarnedValue />
-        <p className="sample-rule">Compare work done with cost or plan. Below 1 means over budget or behind schedule.</p>
+        <p>Each upgrade earns $10,000 of budgeted value when finished. Try to reach 1.00.</p>
+        <EarnedValue focusPair />
       </section>;
     case 'CSPO':
       return <section aria-label="member paperwork" className="sample-example">
-        <p>A member faxed a packet three times. The plan received each fax, but page 2 was missing every time.</p>
+        <p>A member faxed the same packet three times. All three arrived without page 2.</p>
         <FaxView />
-        <p className="sample-rule">The Product Owner orders the work list, called the Product Backlog. To choose, watch what members actually do. Look for unwanted effects, too.</p>
+        <p className="sample-rule">The Product Owner decides what comes first in the Product Backlog. Test both ideas with members. What gets easier or harder?</p>
       </section>;
   }
 }

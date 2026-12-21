@@ -35,6 +35,14 @@ it('contrasts a retry with a separate order and never offers the headline as an 
   expect(exercise.queryByRole('status')).toBeNull();
   click(/A delivery receipt/);
   expect(exercise.getByRole('status')).toHaveTextContent(/attempts/);
+  expect(exercise.getByRole('status')).toHaveTextContent(/Your choice/);
+  expect(exercise.getByRole('status')).toHaveTextContent(/Best answer/);
+  expect(exercise.getAllByText('A credit tied to each original order ID')).toHaveLength(1);
+  expect(exercise.queryByRole('checkbox')).toBeNull();
+  expect(exercise.getAllByRole('button')).toHaveLength(1);
+  expect(screen.getByRole('heading', { name: /What would rule out/ })).toBeVisible();
+  click('Back to example');
+  expect(screen.queryByRole('region', { name: 'practice question' })).toBeNull();
 });
 
 it('teaches how size changes the band before asking for a decision', () => {
@@ -65,7 +73,7 @@ it('reviews misses and guesses without treating a repeated answer as a new first
   expect(screen.getByText('3 of 4 correct on the first try')).toBeVisible();
   click('Review these cases');
   expect(screen.queryByRole('status')).toBeNull();
-  expect(screen.getByText(/review · 1 \/ 2/)).toBeVisible();
+  expect(screen.getByRole('heading', {name: /review.*1 \/ 2/})).toBeVisible();
   click(/orders collected in one visit/);
   click('Next case');
   click(/Track completion/);

@@ -12,7 +12,7 @@ import { ReadingMenu } from './ReadingMenu';
 import { ReadingPage } from './ReadingPage';
 import { ExamLinks } from './ExamLinks';
 import { assignReviews } from './later';
-import { firstFile } from './standard-files';
+import { firstFile, manuals } from './standard-files';
 import './reading.css';
 
 export function Learn({ user, track }: { user: string; track: Track }) {
@@ -31,7 +31,11 @@ export function Learn({ user, track }: { user: string; track: Track }) {
   const standards = track === 'AIGP' && mark.id === 'the-numbers';
   const practice = standards && mark.file.stage !== 'learn';
   const chart = !mark.finished && track === 'AIGP' && mark.id === 'measure';
-  const label = mark.finished ? 'Recap' : practice ? 'Practice' : step + 1 + ' / ' + group.cards.length;
+  const label = mark.finished
+    ? 'Recap'
+    : practice
+      ? mark.file.trial + 1 + ' / ' + manuals.length
+      : step + 1 + ' / ' + group.cards.length;
   const nextText = following ? (following.group === group ? 'Next page' : 'Next chapter') : 'Finish reading';
   const save = (patch: Partial<Mark>) => {
     const next = { ...last.current, ...patch };
@@ -122,7 +126,7 @@ export function Learn({ user, track }: { user: string; track: Track }) {
             aria-label={
               track +
               (mark.finished || practice
-                ? ' ' + label
+                ? (practice ? ' practice ' : ' ') + label
                 : ' · chapter ' + (chapterIndex + 1) + ' · page ' + (step + 1) + ' of ' + group.cards.length)
             }
           >
@@ -131,9 +135,10 @@ export function Learn({ user, track }: { user: string; track: Track }) {
           {practice ? (
             <button
               type="button"
+              aria-label="Leave practice and review guides"
               onClick={() => save({ file: { ...firstFile(mark.file.current), read: mark.file.read } })}
             >
-              Leave cases
+              Review guides
             </button>
           ) : (
             <button type="button" aria-label="Contents" onClick={() => menu('')} aria-haspopup="dialog">

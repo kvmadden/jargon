@@ -202,6 +202,22 @@ test('certification study starts by reading a label and restores the selected gu
   await page.getByRole('button',{name:/Next · Impact assessment/}).click();
   await page.getByRole('button',{name:/Next · Concepts and terms/}).click();
   await page.getByRole('button',{name:/Try four new cases/}).click();
+  const previousSize = page.viewportSize()!;
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 960 });
+    await page.evaluate(() => document.fonts.ready);
+    const [intro, question] = await page.locator('.std-scene-head h3, .std-answers h4').evaluateAll(els => els.map(el => {
+      const {y, left, bottom, right, height} = el.getBoundingClientRect();
+      return {mid:y + height / 2, left, bottom, right, y};
+    }));
+    if (question!.left > intro!.right) {
+      expect(Math.abs(intro!.mid - question!.mid)).toBeLessThanOrEqual(1);
+    } else {
+      const problem = await page.locator('.std-problem').boundingBox();
+      expect(question!.y - problem!.y - problem!.height).toBeGreaterThanOrEqual(16);
+    }
+  }
+  await page.setViewportSize(previousSize);
   await expect(page.getByRole('button',{name:/Show a hint/})).toBeVisible();
   await expect(page.locator('.std-symbol,.std-book,.std-more,.lr-vocabulary')).toHaveCount(0);
   await page.getByRole('button',{name:/ISO\/IEC 42005/}).click();

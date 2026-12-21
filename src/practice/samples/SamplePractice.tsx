@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, RotateCcw } from 'lucide-react';
+import { DecisionChoices, DecisionReview, showDecision } from '../Decision';
 import { samplesByTopic } from './cases';
 import type { Sample } from '../../lib/demo-links';
 
-type Props = { topic: Sample; onExit: () => void };
+type Props = { topic: Sample };
 type Turn = { index: number; choice: number; unsure: boolean };
 
-export function SamplePractice({ topic, onExit }: Props) {
+export function SamplePractice({ topic }: Props) {
   const items = samplesByTopic[topic];
   const [round, setRound] = useState(0);
   const [queue, setQueue] = useState(() => items.map((_, i) => i));
@@ -22,13 +23,10 @@ export function SamplePractice({ topic, onExit }: Props) {
 
   useLayoutEffect(() => {
     heading.current?.focus({ preventScroll: true });
-    if (round || record.length) heading.current?.closest('main')?.scrollIntoView?.({ block: 'start' });
+    if (round || record.length) heading.current?.closest('.sample-root')?.scrollIntoView?.({ block: 'start' });
   }, [round, record.length]);
   useLayoutEffect(() => {
-    if (pick === undefined) return;
-    const el = outcome.current;
-    el?.focus({ preventScroll: true });
-    if (el) el.scrollIntoView?.({ block: el.offsetHeight > window.innerHeight - 40 ? 'start' : 'nearest' });
+    if (pick !== undefined) showDecision(outcome.current);
   }, [pick]);
 
   function advance() {
@@ -39,13 +37,12 @@ export function SamplePractice({ topic, onExit }: Props) {
   }
 
   const order = q?.choices.map((_, i) => (i + round) % q.choices.length);
-  const done = pick !== undefined;
   return <>
-    <div className="sample-heading">
-      <p className="sample-label">{topic} · {round ? 'review' : 'practice'}{q && ' · ' + (record.length + 1) + ' / ' + queue.length}</p>
-      <h1 ref={heading} tabIndex={-1}>{q ? 'Your turn' : 'How it went'}</h1>
-    </div>
     {q ? <section aria-label="practice question" className="sample-task">
+      <h1 className="sample-label sample-index" ref={heading} tabIndex={-1}>
+        <span>{topic} · {round ? 'review' : 'practice'}</span>
+        <span>{record.length + 1} / {queue.length}</span>
+      </h1>
       <p>{q.prompt}</p>
       {q.evidence && <dl className="sample-data">
         {q.evidence.map(([label, value]) => <div key={label}>
@@ -53,34 +50,21 @@ export function SamplePractice({ topic, onExit }: Props) {
         </div>)}
       </dl>}
       <h2>{q.ask}</h2>
-      <div className="sample-answers">
-        {order.map((i, pos) => <button key={i} type="button" disabled={done}
-          data-result={!done ? undefined : q.answer === i ? 'correct' : pick === i ? 'miss' : undefined}
-          aria-pressed={pick === i} onClick={() => setPick(i)}>
-          <span aria-hidden="true">{done && q.answer === i ? <Check size={18} /> : pick === i ? <X size={18} /> : 'ABCD'[pos]}</span>
-          <span>{q.choices[i][0]}
-            {done && q.answer === i && <span className="sr-only"> · correct answer</span>}
-            {pick === i && <span className="sr-only"> · your choice</span>}
-          </span>
-        </button>)}
-      </div>
-      {pick === undefined ?
+      {pick === undefined ? <div className="sample-response">
+        <DecisionChoices choices={q.choices} order={order} onChoose={setPick} />
         <label className="sample-flag">
           <input type="checkbox" checked={unsure} onChange={e => setUnsure(e.currentTarget.checked)} />
           Review this even if I’m right
-        </label> :
+        </label>
+      </div> :
         <div className="sample-feedback" ref={outcome} tabIndex={-1}>
-          <div role="status">
-            <h3>{pick === q.answer ? 'Correct' : 'Check the difference'}</h3>
-            {pick !== q.answer && <p>{q.choices[pick][1]}</p>}
-            {pick !== q.answer && <p><strong>{q.choices[q.answer][0]}</strong></p>}
-            <p>{q.choices[q.answer][1]}</p>
-          </div>
+          <DecisionReview choices={q.choices} best={q.answer} pick={pick} />
           <button type="button" className="sample-primary" onClick={advance}>
             {record.length + 1 < queue.length ? 'Next case' : 'See results'} <ArrowRight size={18} aria-hidden="true" />
           </button>
         </div>}
     </section> : <section className="sample-task" aria-label="practice results">
+      <h1 className="sample-label" ref={heading} tabIndex={-1}>{topic} · results</h1>
       <h2>{correct} of {queue.length} correct {round ? 'on this review' : 'on the first try'}</h2>
       {review.length ? <>
         <p>{review.length} {review.length === 1 ? 'case' : 'cases'} to revisit, including any you marked for review.</p>
@@ -91,6 +75,5 @@ export function SamplePractice({ topic, onExit }: Props) {
         }}><RotateCcw aria-hidden="true" size={18} /> Review these cases</button>
       </> : <p>You finished this sample. Try another topic below.</p>}
     </section>}
-    <button className="sample-link" type="button" onClick={onExit}>← back to the example</button>
   </>;
 }

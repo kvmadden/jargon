@@ -24,7 +24,7 @@ export const qualityCourse: Course = {
       Q(
         'clock pdsa spc',
         'which clock did they use?',
-        'Staff opened a 9:00 request at 9:20. The report says ten minutes. Move the start time to see what the patient waited.',
+        'A patient waited from 9:00 to 9:30. Staff opened the request at 9:20. Move the start time to see what the report misses.',
         [
           [
             'Operational definition',
