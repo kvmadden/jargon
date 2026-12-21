@@ -24,7 +24,12 @@ describe('TabBar', () => {
       expect(screen.queryByRole('navigation', { name: 'main' })).toBeNull();
       unmount();
     }
-    for (const path of ['/practice?cert=all', '/practice?cert=AIGP', '/practice?mode=learn', '/practice?q=CPHQ']) {
+    for (const set of ['check', 'diagnostic']) {
+      const { unmount } = at('/practice?q=AIGP&set=' + set);
+      expect(screen.queryByRole('navigation', { name: 'main' })).toBeNull();
+      unmount();
+    }
+    for (const path of ['/practice?q=AIGP', '/practice?cert=all', '/practice?cert=AIGP', '/practice?mode=learn', '/practice?q=CPHQ']) {
       const { unmount } = at(path);
       expect(screen.getByRole('navigation', { name: 'main' })).toBeVisible();
       unmount();

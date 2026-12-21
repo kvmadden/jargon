@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import Study from './Study';
+import { checkpoint } from './checkpoint';
 import { packs, trackInfo, displayOrder, type Track } from './packs';
 import { AigpStudy } from '../aigp/AigpStudy';
 import { PracticeWorkspace } from '../../routes/practice';
@@ -209,4 +210,45 @@ it('resumes an older story without attributing new wording to an earlier pick', 
   fireEvent.click(screen.getByText(/previous decision/));
   expect(screen.getByText(/earlier version/i)).toBeVisible();
   expect(JSON.parse(localStorage.getItem(key)!).picks).toEqual([0, 2]);
+});
+
+it('can move to a just tapped word without waiting for a paint', () => {
+  show('/practice?q=AIGP&set=check');
+  fireEvent.click(screen.getByText(/start 20-minute check/));
+  fireEvent.click(screen.getByRole('button', { name: 'highlight' }));
+  const first = screen.getAllByRole('button', { name: 'A' })[0]!;
+  const second = screen.getByRole('button', { name: 'hospital' });
+  // The touch event and the next keyboard press can arrive in one frame.
+  fireEvent.pointerDown(second, { pointerType: 'touch' });
+  fireEvent.mouseDown(second);
+  fireEvent.mouseUp(second);
+  fireEvent.click(second);
+  expect(second).toHaveAttribute('aria-pressed', 'true');
+  first.focus();
+  fireEvent.keyDown(first, { key: 'ArrowRight' });
+  expect(second).toHaveFocus();
+  fireEvent.keyDown(second, { key: ' ' });
+  expect(second).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('opens all answers for a perfect check and prioritizes guesses when there are no misses', () => {
+  for (const guess of [false, true]) {
+    show('/practice?q=AIGP&set=check', 'all-right-' + guess);
+    fireEvent.click(screen.getByText(/start 20-minute check/));
+    checkpoint.items.forEach(({ key }, i) => {
+      if (guess && i === 0) fireEvent.click(screen.getByRole('checkbox'));
+      fireEvent.click(screen.getAllByRole('radio')[key]!);
+      fireEvent.click(
+        screen.getByRole('button', { name: i + 1 === checkpoint.items.length ? 'review' : /next/ }),
+      );
+    });
+    fireEvent.click(screen.getByText('submit and see results'));
+    expect(screen.getByText('12 / 12 correct')).toBeTruthy();
+    expect(screen.getByRole('button', { name: guess ? 'guesses' : 'all' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.queryByText('nothing in this view')).toBeNull();
+    cleanup();
+  }
 });
