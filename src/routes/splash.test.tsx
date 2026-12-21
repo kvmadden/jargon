@@ -101,7 +101,7 @@ describe('Splash route', () => {
     expect(screen.getByRole('textbox', { name: 'your email' })).toBeInTheDocument();
   });
 
-  it('sends magic link and shows check email state', async () => {
+  it('sends a sign-in email and shows the code field', async () => {
     window.localStorage.setItem('jargon-seen-landing', '1');
     vi.mocked(supabase.auth.signInWithOtp).mockResolvedValue({ data: {}, error: null } as any);
 
@@ -113,7 +113,7 @@ describe('Splash route', () => {
 
     const input = screen.getByPlaceholderText('your email');
     fireEvent.change(input, { target: { value: 'kevin@example.com' } });
-    fireEvent.submit(screen.getByRole('button', { name: /send magic link/i }));
+    fireEvent.submit(screen.getByRole('button', { name: /send code/i }));
 
     expect(screen.getByRole('button', { name: /sending…/i })).toBeInTheDocument();
 
@@ -123,7 +123,7 @@ describe('Splash route', () => {
     });
   });
 
-  it('shows error state when magic link sending fails', async () => {
+  it('shows error state when sending the code fails', async () => {
     window.localStorage.setItem('jargon-seen-landing', '1');
     vi.mocked(supabase.auth.signInWithOtp).mockResolvedValue({
       data: {} as any,
@@ -138,7 +138,7 @@ describe('Splash route', () => {
 
     const input = screen.getByPlaceholderText('your email');
     fireEvent.change(input, { target: { value: 'kevin@example.com' } });
-    fireEvent.submit(screen.getByRole('button', { name: /send magic link/i }));
+    fireEvent.submit(screen.getByRole('button', { name: /send code/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/error: Failed to send Otp/i);
@@ -328,7 +328,7 @@ describe('Splash route', () => {
     expect(screen.queryByRole('heading', { name: /invite-only/i })).not.toBeInTheDocument();
   });
 
-  it('provides resend link with cooldown and use a different email button in sent state', async () => {
+  it('provides resend code with cooldown and use a different email button in sent state', async () => {
     window.localStorage.setItem('jargon-seen-landing', '1');
     vi.mocked(supabase.auth.signInWithOtp).mockResolvedValue({ data: {}, error: null } as any);
 
@@ -340,13 +340,13 @@ describe('Splash route', () => {
 
     const input = screen.getByPlaceholderText('your email');
     fireEvent.change(input, { target: { value: 'kevin@example.com' } });
-    fireEvent.submit(screen.getByRole('button', { name: /send magic link/i }));
+    fireEvent.submit(screen.getByRole('button', { name: /send code/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/check your email/i)).toBeInTheDocument();
     });
 
-    const resendBtn = screen.getByRole('button', { name: /resend link \(\d+s\)/i });
+    const resendBtn = screen.getByRole('button', { name: /resend code \(\d+s\)/i });
     expect(resendBtn).toBeDisabled();
 
     const diffEmailBtn = screen.getByRole('button', { name: /use a different email/i });

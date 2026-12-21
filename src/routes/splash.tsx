@@ -11,6 +11,7 @@ import { Landing } from '../components/landing';
 import { ErrorBoundary } from './error-boundary';
 import { UMBRELLA_BRAND_NAME } from '../lib/umbrellaBrand';
 import { forgetInvite, inviteRemembered, recheckInvite, rememberInvite, takeInviteDenied } from '../lib/invite-cache';
+import { forgetEmail, maxAge, readPendingEmail, rememberEmail } from '../lib/pending-email';
 import { readPastedSignIn } from '../lib/sign-in-link';
 
 const SEEN_LANDING_KEY = 'jargon-seen-landing';
@@ -32,7 +33,8 @@ function SplashContent() {
   const demo = demoLinks(search);
   const user = useUserStore((s) => s.user);
   const loading = useUserStore((s) => s.loading);
-  const [email, setEmail] = useState('');
+  const [pending, setPending] = useState(readPendingEmail);
+  const [email, setEmail] = useState(pending?.email ?? '');
   const [signingInWithGoogle, setSigningInWithGoogle] = useState(false);
   // Default landing for first-time visitors; returning visitors (who've
   // already tapped through the landing once) skip straight to the email
@@ -44,6 +46,7 @@ function SplashContent() {
     // A background invite check turned this account away after it had been
     // let straight in. Say so once.
     if (takeInviteDenied()) return 'denied';
+    if (pending) return 'sent';
     if (new URLSearchParams(search).get('signin') === '1') return 'idle';
     try {
       if (window.localStorage.getItem(SEEN_LANDING_KEY)) return 'idle';
@@ -51,7 +54,9 @@ function SplashContent() {
     return 'landing';
   });
   const [error, setError] = useState<string | null>(null);
-  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendCooldown, setResendCooldown] = useState(() => pending
+    ? Math.max(0, Math.ceil((pending.sentAt + 60000 - Date.now()) / 1000)) : 0);
+  const [resending, setResending] = useState(false);
   // Stage B+1.4-B: dynamic allowlist via check-allowlist Edge Function. We
   // only run the check once per user-session-mount — duplicate hits would
   // stack network requests under StrictMode / HMR re-renders.
@@ -61,12 +66,44 @@ function SplashContent() {
   // "try again" needs a state bump to actually re-issue the check + re-arm the
   // timeout.
   const [retryToken, setRetryToken] = useState(0);
-  const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
   const [pasteBusy, setPasteBusy] = useState(false);
   const [pasteError, setPasteError] = useState<string | null>(null);
 
-  // Cooldown countdown effect for magic link resend.
+  function startOver() {
+    if (pending) forgetEmail(pending);
+    setPending(null);
+    setEmail('');
+    setPasted('');
+    setPasteError(null);
+    setResendCooldown(0);
+    setError(null);
+    setMode('idle');
+  }
+
+  // Keep a stored email only for the current challenge. A timer from one
+  // tab must not erase a more recent request issued in another tab.
+  useEffect(() => {
+    if (!pending) return;
+    if (user || mode === 'denied') {
+      forgetEmail(pending);
+      setPending(null);
+      setPasted('');
+      return;
+    }
+    if (mode !== 'sent' || resending || pasteBusy) return;
+    function expire() {
+      if (pending && Date.now() - pending.sentAt >= maxAge) startOver();
+    }
+    const timer = setTimeout(expire, Math.max(0, pending.sentAt + maxAge - Date.now()));
+    document.addEventListener('visibilitychange', expire);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', expire);
+    };
+  }, [pending, user, mode, resending, pasteBusy]);
+
+  // Cooldown countdown for resend.
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setInterval(() => {
@@ -188,55 +225,42 @@ function SplashContent() {
   // screen behind checkedRef with neither navigation nor a retry timeout.
   }, [user?.id, loading, navigate, retryToken]);
 
-  async function sendLink(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email) return;
-    setMode('sending');
+  async function requestCode(resend: boolean) {
+    const address = email.trim();
+    if (!address || resending || pasteBusy || mode === 'sending' || signingInWithGoogle ||
+        (resend && resendCooldown > 0)) return;
+    if (resend) setResending(true);
+    else setMode('sending');
     setError(null);
-    const { error: err } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: studySignInReturn(window.location) },
-    });
-    if (err) {
-      setError(err.message);
-      setMode('error');
-    } else {
+    setPasteError(null);
+    try {
+      const { error: err } = await supabase.auth.signInWithOtp({
+        email: address,
+        options: { emailRedirectTo: studySignInReturn(window.location) },
+      });
+      if (err) {
+        if (resend) setPasteError(err.message);
+        else { setError(err.message); setMode('error'); }
+        return;
+      }
+      setEmail(address);
+      setPending(rememberEmail(address));
+      setPasted('');
       setMode('sent');
       setResendCooldown(60);
+    } catch {
+      const message = 'could not send the code. check your connection and try again.';
+      if (resend) setPasteError(message);
+      else { setError(message); setMode('error'); }
+    } finally {
+      setResending(false);
     }
   }
 
-  async function resendLink() {
-    if (!email || resendCooldown > 0 || mode === 'sending' || signingInWithGoogle) return;
-    setMode('sending');
-    setError(null);
-    const { error: err } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: studySignInReturn(window.location) },
-    });
-    if (err) {
-      setError(err.message);
-      setMode('error');
-    } else {
-      setMode('sent');
-      setResendCooldown(60);
-    }
-  }
-
-  /**
-   * Google OAuth sign-in handler.
-   *
-   * REMAINING MANUAL STEP FOR KEVIN:
-   * 1. Create a GCP OAuth 2.0 Client ID (in Google Cloud Console -> APIs & Services -> Credentials).
-   *    Note: Reusing an existing GCP project or creating a new one is up to you.
-   * 2. Configure authorized redirect URI in GCP Console:
-   *    https://<your-supabase-project-id>.supabase.co/auth/v1/callback
-   * 3. In Supabase Dashboard -> Authentication -> Providers -> Google:
-   *    Enable Google provider, paste Client ID + Client Secret, and save.
-   */
   async function finishPastedSignIn(e: React.FormEvent) {
     e.preventDefault();
-    if (pasteBusy) return;
+    if (pasteBusy || resending || !pending) return;
+    if (Date.now() - pending.sentAt >= maxAge) { startOver(); return; }
     const read = readPastedSignIn(pasted);
     if (!read) {
       setPasteError("that doesn't look like the link or the code from the email.");
@@ -252,6 +276,10 @@ function SplashContent() {
             ? await supabase.auth.verifyOtp({ email, token: read.code, type: 'email' })
             : await supabase.auth.verifyOtp({ token_hash: read.tokenHash, type: read.type });
       if (err) setPasteError('that link or code did not work. it may have been used already. send a new one.');
+      else {
+        forgetEmail(pending);
+        setPasted('');
+      }
     } catch {
       setPasteError('that link or code did not work. check your connection and try again.');
     } finally {
@@ -348,7 +376,7 @@ function SplashContent() {
             <div className="text-center">
               <h2 className="text-base font-semibold text-text-primary">check your email</h2>
               <p className="text-sm text-text-secondary mt-2">
-                we sent a magic link to <span className="font-mono">{email}</span>.
+                we sent a code to <span className="font-mono break-all">{email}</span>.
               </p>
               {import.meta.env.DEV && (
                 <p className="text-xs text-text-muted mt-2">
@@ -362,73 +390,44 @@ function SplashContent() {
                   </a>
                 </p>
               )}
-              <div className="flex flex-col gap-2 mt-4 pt-3 border-t border-border-default">
-                <button
-                  type="button"
-                  onClick={resendLink}
-                  disabled={resendCooldown > 0}
-                  className="w-full bg-accent-jargon text-text-primary font-semibold rounded-lg py-2 min-h-[44px] active:bg-accent-jargon-lo transition-colors text-sm disabled:opacity-40"
-                >
-                  {resendCooldown > 0
-                    ? `resend link (${resendCooldown}s)`
-                    : 'resend magic link'}
+              <form onSubmit={finishPastedSignIn} className="mt-4 flex flex-col gap-3 text-left">
+                <label htmlFor="pasted-sign-in" className="text-sm font-semibold text-text-primary">
+                  email code
+                </label>
+                <input
+                  id="pasted-sign-in"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  value={pasted}
+                  onChange={(event) => { setPasted(event.target.value); setPasteError(null); }}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-describedby="code-hint"
+                  disabled={resending || pasteBusy}
+                  className="min-h-[56px] w-full rounded-lg border border-border-default bg-bg-base px-4 font-mono text-base text-text-primary focus:border-accent-jargon focus:outline-none"
+                />
+                <p id="code-hint" className="text-xs text-text-secondary">
+                  you can also paste the unopened sign-in link here.
+                </p>
+                {pasteError && <p role="alert" className="text-sm text-accent-triage">{pasteError}</p>}
+                <button type="submit" disabled={pasteBusy || resending || !pasted.trim()}
+                  className="min-h-[56px] rounded-lg bg-accent-jargon font-semibold text-text-primary active:bg-accent-jargon-lo disabled:opacity-40">
+                  {pasteBusy ? 'signing in' : 'sign in'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setMode('idle');
-                  }}
-                  className="text-xs text-text-muted underline underline-offset-2 inline-flex items-center justify-center min-h-[44px] px-2 active:text-text-secondary transition-colors"
-                >
+              </form>
+              <div className="mt-2 flex flex-col">
+                <button type="button" onClick={() => requestCode(true)}
+                  disabled={resendCooldown > 0 || resending || pasteBusy}
+                  className="min-h-[44px] text-sm font-semibold text-accent-jargon-hi disabled:text-text-muted">
+                  {resending ? 'sending…' : resendCooldown > 0 ? `resend code (${resendCooldown}s)` : 'resend code'}
+                </button>
+                <button type="button" onClick={startOver} disabled={resending || pasteBusy}
+                  className="min-h-[44px] px-2 text-xs text-text-secondary underline underline-offset-2">
                   use a different email
                 </button>
-              </div>
-              {/* The installed app and Safari do not share a sign-in, so a link
-                  that opens in Safari leaves the app signed out. Pasting the
-                  link here finishes the sign-in in the app. */}
-              <div className="mt-3 border-t border-border-default pt-3">
-                {!pasteOpen ? (
-                  <button
-                    type="button"
-                    onClick={() => setPasteOpen(true)}
-                    className="inline-flex min-h-[44px] items-center justify-center px-2 text-xs text-accent-jargon-hi underline underline-offset-2"
-                  >
-                    using the home screen app?
-                  </button>
-                ) : (
-                  <form onSubmit={finishPastedSignIn} className="flex flex-col gap-2 text-left">
-                    <label htmlFor="pasted-sign-in" className="text-xs text-text-secondary">
-                      the email link opens in safari, not here. press and hold the link in the email, copy it without opening it, and paste it below. a link you already opened will not work twice, so send a new one first if you did.
-                    </label>
-                    <input
-                      id="pasted-sign-in"
-                      type="text"
-                      value={pasted}
-                      onChange={(e) => {
-                        setPasted(e.target.value);
-                        setPasteError(null);
-                      }}
-                      autoCapitalize="off"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      placeholder="the link or the code"
-                      className="min-h-[44px] w-full rounded-lg border border-border-default bg-bg-base px-3 text-sm text-text-primary placeholder:text-text-muted focus:border-accent-jargon focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={pasteBusy || !pasted.trim()}
-                      className="min-h-[44px] w-full rounded-lg border border-accent-jargon/60 text-sm font-semibold text-accent-jargon-hi disabled:opacity-40"
-                    >
-                      {pasteBusy ? 'signing in' : 'sign in with it'}
-                    </button>
-                    {pasteError && (
-                      <p role="alert" className="text-xs text-accent-triage">
-                        {pasteError}
-                      </p>
-                    )}
-                  </form>
-                )}
               </div>
             </div>
           ) : (mode === 'check_timed_out' || mode === 'check_failed') ? (
@@ -486,7 +485,7 @@ function SplashContent() {
           ) : (
             <div className="flex flex-col gap-3">
               <p className="font-mono text-xs text-text-secondary">// member sign in</p>
-              <form onSubmit={sendLink} className="flex flex-col gap-3">
+              <form onSubmit={(event) => { event.preventDefault(); void requestCode(false); }} className="flex flex-col gap-3">
                 <input
                   type="email"
                   aria-label="your email"
@@ -511,9 +510,9 @@ function SplashContent() {
                   disabled={mode === 'sending' || signingInWithGoogle}
                   className="w-full bg-accent-jargon text-text-primary font-semibold rounded-lg py-4 min-h-[56px] active:bg-accent-jargon-lo transition-colors disabled:opacity-40 cursor-pointer"
                 >
-                  {mode === 'sending' && !signingInWithGoogle ? 'sending…' : 'send magic link'}
+                  {mode === 'sending' && !signingInWithGoogle ? 'sending…' : 'send code'}
                 </button>
-                <p className="text-xs text-text-secondary">we email you a link. no password to remember.</p>
+                <p className="text-xs text-text-secondary">we email you a code and a sign-in link.</p>
               </form>
 
               {GOOGLE_AUTH_ENABLED && (
