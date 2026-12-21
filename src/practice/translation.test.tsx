@@ -13,10 +13,26 @@ import { explain, lenses, pastExplanations } from './translation';
 import { ExplainExample, ExplainTerm } from './ExplainTerm';
 import { Round } from './range/WordPractice';
 
+// The UI loads the client on demand. Bind that dependency before any import
+// can cache a different client, including in a parallel production build.
+const client = vi.hoisted(() => ({
+  getSession:vi.fn(),
+  invoke:vi.fn(),
+}));
+vi.mock('../lib/supabase',()=>({supabase:{
+  auth:{getSession:client.getSession}, functions:{invoke:client.invoke},
+}}));
+
+function chartSession(online:boolean,owner:string|null) {
+  vi.spyOn(navigator,'onLine','get').mockReturnValue(online);
+  client.getSession.mockResolvedValue({data:{session:owner?{user:{id:owner}}:null}});
+  client.invoke.mockResolvedValue({data:{ok:true,answer:'Check the limits for this audit size.'},error:null});
+}
+
 const subject = { id:'demo-id', label:'run chart', meaning:'private test payload', example:'private work example' };
 const row = { id:subject.id, term:subject.label, one_line_definition:subject.meaning, example_in_sentence:subject.example };
 const reply = {answer:'Read the pattern over time.', provenance:'generated' as const};
-afterEach(()=>{ cleanup(); vi.restoreAllMocks(); vi.doUnmock('../lib/supabase'); localStorage.clear(); });
+afterEach(()=>{ cleanup(); vi.restoreAllMocks(); client.getSession.mockReset(); client.invoke.mockReset(); localStorage.clear(); });
 
 describe('translation inside practice', () => {
   // The public export omits the functions directory altogether. A static
@@ -109,10 +125,8 @@ describe('translation inside practice', () => {
   });
 
   it('only requests a chart explanation when an authenticated learner chooses an angle', async () => {
-    const invoke = vi.fn(async (..._args:unknown[])=>({data:{ok:true,answer:'Check the limits for this audit size.'},error:null}));
-    vi.doMock('../lib/supabase',()=>({supabase:{
-      auth:{getSession:async()=>({data:{session:{user:{id:'a'}}}})},functions:{invoke},
-    }}));
+    chartSession(true,'a');
+    const {invoke}=client;
     render(<ExplainExample id="exam-six-sigma" user="a"/>);
     fireEvent.click(screen.getByText('explain this example with AI'));
     const choose = await screen.findByRole('button',{name:'walk me through it'});
@@ -123,6 +137,21 @@ describe('translation inside practice', () => {
     expect((invoke.mock.calls[0][1] as {body:unknown}).body).toEqual({
       case_id:'example-exam-six-sigma', question:lenses[1][1], cardMode:'learn',
     });
+  });
+
+  it.each([
+    {online:false,owner:'a',reason:'offline'},
+    {online:true,owner:null,reason:'signed out'},
+    {online:true,owner:'b',reason:'a different learner'},
+  ])('keeps the source lesson available without invoking AI when $reason',async({online,owner})=>{
+    chartSession(online,owner);
+    render(<ExplainExample id="exam-six-sigma" user="a"/>);
+    fireEvent.click(screen.getByText('explain this example with AI'));
+    fireEvent.click(await screen.findByRole('button',{name:'walk me through it'}));
+    expect(await screen.findByText('AI is unavailable. You can still use the original lesson.')).toBeTruthy();
+    expect(screen.getByText('upper and lower control limits')).toBeTruthy();
+    expect(client.invoke).not.toHaveBeenCalled();
+    expect(pastExplanations('a','case:example-exam-six-sigma')).toEqual([]);
   });
 
   it('transmits only a preset, the lesson key and the card mode for a term or case', async () => {
