@@ -75,7 +75,14 @@ export function ReadingMenu({ track, user, mark, go, close, term, lesson, skip }
   const matchCard = (c: Reading) =>
     !id ||
     normalize(
-      [c.title, c.anchor, ...c.facts.flat(), ...c.codes, c.example, ...(c.context ?? [])].join(' '),
+      [
+        c.title,
+        c.anchor,
+        ...c.facts.flatMap(([name, meaning]) => [name, meaning]),
+        ...c.codes,
+        c.example,
+        ...(c.context ?? []),
+      ].join(' '),
     ).includes(id);
   const matches = course.chapters
     .map((group) => ({ group, cards: group.cards.filter(matchCard) }))
