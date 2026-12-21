@@ -19,6 +19,7 @@ export function Learn({ user, track }: { user: string; track: Track }) {
   const pages = sections[track];
   const [mark, set] = useState(() => readMark(user, track));
   const [warning, warn] = useState<SaveNotice>('saved');
+  const [recalling, setRecalling] = useState(false);
   const [panel, menu] = useState<string | null>(null);
   const view = mark.view;
   const start = useRef<HTMLElement>(null);
@@ -57,6 +58,7 @@ export function Learn({ user, track }: { user: string; track: Track }) {
     else save({ finished: true, seen: [...new Set([...last.current.seen, mark.id])] });
   };
   const reload = () => {
+    setRecalling(false);
     const latest = readMark(user, track);
     set(latest);
     last.current = latest;
@@ -90,7 +92,7 @@ export function Learn({ user, track }: { user: string; track: Track }) {
   const missing = pages.find(({ card: c }) => !mark.seen.includes(c.id));
   return (
     <section className="lr lr-learn" ref={start} tabIndex={-1} aria-label={track + ' study'}>
-      {chart ? (
+      {recalling ? null : chart ? (
         <nav className="lr-casebar" aria-label="Example">
           <button
             type="button"
@@ -259,6 +261,8 @@ export function Learn({ user, track }: { user: string; track: Track }) {
               />
             ) : (
               <ReadingPage
+                recalling={recalling}
+                setRecalling={setRecalling}
                 card={card}
                 track={track}
                 fact={mark.fact}
@@ -269,7 +273,7 @@ export function Learn({ user, track }: { user: string; track: Track }) {
               />
             )}
           </div>
-          {!practice && !chart ? (
+          {!recalling && !practice && !chart ? (
             <footer className="lr-footer">
               {previous ? (
                 <button type="button" className="lr-inline" onClick={() => jump(previous.card.id)}>

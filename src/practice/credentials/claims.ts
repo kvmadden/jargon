@@ -33,6 +33,26 @@ export const views = [
 export const percent = (n: number, d: number) => +((n / d) * 100).toFixed(1) + '%';
 export const filterExample = { blocked: 40, spam: 30, missed: 6 };
 const { blocked, spam, missed: inbox } = filterExample;
+export const filterGroups = [
+  ['Spam blocked', spam],
+  ['Valid emails blocked', blocked - spam],
+  ['Spam missed', inbox],
+] as const;
+
+// The learner sees three non-overlapping groups. Each proposed total
+// represents a different way of grouping those same messages.
+export const filterTotals = [
+  { total: spam + inbox, feedback: `${spam + inbox} counts all spam. That measures recall.` },
+  {
+    total: blocked,
+    feedback: `Right. Count all ${blocked} blocked emails, including the ${blocked - spam} false alarms.`,
+  },
+  {
+    total: blocked + inbox,
+    feedback: `${blocked + inbox} includes the ${inbox} missed emails. They weren’t blocked.`,
+  },
+];
+
 export const claimWalk = [
   {
     name: 'the audit',
@@ -61,17 +81,17 @@ export const claimWalk = [
   {
     name: 'new situation',
     title: 'A spam filter',
-    sub: 'How often was the filter right when it blocked an email?',
-    caption: 'Name the rate and calculate it.',
-    body: 'First decide which emails count.',
+    sub: 'How often was a blocked email spam?',
+    caption: 'Divide ' + spam + ' by which total?',
+    body: '',
     go: 'Show answer',
   },
   {
     name: 'explanation',
     title: 'Precision',
-    sub: spam + ' of the ' + blocked + ' blocked emails were spam.',
+    sub: 'Of the ' + blocked + ' blocked emails, ' + spam + ' were spam.',
     caption: spam + ' ÷ ' + blocked + ' =',
-    body: 'The ' + inbox + ' missed emails only count for recall.',
+    body: 'The ' + inbox + ' missed spam emails count toward recall. They were never blocked.',
     go: 'Replay',
   },
 ] as const;

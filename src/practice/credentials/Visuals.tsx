@@ -1,8 +1,18 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, ChevronLeft } from 'lucide-react';
+import { ArrowRight, CircleDot, ChevronLeft } from 'lucide-react';
 import { PronounceButton } from '../../components/pronounce-button';
 import { ReadFigure } from './ReadFigure';
-import { claimReading, claims, groups, views, claimWalk, percent, filterExample } from './claims';
+import {
+  claimReading,
+  claims,
+  groups,
+  views,
+  claimWalk,
+  percent,
+  filterExample,
+  filterGroups,
+  filterTotals,
+} from './claims';
 import './lesson-motion.css';
 import './visuals.css';
 import './claim-walk.css';
@@ -81,15 +91,10 @@ export function ClaimPlot({ errors = false }: { errors?: boolean }) {
 }
 
 function MailFacts({ solved }: { solved: boolean }) {
-  const { blocked, spam, missed } = filterExample;
   return (
     <div className={'jv-mail' + (solved ? ' solved' : '')}>
       <dl>
-        {[
-          ['Emails blocked', blocked],
-          ['Spam blocked', spam],
-          ['Spam missed', missed],
-        ].map(([name, value]) => (
+        {filterGroups.map(([name, value]) => (
           <div key={name}>
             <dt>{name}</dt>
             <dd>{value}</dd>
@@ -113,7 +118,7 @@ export function ClaimTally({ screen }: { screen: number }) {
   const panelId = useId();
   return (
     <ReadFigure step={part} change={change} parts={claimReading(recall, true)} compact panelId={panelId}>
-      {toggle => (
+      {(toggle) => (
         <figure className="jv-tally" aria-labelledby={caption}>
           <figcaption id={caption}>
             {screen === 0 ? (
@@ -152,7 +157,13 @@ export function ClaimTally({ screen }: { screen: number }) {
                       return key === 'miss' ? (
                         <rect key={n} x={x - 4.5} y={y - 4.5} width="9" height="9" rx="1.5" />
                       ) : (
-                        <circle key={n} cx={x} cy={y} r="4.7" fill={key === 'hit' ? 'currentColor' : 'none'} />
+                        <circle
+                          key={n}
+                          cx={x}
+                          cy={y}
+                          r="4.7"
+                          fill={key === 'hit' ? 'currentColor' : 'none'}
+                        />
                       );
                     })}
                   </svg>
@@ -179,6 +190,17 @@ export function ClaimWalk({
 }) {
   const s = claimWalk[step]!;
   const last = step === claimWalk.length - 1;
+  const trial = step === 3;
+  const [pick, select] = useState<number | null>(null);
+  // Leaving the result or backing out of the question starts a fresh try.
+  const [prior, setPrior] = useState(step);
+  if (prior !== step) {
+    setPrior(step);
+    if (!last) select(null);
+  }
+  const body = last ? (filterTotals.find((option) => option.total === pick)?.feedback ?? s.body) : s.body;
+  const promptId = useId();
+  const readTotals = filterGroups.map(([label, count]) => label + ', ' + count + '. ').join('');
   const metric = step === 1 || step === 2 ? views[step - 1] : null;
   const companion = metric ? claimWalk[step === 1 ? 2 : 1] : undefined;
   const result = metric
@@ -218,32 +240,47 @@ export function ClaimWalk({
               s.sub +
               ' ' +
               (result ? s.caption.replace('÷', 'divided by').replace('=', 'is') + ' ' + result + '. ' : '') +
-              s.body
+              (trial ? readTotals + s.caption + ' ' + filterTotals.map((o) => o.total).join(', ') : body)
             }
           />
         </div>
-        <p data-fit={companion?.sub}>
+        <p data-fit={last ? claimWalk[step - 1]?.sub : companion?.sub}>
           <span>{s.sub}</span>
         </p>
       </div>
       {step < 3 ? <ClaimTally screen={step} /> : <MailFacts solved={last} />}
       <div className="jv-foot">
-        <div className="jv-insight">
-          <div className={'jv-equation' + (result ? ' jv-math' : '')}>
-            <span>{s.caption}</span>
-            {result && <b>{result}</b>}
+        {trial ? (
+          <div className="jv-choose" role="group" aria-labelledby={promptId}>
+            <p id={promptId}>{s.caption}</p>
+            <div>
+              {filterTotals.map(({ total }) => (
+                <button type="button" key={total} aria-pressed={pick === total} onClick={() => select(total)}>
+                  <CircleDot size={15} aria-hidden="true" />
+                  {total}
+                </button>
+              ))}
+            </div>
           </div>
-          <p data-fit={companion?.body}>
-            <span>{s.body}</span>
-          </p>
-        </div>
+        ) : (
+          <div className="jv-insight">
+            <div className={'jv-equation' + (result ? ' jv-math' : '')}>
+              <span>{s.caption}</span>
+              {result && <b>{result}</b>}
+            </div>
+            <p data-fit={companion?.body}>
+              <span>{body}</span>
+            </p>
+          </div>
+        )}
         <div className="jv-next">
           <button
             type="button"
             className="jv-action"
+            data-reveal={trial && pick === null}
             onClick={() => (last && onFinish ? onFinish() : move((step + 1) % claimWalk.length))}
           >
-            {last && onFinish ? 'Finish example' : s.go}
+            {last && onFinish ? 'Finish example' : trial && pick !== null ? 'Check answer' : s.go}
             <ArrowRight size={20} aria-hidden="true" />
           </button>
         </div>
@@ -273,9 +310,14 @@ export function Denominator() {
 const editions = [
   ['22', '989', 'terminology', 'Agree on what the words mean.'],
   ['23', '894', 'risk guidance', 'Then identify and manage the risks.'],
-  ['42', '001', 'management system', 'An organization can be audited against these AI management requirements.'],
+  [
+    '42',
+    '001',
+    'management system',
+    'An organization can be audited against these AI management requirements.',
+  ],
 ] as const;
-export function EditionCue({ start = 0 }: { start?: number }) {
+export function EditionCue({ start = 0, embedded = false }: { start?: number; embedded?: boolean }) {
   const [current, set] = useState(start);
   const [covered, hide] = useState<'name' | 'code' | null>(null);
   const [lead, tail, name, explanation] = editions[current]!;
@@ -287,7 +329,7 @@ export function EditionCue({ start = 0 }: { start?: number }) {
     <section className="jv jv-edition" aria-label="ISO edition clue">
       <Switch
         name="edition example"
-        options={['first', 'next', 'exception']}
+        options={embedded ? ['Terms', 'Risk', 'Exception'] : ['first', 'next', 'exception']}
         value={current}
         onChange={(n) => {
           set(n);
@@ -337,17 +379,19 @@ export function EditionCue({ start = 0 }: { start?: number }) {
         <>
           <p className="jv-subtle">
             {match
-              ? 'Memory cue · In these two editions, the first two digits happen to match the end of the year.'
-              : 'Limit · Only the part after the colon tells you the edition year.'}
+              ? 'The first two digits match the last two digits of the year by coincidence.'
+              : 'The number starts with 42. The edition year is 2023. The memory trick stops here.'}
           </p>
-          <div className="jv-actions">
-            <button className="jv-quiet" type="button" onClick={() => hide('code')}>
-              hide identifier
-            </button>
-            <button className="jv-quiet" type="button" onClick={() => hide('name')}>
-              hide meaning
-            </button>
-          </div>
+          {!embedded && (
+            <div className="jv-actions">
+              <button className="jv-quiet" type="button" onClick={() => hide('code')}>
+                hide identifier
+              </button>
+              <button className="jv-quiet" type="button" onClick={() => hide('name')}>
+                hide meaning
+              </button>
+            </div>
+          )}
         </>
       )}
     </section>

@@ -367,6 +367,15 @@ test('item numbers stay on one line and examples keep their spacing', async ({ p
       }),
     );
     expect.soft(numbers, 'one line per item number at ' + size + '%').toEqual([1, 1, 1]);
+    const offsets = await page.locator('.lr-fact-name').evaluateAll(controls => controls.flatMap(control => {
+      const title = control.querySelector('b')!;
+      const middle = title.getBoundingClientRect().top + parseFloat(getComputedStyle(title).lineHeight) / 2;
+      return Array.from(control.querySelectorAll('span,svg'), element => {
+        const r = element.getBoundingClientRect();
+        return Math.abs((r.top + r.bottom) / 2 - middle);
+      });
+    }));
+    expect.soft(Math.max(...offsets), 'indexes and arrows align with the first line at ' + size + '%').toBeLessThan(1);
     const label = await page.locator('.lr-fact-name b').first().boundingBox();
     const answer = await page.locator('.lr-fact p').first().boundingBox();
     expect.soft(Math.abs(label!.x - answer!.x), 'align the explanation with the title').toBeLessThan(1);
@@ -403,6 +412,49 @@ test('item numbers stay on one line and examples keep their spacing', async ({ p
   }
 });
 
+test('a self-test hides the answer and restores the selected bar and reading position', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/practice?cert=PMP&mode=learn');
+  const chart = page.getByRole('figure', { name: 'Share of exam content' });
+  const choices = chart.getByRole('button');
+  await expect(choices).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready);
+  const positions = () => choices.evaluateAll(buttons => buttons.map(button => {
+    const rect = button.getBoundingClientRect();
+    return [rect.x, rect.y + scrollY, rect.width, rect.height].map(Math.round);
+  }));
+  const start = page.getByRole('button', { name: 'Test yourself' });
+  for (const size of [100, 200]) {
+    await page.evaluate(value => { document.documentElement.style.fontSize = value + '%'; }, size);
+    const initial = await positions();
+    for (const i of [2, 0, 1]) {
+      await choices.nth(i).click();
+      expect(await positions(), 'all bars stay still at ' + size + '%').toEqual(initial);
+    }
+    await start.scrollIntoViewIfNeeded();
+    const y = (await start.boundingBox())!.y;
+    await start.click();
+    const check = page.getByRole('region', { name: 'Self-test' });
+    await expect(chart).toBeHidden();
+    await expect(check.getByRole('heading')).toBeFocused();
+    await expect(check).not.toContainText('41%');
+    await expect(check).not.toContainText('Process');
+    await check.getByRole('button', { name: 'Show answer' }).click();
+    await expect(check.getByRole('group', { name: 'Answer' })).toBeFocused();
+    await expect(check).toContainText('Process · 41%');
+    await check.getByRole('button', { name: 'Next question' }).click();
+    await expect(check).not.toContainText('41%');
+    await page.keyboard.press('Escape');
+    await expect(start).toBeFocused();
+    await page.locator('.lr-page').evaluate(el => Promise.allSettled(el.getAnimations().map(a => a.finished)));
+    await expect(choices.nth(1)).toHaveAttribute('aria-pressed', 'true');
+    expect(Math.abs((await start.boundingBox())!.y - y)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  }
+});
+
 test('the claims example fits short phones and the highlighted rows change in place', async ({ page }) => {
   test.setTimeout(120000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -423,9 +475,10 @@ test('the claims example fits short phones and the highlighted rows change in pl
       return [box.left, box.top, box.width, box.height].map(Math.round);
     }),
   );
-  for (const [width, height] of [[320, 568], [320, 720], [375, 667], [390, 844]] as const) {
+  for (const [width, height] of [[320, 568], [320, 720], [375, 667], [390, 844], [844, 390], [1280, 814]] as const) {
     await page.setViewportSize({ width, height });
     let precision: number[][] = [];
+    let evidenceTop = 0;
     for (let step = 0; step < 5; step++) {
       const label = width + '×' + height + ' step ' + (step + 1);
       await expect(page.locator('.jv-walk')).toHaveAttribute('data-step', String(step));
@@ -452,6 +505,26 @@ test('the claims example fits short phones and the highlighted rows change in pl
         await expect(page.locator('.jv-math b')).toHaveText('75%');
         await expect(rows.first()).toHaveAttribute('data-included', 'false');
         await expect(rows.last()).toHaveAttribute('data-included', 'true');
+      }
+      if (step === 3) {
+        evidenceTop = (await page.locator('.jv-mail').boundingBox())!.y;
+        const totals = page.getByRole('group', { name: 'Divide 30 by which total?' }).getByRole('button');
+        await expect(totals).toHaveText(['36', '40', '46']);
+        await expect(page.locator('.jv-mail')).not.toContainText('40');
+        const top = (await forward.boundingBox())!.y;
+        for (const pick of [0, 2, 1]) {
+          const option = totals.nth(pick);
+          await option.click();
+          await expect(option).toHaveAttribute('aria-pressed', 'true');
+          expect((await option.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+          expect((await forward.boundingBox())!.y).toBe(top);
+          await expect(page.locator('.jv-walk')).not.toContainText('75%');
+        }
+        await expect(forward).toHaveText('Check answer');
+      }
+      if (step === 4) {
+        await expect(page.locator('.jv-insight p')).toContainText('40 blocked emails');
+        expect((await page.locator('.jv-mail').boundingBox())!.y).toBe(evidenceTop);
       }
       if (step < 4) await forward.click();
     }

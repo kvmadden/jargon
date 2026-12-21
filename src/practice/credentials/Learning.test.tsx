@@ -48,7 +48,8 @@ describe('first exposure', () => {
     expect(screen.getByRole('region', { name: /read an international standard/i })).toBeTruthy();
   });
   it('keeps the teaching route through sign-in but drops arbitrary keys', () => {
-    const restored = (query: string) => studyAfterSignIn({ search: studySignIn('/practice', query).slice(1) });
+    const restored = (query: string) =>
+      studyAfterSignIn({ search: studySignIn('/practice', query).slice(1) });
     expect(restored('?cert=AIGP&mode=learn&next=elsewhere')).toBe(learn);
     expect(restored('?cert=AIGP&mode=random')).toBe('/practice?cert=AIGP');
   });
@@ -87,7 +88,9 @@ describe('visual lessons', () => {
     const { container } = show(learn);
     hit(/explore the four/i);
     for (const number of ['42001', '22989', '23894', '42005']) {
-      const book = container.querySelector<HTMLButtonElement>('.std-book[aria-label^="ISO/IEC ' + number + '"]')!;
+      const book = container.querySelector<HTMLButtonElement>(
+        '.std-book[aria-label^="ISO/IEC ' + number + '"]',
+      )!;
       if (book.getAttribute('aria-pressed') !== 'true') fireEvent.click(book);
       expect(container.querySelector('.std-shelf')?.firstElementChild).toBe(book);
       expect(container.querySelectorAll('.std-shelf [aria-pressed=false]')).toHaveLength(3);
@@ -107,7 +110,8 @@ describe('visual lessons', () => {
   it('labels the three PMP proportions with their actual domains inside the chart', () => {
     show('/practice?cert=PMP&mode=learn');
     const chart = screen.getByRole('figure');
-    for (const name of ['People', 'Process', 'Business Environment']) expect(chart.textContent).toContain(name);
+    for (const name of ['People', 'Process', 'Business Environment'])
+      expect(chart.textContent).toContain(name);
     fireEvent.click(within(chart).getByRole('button', { name: /Process/ }));
     expect(screen.getByText(/Integrated plans/)).toBeTruthy();
   });
@@ -171,5 +175,38 @@ describe('visual lessons', () => {
     expect(container.querySelector('.jv-math')?.textContent).toMatch(/30 ÷ 40 =\s*75%/);
     hit(/^finish example$/i);
     expect(container.querySelector('.jv-walk')).toBeNull();
+  });
+
+  it.each([
+    [36, /36 counts all spam.*recall/i],
+    [40, /right.*40 blocked/i],
+    [46, /46 includes.*6.*missed/i],
+  ] as const)('checks a fresh denominator of %i without disclosing the total', (pick, feedback) => {
+    const { container } = show(learn);
+    hit(/^Contents$/);
+    hit(/pick the denominator first/i);
+    hit(/next · precision/i);
+    hit(/next · recall/i);
+    hit(/^try it$/i);
+    const mail = container.querySelector('.jv-mail')!;
+    expect(mail).not.toHaveTextContent('40');
+    expect(mail).toHaveTextContent('10');
+    const group = screen.getByRole('group', { name: /divide 30/i });
+    const options = within(group).getAllByRole('button');
+    expect(options.map((option) => option.textContent)).toEqual(['36', '40', '46']);
+    expect(screen.queryByRole('button', { name: /check answer/i })).toBeNull();
+    hit(/^36$/);
+    fireEvent.click(within(group).getByRole('button', { name: String(pick) }));
+    expect(within(group).getByRole('button', { pressed: true })).toHaveTextContent(String(pick));
+    expect(container.querySelector('.jv-walk')).not.toHaveTextContent(/precision|recall|75%|60%/i);
+    hit(/^check answer$/i);
+    expect(container.querySelector('.jv-math')).toHaveTextContent(/30 ÷ 40 =\s*75%/);
+    expect(container.querySelector('.jv-insight p')).toHaveTextContent(feedback);
+    fireEvent.click(
+      within(screen.getByRole('navigation', { name: 'Example' })).getByRole('button', { name: 'Back' }),
+    );
+    expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+    hit(/^show answer$/i);
+    expect(container.querySelector('.jv-insight p')).not.toHaveTextContent(/right|you chose/i);
   });
 });
