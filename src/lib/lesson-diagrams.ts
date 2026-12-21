@@ -292,7 +292,7 @@ export const lessonDiagrams: readonly VisualSpec[] = [
     ],
   ),
   diagram(
-    "phc-maker-ledger", "maker ledger", "where did the manufacturer’s money go?",
+    "phc-maker-ledger", "drug pricing", "who gets the discount or payment?",
     "identify the recipient and the purpose before classifying a payment or purchase discount.",
     [
       ["pbm-340b", "340B pricing", "an eligible health center buys covered outpatient drugs under a federal ceiling price for qualifying patients."],

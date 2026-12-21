@@ -45,6 +45,20 @@ describe('QuizCardVisual, put the steps in order', () => {
     expect(onAnswer).toHaveBeenCalledExactlyOnceWith('wrong');
   });
 
+  it('keeps the spoken sequence hidden until each step is placed', () => {
+    render(<QuizCardVisual term={term(flow.termIds[0]!, 'branch')} spec={flow} onAnswer={() => {}} />);
+    const chart = screen.getByRole('img');
+    const chips = within(screen.getByRole('group', { name: 'steps to place' }));
+    for (const [i, node] of flow.nodes.entries()) {
+      const label = chart.getAttribute('aria-label')!;
+      expect(label).toContain('Step ' + (i + 1) + ' blank');
+      expect(label).not.toContain(node.label);
+      fireEvent.click(chips.getByRole('button', { name: node.label }));
+      expect(chart.getAttribute('aria-label')).toContain(node.label);
+    }
+    expect(chart.getAttribute('aria-label')).not.toContain('blank');
+  });
+
   it('gives the first step of a cycle', () => {
     render(<QuizCardVisual term={term(cycle.termIds[0]!, 'agent loop')} spec={cycle} onAnswer={() => {}} />);
     const chips = within(screen.getByRole('group', { name: 'steps to place' }));

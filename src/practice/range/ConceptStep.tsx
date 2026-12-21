@@ -41,6 +41,12 @@ export function ConceptStep({ more, advanceLabel, id, count, offset, retry, sing
   const done = pick !== undefined;
   const order = orderOf(isMap ? spec.nodes.length : 4, id + '/' + count);
   const fixed = ordering && spec.kind === 'cycle' ? [0] : [];
+  const available = order.filter(i => !fixed.includes(i));
+  // A cycle supplies its first step. Removing it from a shuffled array can
+  // leave the rest in the exact sequence being tested.
+  if (ordering && available.length > 1 && available.every((node, i) => node === fixed.length + i)) {
+    available.push(available.shift()!);
+  }
   const attempt = [...fixed, ...placed];
   const isRight = ordering ? attempt.every((n,i) => n === i) : pick === correct;
   const states: Record<string, VisualNodeState> = {};
@@ -71,7 +77,7 @@ export function ConceptStep({ more, advanceLabel, id, count, offset, retry, sing
         {attempt.map(i => spec.nodes[i].label).join(' → ') || 'your order'}
       </p>
       <div className="flex flex-wrap gap-2">
-        {order.filter(i => !fixed.includes(i)).map(i =>
+        {available.map(i =>
           <button key={i} className={button + ' disabled:opacity-40'} type="button" disabled={placed.includes(i)}
             onClick={() => setPlaced([...placed, i])}>{spec.nodes[i].label}</button>)}
         <button className={button} type="button" disabled={!placed.length} onClick={() => setPlaced(placed.slice(0,-1))}>undo</button>

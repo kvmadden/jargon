@@ -234,9 +234,18 @@ test.describe('diagram card', () => {
     const terms = byId(['git-branch']);
     const writes = await mock(page, terms, ['git-branch']);
     await startLesson(page);
+    // A seen word now starts with a scenario and a conversation. Verify
+    // both decisions so the test reaches the real diagram in the rotation.
+    await page.getByRole('group', { name: 'options' }).getByRole('button', { name: 'Blue K, green L' }).click();
+    await page.getByRole('button', { name: /^continue/i }).click();
+    await page.getByRole('group', { name: 'choices' }).getByRole('button', { name: 'branch', exact: true }).click();
     const card = page.getByTestId('visual-card');
     await card.waitFor({ timeout: 8000 });
 
+    const spoken = card.getByRole('img');
+    await expect(spoken).toHaveAccessibleName(/Step 1 blank/);
+    await expect(spoken).not.toHaveAccessibleName(/commit|pull request/);
+    const writesBefore = writes.length;
     const facts = await layout(page, '[data-testid="visual-card"]');
     expect(facts.overflowX).toBe(false);
     expect(facts.small).toEqual([]);
@@ -259,20 +268,47 @@ test.describe('diagram card', () => {
     for (const label of ['branch', 'commit', 'push', 'pull request', 'merge']) {
       await chips.getByRole('button', { name: label, exact: true }).click();
     }
+    await expect(spoken).toHaveAccessibleName(/branch.*commit.*push.*pull request.*merge/);
     await shot(page, 'visual-order-done');
     await page.getByRole('button', { name: /continue/ }).click();
-    await expect.poll(() => writes).toContain('git-branch');
+    await expect.poll(() => writes.slice(writesBefore)).toContain('git-branch');
   });
 
   test('the term page shows the same diagram with the term marked', async ({ page }) => {
     await mock(page, byId(['git-merge']), []);
     await page.goto('/term/git-merge');
     const section = page.getByRole('heading', { name: 'How it connects' });
-    await section.scrollIntoViewIfNeeded();
+    await section.evaluate(el => el.scrollIntoView({ block: 'start' }));
     await expect(section).toBeVisible();
+    await expect(page.getByText(/close a pull request without merging/i).first()).toBeVisible();
+    const scroll = await section.evaluate(el => {
+      const bar = document.querySelector('header.sticky')!;
+      const root = document.getElementById('root')!;
+      return { root: root.scrollTop, page: window.scrollY,
+        clear: el.getBoundingClientRect().top - bar.getBoundingClientRect().bottom,
+        opaque: getComputedStyle(bar).backgroundColor === getComputedStyle(bar.parentElement!).backgroundColor,
+      };
+    });
+    expect(scroll.page).toBeGreaterThan(0);
+    expect(scroll.root).toBe(0);
+    expect(scroll.opaque).toBe(true);
+    expect(scroll.clear).toBeGreaterThanOrEqual(8);
     await expect(page.locator('svg [data-node="merge"][data-state="current"]')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
     await shot(page, 'term-diagram');
+    for (const percent of [100, 200]) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.evaluate(n => { document.documentElement.style.fontSize = n + '%'; }, percent);
+      const node = page.locator('[data-node="merge"]');
+      await node.evaluate(el => el.scrollIntoView({ block: 'center' }));
+      const safe = await node.evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const top = document.querySelector('header.sticky')!.getBoundingClientRect().bottom;
+        const bottom = document.querySelector('[aria-label="study now"]')!.getBoundingClientRect().top;
+        return { clear: r.top > top && r.bottom < bottom, wide: document.documentElement.scrollWidth > innerWidth };
+      });
+      expect(safe).toEqual({ clear: true, wide: false });
+    }
   });
 });
 
