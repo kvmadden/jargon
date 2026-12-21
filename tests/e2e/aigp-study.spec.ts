@@ -629,3 +629,147 @@ test('the equation fits its column when rotating or enlarging text', async ({ pa
     }
   }
 });
+
+test('exam tools, review numbers and saved work stay readable when type or orientation changes', async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 320, height: 650 });
+  await page.goto('/practice?q=AIGP&set=diagnostic');
+  await page.getByRole('button', { name: /start full diagnostic/ }).click({ timeout: 90000 });
+  await page.evaluate(() => document.fonts.ready);
+  const button = (name: string | RegExp) =>
+    page.getByRole('button', { name, exact: typeof name === 'string' });
+  const main = page.locator('.jd-test');
+  await expect(page.locator('[data-tab-bar]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /all study paths/ })).toHaveCount(1);
+  const checks = async () =>
+    main.evaluate((el) => {
+      const target = (x: Element) => x.getBoundingClientRect();
+      const frame = target(el);
+      const text = el.querySelector('#practice-stem');
+      const tools = Array.from(el.querySelectorAll('.j-mini'));
+      const outside = Array.from(
+        el.querySelectorAll('fieldset, .jd-choice, button, label, #practice-stem, .jd-map'),
+      )
+        .filter((x) => {
+          const b = target(x);
+          return (
+            b.width &&
+            (b.left < frame.left - 1 || b.right > frame.right + 1 || x.scrollWidth > x.clientWidth + 1)
+          );
+        })
+        .map((x) => x.getAttribute('aria-label') || x.tagName);
+      const small = tools.filter((x) => Math.min(target(x).width, target(x).height) < 44).length;
+      return {
+        wide: document.documentElement.scrollWidth > innerWidth,
+        outside,
+        small,
+        grid: tools.map((x) => [target(x).x, target(x).y - frame.y, target(x).width, target(x).height]),
+        stem: text ? target(text).y - frame.y : 0,
+      };
+    });
+  for (const [width, height, percent] of [
+    [320, 650, 100],
+    [375, 710, 150],
+    [844, 390, 100],
+    [320, 720, 200],
+    [390, 844, 100],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((z) => {
+      document.documentElement.style.fontSize = z + '%';
+    }, percent);
+    const base = await checks();
+    const nested = await main.evaluate((el) => {
+      const owners = [];
+      for (let e: HTMLElement | null = el; e && e !== document.scrollingElement; e = e.parentElement) {
+        if (['auto', 'scroll'].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1)
+          owners.push(e.id || e.tagName);
+      }
+      return owners;
+    });
+    expect.soft(nested).toEqual([]);
+    expect.soft(base, width + ' at ' + percent).toMatchObject({ wide: false, outside: [], small: 0 });
+    await button('flag').click();
+    await button('highlight').click();
+    await button('done').click();
+    await button('note').click();
+    await page.getByLabel('private note for this question').fill('local practice');
+    await button('note ✓').click();
+    await button('hide time').click();
+    const saved = await checks();
+    expect.soft(saved, width + ' at ' + percent).toEqual(base);
+    await button('show time').click();
+    await button('note ✓').click();
+    await page.getByLabel('private note for this question').fill('');
+    await button('note').click();
+    await button('flagged').click();
+  }
+  await button('review / finish').click();
+  await button(/lock first half/).click();
+  await button('start second half').click();
+  await button('review / finish').click();
+  await button(/review question 100/).click();
+  await button('flag').click();
+  await button('review').click();
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  await expect(button(/review question 100 blank flagged/)).toBeVisible();
+  expect(await checks()).toMatchObject({ wide: false, outside: [], small: 0 });
+  await button('submit and see results').click();
+  await button('review skipped questions').click();
+  const title = page.getByRole('heading', { name: 'answer review' });
+  await expect(title).toBeFocused();
+  await expect(title).toBeInViewport({ ratio: 1 });
+});
+
+test('ISO review keeps the choices fixed when feedback appears in either direction', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.goto('/practice?q=AIGP&set=check');
+  await page.getByRole('button', { name: /start 20-minute check/ }).click();
+  await page.getByRole('button', { name: 'review / finish' }).click();
+  await page.getByRole('button', { name: 'submit and see results' }).click();
+  const lab = page.getByRole('region', { name: 'focused practice' });
+  await lab.getByText('ISO/IEC practice').click();
+  await lab.getByText('What do ISO and IEC mean?').click();
+  await expect(lab.getByText(/International Electrotechnical Commission/)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, zoom] of [
+    [320, 100],
+    [390, 200],
+  ]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.evaluate((n) => {
+      document.documentElement.style.fontSize = n + '%';
+    }, zoom);
+    if (zoom === 100) {
+      const lineCounts = await lab.getByRole('group', { name: 'Drill direction' })
+        .getByRole('button').evaluateAll(buttons => buttons.map(button => {
+          const r = document.createRange();
+          r.selectNodeContents(button);
+          return r.getClientRects().length;
+        }));
+      expect(lineCounts).toEqual([1, 1]);
+    }
+    for (const direction of ['number', 'purpose']) {
+      await lab.getByRole('button', { name: 'Pick a ' + direction }).click();
+      const choices = lab.locator('.jd-file button:not(.jd-why button)');
+      const boxes = () =>
+        choices.evaluateAll((buttons) =>
+          buttons.map((b) => {
+            const r = b.getBoundingClientRect();
+            return [r.x, Math.round(r.y + scrollY), r.width, r.height];
+          }),
+        );
+      await expect(choices).toHaveCount(5);
+      const before = await boxes();
+      await choices.first().click();
+      await expect(lab.getByRole('status')).toBeFocused();
+      expect(await boxes()).toEqual(before);
+      await expect(page.getByText('0 / 12 correct')).toBeVisible();
+    }
+  }
+});

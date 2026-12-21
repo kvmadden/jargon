@@ -60,7 +60,11 @@ export function activePlace(pathname: string): PlaceId | null {
 const NO_NAV = [/^\/lesson(\/|$)/, /^\/crossword\//, /^\/study\/?$/, /^\/onboarding(\/|$)/, /^\/gift(\/|$)/, /^\/substrate\/?$/];
 
 export function showsNavigation(pathname: string, search = ''): boolean {
-  // The focused reader includes an exit to Study paths and its own next action.
-  if (pathname === '/practice' && studyKey(pathname, search)?.startsWith('learn-')) return false;
+  // Focused lessons and timed checks have an exit to Study paths and their
+  // own next action. Keep the Study button off the answer choices.
+  if (pathname === '/practice') {
+    const key = studyKey(pathname, search);
+    if (key?.startsWith('learn-') || key === 'aigp-check' || key === 'aigp-diagnostic') return false;
+  }
   return showsAppBar(pathname) && !NO_NAV.some((pattern) => pattern.test(pathname));
 }
