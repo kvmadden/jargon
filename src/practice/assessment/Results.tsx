@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { caseByKey, title } from '../range/registry';
 import Applied from '../range/Applied';
 import { summary, type Paper, type State } from './session';
@@ -11,6 +12,19 @@ const percent=(n:number,d:number)=>Number((100*n/d).toFixed(1))+'%';
 type Report=NonNullable<ReturnType<typeof summary>>;
 type Check=Report['checks'][number];
 const conf=['unrated','guess','moderate','high'];
+
+// A native select keeps the platform picker. Its visible label can wrap to fit.
+function ReviewSelect({name,options,value,change}:{
+  name:string; options:{id:number; text:string}[]; value:number; change:(v:number)=>void;
+}) {
+  return <span className="assessment-picker">
+    <span aria-hidden="true">{options.find(o=>o.id===value)?.text}</span>
+    <ChevronDown size={18} aria-hidden="true" />
+    <select aria-label={name} value={value} onChange={e=>change(Number(e.target.value))}>
+      {options.map(({id,text})=><option key={id} value={id}>{text}</option>)}
+    </select>
+  </span>;
+}
 
 function ReviewItem({row,user}:{row:Check;user:string}) {
   const {q,a,right}=row;
@@ -80,7 +94,7 @@ export function Results({set,state,user,onReview}:{set:Paper;state:State;user:st
     <div className="space-y-3">
       <h3 className="font-semibold">{set.cphq?'seven domains':'by subject'}</h3>
       {groups.map(g=><button type="button" key={g.d} className="block w-full text-left" onClick={()=>change(g.d)}>
-        <span className="flex items-start justify-between gap-2 text-sm">
+        <span className="assessment-domain text-sm">
           <span>{g.name}{set.cphq&&g.below && <strong className="block text-accent-jargon-hi">below 60% · review first</strong>}</span>
           <span className="shrink-0 font-semibold tabular-nums">{g.right}/{g.total} · {percent(g.right,g.total)}</span>
         </span>
@@ -99,21 +113,19 @@ export function Results({set,state,user,onReview}:{set:Paper;state:State;user:st
         <span className={'block '+label}>{r.priority===0?'You were confident. Identify the fact that rules out your first choice.':r.priority===1?'Work through the example. Explain when your choice would fit.':'You guessed correctly. Cover the options and reconstruct the reason.'}</span>
       </button>)}
     </div>}
-    <div ref={root} className="space-y-3 scroll-mt-[90px] focus:outline-none" tabIndex={-1}>
+    <div ref={root} className="space-y-4 scroll-mt-4 focus:outline-none" tabIndex={-1}>
       <label className="block font-semibold">review answers
-        <select value={focus} className="mt-2 min-h-[46px] w-full rounded-lg border border-border-default bg-surface-card px-2 text-base"
-          onChange={e=>onReview({focus:Number(e.target.value),pos:0})}>
-          <option value="-1">misses and guesses · {review.length}</option>
-          <option value="-2">all answers · {total}</option>
-          {groups.map(g=><option key={g.d} value={g.d}>{g.name}</option>)}
-        </select>
+        <ReviewSelect name="review answers" value={focus} change={d=>onReview({focus:d,pos:0})}
+          options={[
+            {id:-1,text:'misses and guesses · '+review.length},
+            {id:-2,text:'all answers · '+total},
+            ...groups.map(g=>({id:g.d,text:g.name})),
+          ]}/>
       </label>
       {!row ? <p>no misses or flagged guesses. choose all answers to review the reasoning.</p> : <>
-        <div className="flex items-center justify-between gap-2">
-          <select aria-label="jump to reviewed question" value={pos} onChange={e=>change(focus,Number(e.target.value))}
-            className="min-h-[44px] max-w-[56%] rounded-lg border border-border-default bg-surface-card px-2 text-base font-semibold">
-            {filtered.map((r,j)=><option key={r.i} value={j}>question {r.i+1}</option>)}
-          </select>
+        <div className="assessment-jump">
+          <ReviewSelect name="jump to reviewed question" value={pos} change={j=>change(focus,j)}
+            options={filtered.map((r,j)=>({id:j,text:'question '+(r.i+1)}))}/>
           <span className={label}>{pos+1} of {filtered.length} in review</span>
         </div>
         <ReviewItem key={row.i} row={row} user={user}/>

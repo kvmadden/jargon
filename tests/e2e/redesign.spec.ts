@@ -535,3 +535,84 @@ test('the full pilot decision clears the phone controls before answering', async
   await review.getByRole('button', { name: 'finish review' }).click();
   await expect(page.getByText(/^next recall/)).toBeFocused();
 });
+
+test('CPHQ keeps confidence labels, question numbers and scores readable with enlarged text', async ({ page }) => {
+  await world(page);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/practice?q=CPHQ&challenge=1');
+  const desk = page.locator('.assessment');
+  const click = (name: string | RegExp) => desk.getByRole('button', { name, exact: typeof name === 'string' }).click();
+  const lines = (node: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return new Set(Array.from(range.getClientRects(), r => Math.round(r.top))).size;
+  };
+  await desk.getByRole('button', { name: 'start A →' }).waitFor();
+  await page.evaluate(() => document.documentElement.style.fontSize = '200%');
+  await page.evaluate(() => document.fonts.ready);
+  await click('start A →');
+  await expect(desk.getByRole('button', { name: 'moderate' })).toBeVisible();
+  const top = () => desk.getByRole('button', { name: '← pause & return' })
+    .evaluate(n => n.getBoundingClientRect().top);
+  await expect.poll(top).toBeGreaterThanOrEqual(0);
+  for (const name of ['guess', 'moderate', 'high']) {
+    const button = desk.getByRole('button', { name, exact: true });
+    expect(await button.evaluate(lines), name).toBe(1);
+  }
+  await click('moderate');
+  await click('review 0 answered');
+  const last = desk.getByRole('button', { name: 'question 56 blank' });
+  await expect(last).toBeVisible();
+  expect(await last.evaluate(lines)).toBe(1);
+  await click('question 56 blank');
+  await expect.poll(top).toBeGreaterThanOrEqual(0);
+  await click('← pause & return');
+  // Finish the local practice form without adding a 56-click loop to every viewport.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(k => k.startsWith('jargon:practice:assessment:v1:'))!;
+    const state = JSON.parse(localStorage.getItem(key)!);
+    state.done = true;
+    state.answers = state.answers.map(() => ({ pick: 0, confidence: 1 }));
+    localStorage.setItem(key, JSON.stringify(state));
+  });
+  await page.reload();
+  await desk.getByRole('button', { name: /review results/ }).waitFor();
+  await page.evaluate(() => document.documentElement.style.fontSize = '200%');
+  await page.evaluate(() => document.fonts.ready);
+  await click(/review results/);
+  const domain = desk.getByRole('button', { name: /quality leadership and integration/ });
+  const wordHeight = await domain.evaluate(n => {
+    const text = n.querySelector('span span')!.firstChild!;
+    const start = text.textContent!.indexOf('leadership');
+    const range = document.createRange();
+    range.setStart(text, start);
+    range.setEnd(text, start + 'leadership'.length);
+    return range.getClientRects().length;
+  });
+  expect(wordHeight).toBe(1);
+  await click(/^start review/);
+  const filter = desk.getByRole('combobox', { name: 'review answers' });
+  await filter.selectOption('-2');
+  const jump = desk.getByRole('combobox', { name: 'jump to reviewed question' });
+  await jump.selectOption('55');
+  await expect(desk.getByText('question 56', { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(desk.getByText('56 of 56 in review')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test('the first CPHQ action clears the raised study control at default size', async ({page}) => {
+  await world(page);
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/practice?q=CPHQ&challenge=1');
+  await page.getByRole('button',{name:'start A →'}).click();
+  const skip = page.getByRole('button',{name:'skip for now →'});
+  await expect(skip).toBeVisible();
+  await page.evaluate(()=>document.fonts.ready);
+  const gap = await skip.evaluate(item=>{
+    const bar = document.querySelector<HTMLElement>('nav[data-tab-bar]')!;
+    return Math.min(bar.getBoundingClientRect().y,
+      ...Array.from(bar.querySelectorAll('a'), n=>n.getBoundingClientRect().y))
+      - item.getBoundingClientRect().bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(12);
+});

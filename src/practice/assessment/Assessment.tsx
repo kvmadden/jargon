@@ -1,9 +1,10 @@
 import { inScope } from '../range/registry';
 import { lastSet, rememberSet } from './bookmarks';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { count, empty, paper, read, save, type Paper, type State } from './session';
 import { Exhibit } from './Exhibit';
 import { Results } from './Results';
+import './assessment.css';
 
 const accent = 'border-accent-jargon-hi bg-accent-jargon/[0.16] text-accent-jargon-hi';
 const btn = 'min-h-[46px] rounded-lg border px-3 py-2 text-sm font-semibold ';
@@ -39,7 +40,7 @@ function Desk({user,ids:scope,qualityOnly:force,leave,resume}:Props) {
   const [lost,stale]=useState(false);
   const home=useRef<HTMLDivElement>(null);
   const move=()=>{home.current?.focus({preventScroll:true});home.current?.scrollIntoView?.({block:'start'});};
-  useEffect(()=>{move();},[selected,quality]);
+  useLayoutEffect(()=>{ if(!selected) move(); },[selected,quality]);
   useEffect(()=>{
     if (mark && ![...papers,...sets].some(p=>p.id===mark.id)) rememberSet(user,mark.id);
   },[mark,papers,sets,user]);
@@ -55,7 +56,7 @@ function Desk({user,ids:scope,qualityOnly:force,leave,resume}:Props) {
   }
   const label=quality?'CPHQ diagnostic':'short set';
   return <div tabIndex={-1} ref={home} className="space-y-3 pb-4 pt-1 scroll-mt-[90px] focus:outline-none">
-    <div className="flex items-center justify-between gap-2">
+    <div className="assessment-heading">
       <button className={soft} type="button" onClick={()=>{confirm('');if(selected)select(undefined);else leave();}}>
         ← {selected ? (work[selected.id].done?'other sets':'pause & return') : 'practice'}
       </button>
@@ -67,7 +68,7 @@ function Desk({user,ids:scope,qualityOnly:force,leave,resume}:Props) {
     : selected ? <Attempt breakAt={breakAt} key={selected.id} set={selected} user={user} state={work[selected.id]} update={next=>write(selected,next)} />
     : <>
       <h2 className="text-2xl font-semibold tracking-tight">answers at the end</h2>
-      {!qualityOnly && sets.length>0 && <div className="grid grid-cols-2 gap-2">
+      {!qualityOnly && sets.length>0 && <div className="assessment-switch">
         {['current subject','CPHQ · 7 domains'].map((t,i)=><button key={t} type="button" aria-pressed={quality===!!i}
           onClick={()=>{choose(!!i);confirm('');}} className={btn+(quality===!!i?accent:neutral)}>{t}</button>)}
       </div>}
@@ -109,10 +110,11 @@ function Attempt({set,user,state,update,breakAt}:{breakAt:number;set:Paper;user:
   const block=set.cphq?breakAt:length;
   const page=Math.floor(i/block);
   const q=set.items[i];
-  useEffect(()=>{
-    const top=root.current;
-    top?.focus({preventScroll:true});
-    top?.scrollIntoView?.({block:'start'});
+  useLayoutEffect(()=>{
+    // The heading grows with the text. Align the whole attempt, including Pause.
+    const attempt=root.current;
+    attempt?.focus({preventScroll:true});
+    attempt?.closest('.assessment')?.scrollIntoView?.({block:'start',behavior:'instant'});
   },[i,map,state.done]);
   const go=(cursor:number)=>{showMap(false);update({...state,cursor});};
   function answer(pick:number,confidence:number){
@@ -123,9 +125,9 @@ function Attempt({set,user,state,update,breakAt}:{breakAt:number;set:Paper;user:
   const incomplete=state.answers.findIndex(r=>r.pick<0);
   const guess=state.answers.findIndex(r=>r.pick>=0 && r.confidence===1);
   const last=(i+1)%block===0;
-  return <div tabIndex={-1} ref={root} className="space-y-3 scroll-mt-[106px] focus:outline-none">
+  return <div tabIndex={-1} ref={root} className="assessment-attempt focus:outline-none">
     {state.done ? <Results set={set} user={user} state={state} onReview={review=>update({...state,review})}/> : <>
-      <div className="flex gap-1" aria-label={n+' of '+length+' answered'} role="progressbar" aria-valuenow={n} aria-valuemin={0} aria-valuemax={length}>
+      <div className="assessment-blocks flex gap-1" aria-label={n+' of '+length+' answered'} role="progressbar" aria-valuenow={n} aria-valuemin={0} aria-valuemax={length}>
         {Array.from({length:length/block},(_,b)=><div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-card" key={b}>
           <div className="h-full rounded-full bg-accent-jargon-hi motion-safe:transition-all" style={{width:100*state.answers.slice(b*block,(b+1)*block).filter(r=>r.pick>=0).length/block+'%'}}/>
         </div>)}
@@ -140,7 +142,7 @@ function Attempt({set,user,state,update,breakAt}:{breakAt:number;set:Paper;user:
         <p className="text-sm text-text-secondary">Tap a number to revisit it. A dot marks a guess. A dash marks a blank.</p>
         {Array.from({length:length/block},(_,b)=><div key={b} className="space-y-2">
           {set.cphq && <p className="text-sm text-text-secondary">block {1+Math.floor(b*block/14)}{block===7?(b%2?'b':'a'):''} · {state.answers.slice(b*block,(b+1)*block).filter(r=>r.pick>=0).length} of {block}</p>}
-          <div className="grid gap-1" style={{gridTemplateColumns:'repeat(auto-fit,minmax(48px,1fr))'}}>
+          <div className="assessment-map">
             {state.answers.slice(b*block,(b+1)*block).map((r,j)=>{
               const pos=b*block+j;
               return <button type="button" key={pos} className={'min-h-[44px] rounded-lg border text-sm '+(r.pick<0?neutral:accent)}
@@ -153,22 +155,22 @@ function Attempt({set,user,state,update,breakAt}:{breakAt:number;set:Paper;user:
             <button type="button" className={btn+accent+' w-full'} onClick={()=>update({...state,done:true})}>submit {length} answers →</button>
           <button type="button" className={soft} onClick={()=>showMap(false)}>back to question {i+1}</button></>}
       </> : <>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-secondary">
-          <span>{set.cphq?'block '+(1+Math.floor(i/14))+(block===7?(page%2?'b':'a'):'')+' · ':''}question {i+1} of {length}</span>
-          <button type="button" className={soft} onClick={()=>showMap(true)}>review {n} answered</button>
+        <div className="assessment-meta text-sm text-text-secondary">
+          <span className="assessment-count">{set.cphq&&<span>block {1+Math.floor(i/14)}{block===7?(page%2?'b':'a'):''} · </span>}question {i+1} of {length}</span>
+          <button type="button" className={soft} aria-label={'review '+n+' answered'} onClick={()=>showMap(true)}>review<span> {n} answered</span></button>
         </div>
-        <p className="font-medium leading-relaxed">{q.prompt}</p>
+        <p className="assessment-prompt font-medium">{q.prompt}</p>
         <Exhibit item={q}/>
         <div className="grid gap-2">{q.choices.map((c,j)=><button type="button" key={j} aria-pressed={row.pick===j}
-          onClick={()=>answer(j,row.confidence)} className={'flex min-h-[46px] gap-3 rounded-xl border p-3 text-left text-base leading-snug '+(row.pick===j?accent:neutral)}>
+          onClick={()=>answer(j,row.confidence)} className={'assessment-option flex min-h-[46px] gap-3 rounded-xl border px-3 text-left text-base leading-snug '+(row.pick===j?accent:neutral)}>
           <span className="font-mono text-accent-jargon-hi">{'ABCD'[j]}</span><span>{c}</span></button>)}</div>
         <div>
           <p className="mb-1 text-sm text-text-secondary">confidence · optional</p>
-          <div className="grid grid-cols-3 gap-2">{['guess','moderate','high'].map((label,j)=><button type="button" key={label}
+          <div className="assessment-confidence" role="group" aria-label="confidence">{['guess','moderate','high'].map((label,j)=><button type="button" key={label}
             className={btn+(row.confidence===j+1?accent:neutral)} aria-pressed={row.confidence===j+1}
             onClick={()=>answer(row.pick,row.confidence===j+1?0:j+1)}>{label}</button>)}</div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="assessment-turn">
           <button type="button" className={soft+' disabled:opacity-40'} disabled={!i} onClick={()=>go(i-1)}>← back</button>
           <button type="button" className={btn+accent} onClick={()=>last?showMap(true):go(i+1)}>
             {last?(i+1===length?'review before submitting':block===7?'check progress':'check block '+(page+1)):row.pick<0?'skip for now →':'next →'}
