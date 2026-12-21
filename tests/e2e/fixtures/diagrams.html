@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Diagram layout checks</title>
+    <link href="./fonts/ibm-plex.css" rel="stylesheet">
+  </head>
+  <body class="font-sans bg-bg-base text-text-primary">
+    <main id="examples" style="padding: 0 16px"></main>
+    <script type="module">
+      import { createElement as h } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import '../../../src/styles/globals.css';
+      import { VISUALS } from '../../../src/lib/visual-content';
+      import { VisualDiagram } from '../../../src/components/visual-diagram';
+
+      import { QuizCardVisual } from '../../../src/components/quiz-card-visual';
+      const cards = new URLSearchParams(location.search).has('cards');
+      if (cards) document.getElementById('examples').style.padding = '0';
+
+      // Measure both solved figures and the actual question with its controls.
+      createRoot(document.getElementById('examples')).render(
+        VISUALS.map(spec => h('section', { key: spec.id, 'data-visual': spec.id, 'data-count': spec.nodes.length },
+          cards
+            ? h(QuizCardVisual, { spec, term: { id: spec.nodes.find(n => n.clue)?.termId ?? spec.id }, onAnswer: () => {} })
+            : h(VisualDiagram, { spec, onNodeTap: spec.interaction === 'tap-node' ? () => {} : undefined })
+        ))
+      );
+    </script>
+  </body>
+</html>

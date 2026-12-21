@@ -45,7 +45,7 @@ export function TermQuickPeek({ termId, onClose, onSeeFull }: Props) {
   const [slowLoading, setSlowLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
-  const restoreFocusAfterRetry = useRef(false);
+  const retryActions = useRef<HTMLDivElement>(null);
   const ref = useModalA11y(termId !== null, onClose);
   const definitionId = useId();
 
@@ -97,19 +97,6 @@ export function TermQuickPeek({ termId, onClose, onSeeFull }: Props) {
       window.clearTimeout(slowTimer);
     };
   }, [termId, retryKey]);
-
-  // The Retry button disappears as soon as loading starts. If it held
-  // keyboard focus, the browser otherwise sends focus to BODY, outside the
-  // dialog. Restore it only when focus actually left the sheet, so a person
-  // who moved to the close button during loading is never interrupted.
-  useEffect(() => {
-    if (!termId || !restoreFocusAfterRetry.current) return;
-    const dialog = ref.current;
-    if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
-    if (!loading && (term !== null || error !== null)) {
-      restoreFocusAfterRetry.current = false;
-    }
-  }, [termId, loading, term, error, ref]);
 
   if (!termId) return null;
 
@@ -166,11 +153,17 @@ export function TermQuickPeek({ termId, onClose, onSeeFull }: Props) {
             <p role="alert" aria-live="assertive" className="text-sm text-text-secondary">
               {error === 'term not found' ? "that term isn't here any more." : "couldn't load that term. check your connection and try again."}
             </p>
-            <div className="mt-4 flex flex-col gap-2">
+            <div ref={retryActions} className="mt-4 flex flex-col gap-2">
               <button
                 type="button"
                 onClick={() => {
-                  restoreFocusAfterRetry.current = true;
+                  // Move focus while the error buttons are still mounted.
+                  // A pointer click can leave it on the persistent close grip.
+                  const dialog = ref.current;
+                  const active = document.activeElement;
+                  if (dialog && (retryActions.current?.contains(active) || !dialog.contains(active))) {
+                    dialog.focus({ preventScroll: true });
+                  }
                   setRetryKey((key) => key + 1);
                 }}
                 className="w-full min-h-[44px] rounded-lg bg-accent-jargon text-text-primary font-semibold hover:bg-accent-jargon-hi focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon"

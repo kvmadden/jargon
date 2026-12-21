@@ -1,3 +1,4 @@
+import './term-detail.css';
 import { ExplainTerm } from '../practice/ExplainTerm';
 import { PracticeEntry } from '../practice/entry';
 import { useEffect, useMemo, useState } from 'react';
@@ -510,8 +511,8 @@ function TermDetailContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-bg-base safe-top safe-bottom pb-12">
-      <header className="sticky top-0 z-20 bg-bg-base/95 backdrop-blur px-4 py-3 lg:px-0">
+    <div className="term-reader min-h-screen flex flex-col bg-bg-base safe-top safe-bottom pb-12">
+      <header className="sticky top-0 z-20 bg-bg-base px-4 py-3 lg:px-0">
         {/* Inner wrapper matches main's max-w so back chevron + path eyebrow
             + report button align with the term body below on tablet/desktop. */}
         <div className="max-w-md lg:max-w-6xl mx-auto flex items-center gap-3 lg:px-8">

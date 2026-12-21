@@ -147,6 +147,34 @@ describe('layoutVisual', () => {
     for (const e of layout.edges) expect(e.d).not.toMatch(/NaN|undefined/);
   });
 
+  it.each([[236, 15], [288, 30], [358, 15], [448, 22.5]] as const)('fits every label at width %i and text size %f', (width, fontSize) => {
+    // Stress a proportional font in which W and m are wider than i or l.
+    const measure = (value: string) => Array.from(value).reduce((sum, ch) =>
+      sum + (/[mwWM]/.test(ch) ? 0.9 : /[li ]/.test(ch) ? 0.28 : 0.54) * fontSize, 0);
+    for (const spec of VISUALS) {
+      const layout = layoutVisual(spec, { width, fontSize, measure });
+      expect(layout.width).toBe(width);
+      expect(layout.edges.map(e => e.from + '>' + e.to).sort()).toEqual(
+        visualEdges(spec).map(e => e.from + '>' + e.to).sort());
+      expect(layout.nodes).toHaveLength(spec.nodes.length);
+      for (const [index, node] of layout.nodes.entries()) {
+        expect(node.x).toBeGreaterThanOrEqual(0);
+        expect(node.y).toBeGreaterThanOrEqual(0);
+        expect(node.x + node.w).toBeLessThanOrEqual(width + 0.01);
+        expect(node.y + node.h).toBeLessThanOrEqual(layout.height + 0.01);
+        expect(node.h).toBeGreaterThanOrEqual(46);
+        const label = spec.nodes.find(n => n.id === node.id)!.label;
+        expect(node.lines.join('').replace(/\s/g, '')).toBe(label.replace(/\s/g, ''));
+        for (const line of node.lines) expect(measure(line), label).toBeLessThanOrEqual(node.w - 20);
+        for (const other of layout.nodes.slice(index + 1)) {
+          const space = Math.max(node.x-other.x-other.w,other.x-node.x-node.w,
+            node.y-other.y-other.h,other.y-node.y-node.h);
+          expect(space, spec.id + ' · ' + label).toBeGreaterThanOrEqual(8);
+        }
+      }
+    }
+  });
+
   it('keeps a six-node cycle from overlapping', () => {
     const spec: VisualSpec = {
       id: 'six',

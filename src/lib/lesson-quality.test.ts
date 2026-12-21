@@ -73,6 +73,20 @@ describe('authored lesson coverage', () => {
     expect(plainLessonFields(edited)).toEqual(edited);
   });
 
+  it('distinguishes proposing a change from merging it without replacing later edits', () => {
+    const legacy = {
+      id: 'git-merge',
+      long_definition: 'A merge takes the work from one branch and folds it into another, creating a merge commit that ties the two histories together. If both branches changed the same lines in different ways, you get a merge conflict you have to resolve by hand before the merge completes.',
+      why_it_matters: 'Every PR ends in a merge. Knowing what merge means closes the loop on the whole branch → commit → push → PR → merge cycle that Claude Code runs through every working session.',
+    };
+    const corrected = plainLessonFields(legacy);
+    expect(corrected.long_definition).toContain('fast-forward');
+    expect(corrected.why_it_matters).toContain('without merging');
+    const edited = { ...legacy, long_definition: 'Custom definition.', why_it_matters: 'Check your release.' };
+    expect(plainLessonFields(edited)).toEqual(edited);
+    expect(plainLessonFields(corrected)).toEqual(corrected);
+  });
+
   it('preserves updated lesson text while correcting the old CMR weight', () => {
     const term = { id: 'pbm-mtm-cmr', long_definition: 'It is a process measure with a weight of 1.' };
     expect(plainLessonFields(term).long_definition).toContain('2029');

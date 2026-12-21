@@ -1,0 +1,31 @@
+/* The document owns momentum and focus scrolling. Keep the active term
+   clear of the opaque title bar and the raised Study control. */
+html:has(.term-reader),
+body:has(.term-reader),
+#root:has(.term-reader) {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+html:has(.term-reader) {
+  scroll-padding-block: calc(4.5rem + 12px) calc(5rem + env(safe-area-inset-bottom) + 12px);
+}
+body:has(.term-reader) {
+  overscroll-behavior-y: auto;
+}
+.term-reader {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1024px) {
+  html:has(.term-reader) {
+    scroll-padding-bottom: 16px;
+  }
+}
+@media (max-height: 28rem) {
+  .term-reader > header {
+    position: static;
+  }
+  html:has(.term-reader) {
+    scroll-padding-top: 12px;
+  }
+}

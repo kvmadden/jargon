@@ -35,6 +35,16 @@ describe('concepts in context', () => {
     expect(onDone).toHaveBeenCalledWith(false);
     expect(screen.getByRole('status').textContent).toContain('RLS');
   });
+  it.each([['era-agent-loop', 10], ['flow-pull-request', 13]] as const)(
+    'mixes the available labels after removing any given step for %s', (id, count) => {
+      const spec = visualForTermId(id)!;
+      const labels = spec.nodes.slice(spec.kind === 'cycle' ? 1 : 0).map(n => n.label);
+      render(<ConceptStep {...common} id={id} count={count} onDone={vi.fn()} />);
+      const order = screen.getAllByRole('button').map(b => b.textContent!).filter(t => labels.includes(t));
+      expect(order).not.toEqual(labels);
+      expect([...order].sort()).toEqual([...labels].sort());
+    },
+  );
   it('scores the complete workflow only after the learner commits', () => {
     const id = 'git-push';
     const v = visualForTermId(id)!;

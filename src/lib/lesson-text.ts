@@ -270,6 +270,17 @@ export function plainLessonFields<T extends object>(row: T): T {
     'The Microsoft Copilot harness, the newer way Copilot Studio builds and runs an agent from one Build tab.') {
     out.one_line_definition = 'The environment that coordinates how an agent is built and run from the Build tab in Copilot Studio.';
   }
+  // Only replace these two original fields. Keep any later edits.
+  // https://git-scm.com/docs/git-merge#_fast_forward_merge
+  // https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/closing-a-pull-request
+  if (out.id === 'git-merge') {
+    if (out.long_definition === 'A merge takes the work from one branch and folds it into another, creating a merge commit that ties the two histories together. If both branches changed the same lines in different ways, you get a merge conflict you have to resolve by hand before the merge completes.') {
+      out.long_definition = 'A merge brings changes from another branch into your current one. If your branch is simply behind, Git can fast-forward it without creating a merge commit. If both branches moved ahead, a merge commit can join their histories.';
+    }
+    if (out.why_it_matters === 'Every PR ends in a merge. Knowing what merge means closes the loop on the whole branch → commit → push → PR → merge cycle that Claude Code runs through every working session.') {
+      out.why_it_matters = 'You can close a pull request without merging it. To find out if a fix made it into a release, check the history of the branch used for that release.';
+    }
+  }
   // Correct only the old seed copy. Never overwrite a newer program definition.
   // https://www.cms.gov/newsroom/fact-sheets/2027-medicare-advantage-part-d-star-ratings
   if (out.id === 'pbm-mtm-cmr') {

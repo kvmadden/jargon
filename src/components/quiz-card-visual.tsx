@@ -34,7 +34,7 @@ function Header({ term, spec, instruction }: { term: TermRow; spec: VisualSpec; 
   return (
     <div>
       <p className="text-sm text-text-muted">{PATH_META[term.path]?.label ?? ''}</p>
-      <h2 className="text-2xl font-semibold text-text-primary mt-2">{spec.title}</h2>
+      <h2 className="text-2xl font-semibold text-text-primary text-balance mt-2">{spec.title}</h2>
       <p className="text-sm text-text-secondary mt-2">{instruction}</p>
     </div>
   );
@@ -115,7 +115,7 @@ function OrderCard({ term, spec, onAnswer }: Props) {
   }
 
   return (
-    <div className="flex-1 flex flex-col p-4 overflow-y-auto" data-testid="visual-card">
+    <div className="flex-1 min-w-0 flex flex-col p-4 overflow-y-auto [overflow-wrap:anywhere]" data-testid="visual-card">
       <Header
         term={term}
         spec={spec}
@@ -145,7 +145,7 @@ function OrderCard({ term, spec, onAnswer }: Props) {
                   type="button"
                   onClick={() => tap(n.id)}
                   disabled={used}
-                  className={`rounded-full px-4 min-h-[44px] text-sm font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${
+                  className={`rounded-full max-w-full px-4 py-2 min-h-[44px] text-sm font-medium border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${
                     used
                       ? 'bg-bg-base border-border-default text-text-muted opacity-40'
                       : 'bg-surface-card border-border-default text-text-primary active:bg-accent-jargon/[0.12] active:border-accent-jargon'
@@ -205,7 +205,7 @@ function TapNodeCard({ term, spec, onAnswer }: Props) {
   if (!target) return null;
 
   return (
-    <div className="flex-1 flex flex-col p-4 overflow-y-auto" data-testid="visual-card">
+    <div className="flex-1 min-w-0 flex flex-col p-4 overflow-y-auto [overflow-wrap:anywhere]" data-testid="visual-card">
       <Header term={term} spec={spec} instruction="tap the box that matches the definition." />
       {!done && (
         <div className="bg-surface-card border border-border-default rounded-lg p-4 mt-4" aria-live="polite">
