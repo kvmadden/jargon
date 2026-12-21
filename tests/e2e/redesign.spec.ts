@@ -505,3 +505,33 @@ test('enlarged text keeps navigation, case actions and recall feedback within re
   expect(hidden!.gap).toBeLessThan(0);
   expect(hidden!.last).toContain('test last action');
 });
+
+test('the full pilot decision clears the phone controls before answering', async ({ page }) => {
+  await world(page);
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.addInitScript(id => {
+    const base = Date.now() - 30 * 86400000;
+    const complete = { cursor: 0, missed: [], done: true, updated: base };
+    const round = { base, day: Math.floor(base / 86400000) + 1, left: [2], retry: false };
+    localStorage.setItem('jargon:practice:v1:' + id, JSON.stringify({ 'mc-value': complete }));
+    localStorage.setItem('jargon:recall:v1:' + JSON.stringify([id, 'mc-value']), JSON.stringify(round));
+  }, USER);
+  await page.goto('/practice?path=managed-care');
+  const review = page.getByRole('region', { name: 'spaced recall' });
+  await expect(review).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await review.getByRole('button', { name: /quick recall/ }).click();
+  await expect(review.getByRole('heading', {name: /expand this pilot/})).toBeVisible();
+  const clearance = await review.evaluate(card => {
+    const bar = document.querySelector<HTMLElement>('nav[data-tab-bar]')!;
+    const top = Math.min(bar.getBoundingClientRect().top,
+      ...Array.from(bar.querySelectorAll('a'), el => el.getBoundingClientRect().top));
+    return top - card.getBoundingClientRect().bottom;
+  });
+  expect(clearance).toBeGreaterThanOrEqual(12);
+  await review.getByRole('radio').first().check();
+  await review.getByRole('button', { name: 'check recall' }).click();
+  await expect(review.getByRole('status')).toContainText(/quiz score unchanged/i);
+  await review.getByRole('button', { name: 'finish review' }).click();
+  await expect(page.getByText(/^next recall/)).toBeFocused();
+});
