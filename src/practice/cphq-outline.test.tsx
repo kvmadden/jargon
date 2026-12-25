@@ -1,10 +1,48 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { CphqOutline, cphqDomains, cphqScoredItems } from './cphq-outline';
 import { careIds } from './study-path';
 
 describe('CPHQ scope and source', () => {
+  it('distinguishes missing evidence from missed care and resets the fictional sample', () => {
+    render(<MemoryRouter><CphqOutline /></MemoryRouter>);
+    fireEvent.click(screen.getByText(/CPHQ exam scope/));
+    const before = JSON.stringify(localStorage);
+    const trace = screen.getByRole('button', { name: 'trace recent handoffs' });
+    const policy = screen.getByRole('button', { name: 'send the signed policy' });
+    fireEvent.click(trace);
+    const sample = within(screen.getByRole('region', { name: 'referral sample' }));
+    const rows = sample.getAllByRole('row');
+    expect(rows).toHaveLength(4);
+    expect(rows[1].textContent).toMatch(/08:00.*08:12/);
+    expect(rows[2].textContent).toMatch(/13:20.*missing/);
+    expect(rows[3].textContent).toMatch(/19:00.*19:08/);
+    expect(sample.getByText('2 of 3 matched')).toBeTruthy();
+    const missed = sample.getByRole('button', { name: 'report missed care' });
+    const verify = sample.getByRole('button', { name: 'check the receiving log' });
+    fireEvent.click(missed);
+    expect(sample.getByText(/cannot tell whether care took place/)).toBeTruthy();
+    expect(sample.queryByText('13:31')).toBeNull();
+    fireEvent.click(verify);
+    expect(sample.getByText('3 of 3 matched')).toBeTruthy();
+    expect(rows[2].textContent).toMatch(/13:20.*13:31/);
+    expect(sample.getByText(/doesn’t prove a visit/)).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/3 of 3 matched/);
+    expect(screen.getByRole('status').textContent).not.toMatch(/missing receipt/);
+    expect(sample.queryByText('missing')).toBeNull();
+    fireEvent.click(sample.getByRole('button', { name: 'show the original report' }));
+    expect(screen.getByRole('status').textContent).toMatch(/original report restored. 2 of 3 matched/i);
+    expect(sample.getByText('2 of 3 matched')).toBeTruthy();
+    expect(sample.queryByText('13:31')).toBeNull();
+    fireEvent.click(verify);
+    fireEvent.click(policy);
+    expect(screen.queryByRole('region', { name: 'referral sample' })).toBeNull();
+    fireEvent.click(trace);
+    expect(screen.getByText('2 of 3 matched')).toBeTruthy();
+    expect(JSON.stringify(localStorage)).toBe(before);
+  });
+
   it('uses all seven official 2026 domains and all 125 scored outline items', () => {
     expect(cphqDomains.map(domain => domain.items)).toEqual([19, 27, 11, 26, 18, 16, 8]);
     expect(cphqScoredItems).toBe(125);

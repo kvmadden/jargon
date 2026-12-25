@@ -16,22 +16,92 @@ export const cphqDomains = [
 
 export const cphqScoredItems = cphqDomains.reduce((sum, domain) => sum + domain.items, 0);
 
+// one fictional day. the middle receipt exists only in the receiving team's log.
+const unlisted = { sent: '13:20', receipt: '13:31', inReport: false };
+const referrals = [
+  { sent: '08:00', receipt: '08:12', inReport: true },
+  unlisted,
+  { sent: '19:00', receipt: '19:08', inReport: true },
+];
+type TraceStep = 'trace' | 'missed' | 'verify' | 'reset';
+
+function matchSummary(verified: boolean) {
+  const count = referrals.filter(row => row.inReport || verified).length;
+  return `${count} of ${referrals.length} matched`;
+}
+
+function ReferralSample({ decision, setDecision }: { decision: TraceStep; setDecision: (step: TraceStep) => void }) {
+  const verified = decision === 'verify';
+  const rows = referrals.map(row => ({ sent: row.sent, receipt: row.inReport || verified ? row.receipt : null }));
+  return <section aria-label="referral sample" className="max-w-md space-y-3 rounded-lg bg-bg-base p-3">
+    <table className="w-full text-left">
+      <caption className="pb-2 text-left">
+        <span className="block text-text-secondary">{verified ? 'report + receiving log' : 'outgoing report'} · one day</span>
+        <strong className="text-lg tabular-nums">{matchSummary(verified)}</strong>
+      </caption>
+      <thead className="text-text-secondary">
+        <tr><th scope="col">sent</th><th scope="col"><span className="sr-only">match</span></th>
+          <th scope="col" className="text-right">receipt</th></tr>
+      </thead>
+      <tbody className="font-mono tabular-nums">
+        {rows.map(({ sent, receipt }) =>
+          <tr key={sent}>
+            <th scope="row" className="py-2 font-normal">{sent}</th>
+            <td className="w-full px-2">
+              <span className="sr-only">{receipt ? 'matched' : 'unconfirmed'}</span>
+              <span aria-hidden="true" className="flex items-center text-accent-jargon-hi">
+                <span className="h-2 w-2 rounded-full bg-current" />
+                <span className={receipt ? 'flex-1 border-t-2 border-current' : 'flex-1 border-t-2 border-current border-dashed'} />
+                <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="10" cy="10" r="9" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d={receipt
+                    ? 'M5.5 10l3 3 6-6' : 'M7 7a3 3 0 1 1 4 3q-1 .5-1 1.5M10 15h.01'} />
+                </svg>
+              </span>
+            </td>
+            <td className="min-w-[7ch] py-2 text-right">{receipt ?? 'missing'}</td>
+          </tr>)}
+      </tbody>
+    </table>
+    <p className="font-semibold">{verified ? 'What can you say about care now?' : `What would you do about the ${unlisted.sent} referral?`}</p>
+    <div>
+      {decision === 'missed' && <p>The report has a gap. You cannot tell whether care took place. Check the other team’s record.</p>}
+      {verified && <p>The receiving team logged the receipt at {unlisted.receipt}. Every referral in this sample has an acknowledgment. That doesn’t prove a visit happened. Ask the report owner to check the omission, then review a fresh sample.</p>}
+    </div>
+    <div className="flex flex-wrap gap-2">
+      {!verified && <button type="button" aria-pressed={decision === 'missed'} onClick={() => setDecision('missed')}
+        className="min-h-[44px] rounded-lg border border-border-default px-3 font-semibold aria-pressed:underline underline-offset-4">
+        report missed care
+      </button>}
+      <button type="button" onClick={() => setDecision(verified ? 'reset' : 'verify')}
+        className="min-h-[44px] rounded-lg border border-border-default px-3 font-semibold text-accent-jargon-hi">
+        {verified ? 'show the original report' : 'check the receiving log'}
+      </button>
+    </div>
+  </section>;
+}
+
 function SurveyDecision() {
-  const [choice, setChoice] = useState<'policy' | 'trace'>();
+  const [choice, setChoice] = useState<'policy' | TraceStep>();
+  const tracing = choice !== undefined && choice !== 'policy';
   return <fieldset className="mt-3 min-w-0 space-y-2">
     <legend className="font-semibold">Try a survey decision · fictional, unscored</legend>
     <p>A discharge policy requires the receiving team to acknowledge each referral. What would show whether the process works?</p>
     <div className="flex flex-wrap gap-2">
       {(['policy', 'trace'] as const).map(option =>
-        <button key={option} type="button" aria-pressed={choice === option} onClick={() => setChoice(option)}
+        <button key={option} type="button" aria-pressed={option === 'trace' ? tracing : choice === option} onClick={() => setChoice(option)}
           className="min-h-[44px] rounded-lg border border-border-default px-3 font-semibold aria-pressed:bg-accent-jargon-lo aria-pressed:underline underline-offset-4">
           {option === 'policy' ? 'send the signed policy' : 'trace recent handoffs'}
         </button>)}
     </div>
-    <p role="status" aria-live="polite">
+    <p role="status" aria-live="polite" aria-atomic="true" className={tracing && choice !== 'trace' ? 'sr-only' : undefined}>
       {choice === 'policy' && 'A signature shows approval. It tells you little about actual handoffs. Try a sample across shifts.'}
-      {choice === 'trace' && 'Compare each referral with a dated acknowledgment. For a missing receipt, check with the receiving team before concluding that care was missed. Assign an owner and recheck after the fix.'}
+      {choice === 'trace' && 'Match each referral to an acknowledgment. Look for the missing receipt.'}
+      {choice === 'missed' && 'A missing receipt leaves the visit unconfirmed. Check the receiving log.'}
+      {choice === 'verify' && `Receipt found at ${unlisted.receipt}. ${matchSummary(true)}. Acknowledgment alone cannot confirm a visit.`}
+      {choice === 'reset' && `Original report restored. ${matchSummary(false)}.`}
     </p>
+    {tracing && <ReferralSample decision={choice} setDecision={setChoice} />}
   </fieldset>;
 }
 

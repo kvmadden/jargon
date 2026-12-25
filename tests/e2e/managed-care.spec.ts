@@ -40,6 +40,9 @@ test('exam outline works by keyboard and links only to catalog weeks', async ({ 
   const trace = outline.getByRole('button', { name: 'trace recent handoffs' });
   await trace.press('Space');
   await expect(outline.getByRole('status')).toContainText('missing receipt');
+  const sample = outline.getByRole('region', { name: 'referral sample' });
+  const progress = () => page.evaluate(k => localStorage.getItem(k), key);
+  const original = await progress();
   for (const width of [320, 390, 430, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -48,6 +51,23 @@ test('exam outline works by keyboard and links only to catalog weeks', async ({ 
       expect(box?.height).toBeGreaterThanOrEqual(44);
       expect(box?.width).toBeGreaterThanOrEqual(44);
     }
+    await expect(sample).toContainText('2 of 3 matched');
+    await sample.getByRole('button', { name: 'report missed care' }).press('Space');
+    await expect(sample).toContainText('cannot tell whether care took place');
+    if (width === 390) await sample.screenshot({ path: info.outputPath('trace-before.png'), scale: 'css' });
+    await sample.getByRole('button', { name: 'check the receiving log' }).press('Enter');
+    await expect(sample).toContainText('3 of 3 matched');
+    await expect(sample.getByRole('row').filter({ hasText: '13:20' })).toContainText('13:31');
+    await expect(sample).toContainText('doesn’t prove a visit');
+    expect(await sample.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    if (width === 390) await sample.screenshot({ path: info.outputPath('trace-after.png'), scale: 'css' });
+    const reset = sample.getByRole('button', { name: 'show the original report' });
+    await expect(reset).toBeFocused();
+    expect((await reset.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await reset.press('Space');
+    await expect(sample).toContainText('2 of 3 matched');
+    expect(await progress()).toBe(original);
     if (width === 390) {
       await summary.evaluate(node => node.scrollIntoView({ block: 'start', behavior: 'instant' }));
       await page.screenshot({ path: info.outputPath('outline.png'), scale: 'css' });
