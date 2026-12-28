@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { BottomSheet } from './bottom-sheet';
 import { StreakFreezeSheet } from './streak-freeze-sheet';
@@ -41,6 +41,33 @@ const mockTerm: TermRow = {
 
 describe('Presentational UI Components Accessibility', () => {
   describe('Modals and Bottom Sheets A11y', () => {
+    beforeEach(() => {
+      // jsdom does not implement HTMLCanvasElement.prototype.getContext;
+      // stub only the 2D canvas methods Confetti draws with so celebration
+      // modals mount cleanly without touching browser confetti or silencing console.error.
+      const mockCtx = {
+        scale: vi.fn(),
+        clearRect: vi.fn(),
+        save: vi.fn(),
+        translate: vi.fn(),
+        rotate: vi.fn(),
+        fillRect: vi.fn(),
+        beginPath: vi.fn(),
+        arc: vi.fn(),
+        fill: vi.fn(),
+        restore: vi.fn(),
+        globalAlpha: 1,
+        fillStyle: '',
+      };
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((contextId: string) =>
+        contextId === '2d' ? (mockCtx as unknown as CanvasRenderingContext2D) : null,
+      );
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it('BottomSheet sets dialog role, aria-modal, and handles Escape to close', () => {
       const onClose = vi.fn();
       render(

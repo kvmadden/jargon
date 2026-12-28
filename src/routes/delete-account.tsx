@@ -183,7 +183,7 @@ function DeleteAccountContent() {
               deleting your account is permanent and cannot be undone. all of the following will be erased:
             </p>
           </div>
-          <ul className="text-xs text-text-muted flex flex-col gap-1.5 list-disc pl-4">
+          <ul className="text-xs text-text-muted flex flex-col gap-2 list-disc pl-4">
             <li>spaced-repetition term progress & mastery scores</li>
             <li>streak logs, xp history & freeze state</li>
             <li>personalized translator profile & custom definitions</li>
@@ -205,7 +205,7 @@ function DeleteAccountContent() {
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder="delete my account"
               disabled={deleting}
-              className="w-full bg-bg-base border border-border-default rounded-lg px-3 py-2.5 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-jargon min-h-[44px]"
+              className="w-full bg-bg-base border border-border-default rounded-lg px-3 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent-jargon min-h-[44px]"
               autoComplete="off"
             />
           </div>

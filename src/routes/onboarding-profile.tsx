@@ -731,7 +731,7 @@ function DomainOptionCard({ option, selected, onPick }: DomainOptionCardProps) {
       {!live && (
         <span
           aria-hidden="true"
-          className="absolute top-2 right-3 text-2xs uppercase tracking-wider text-text-muted font-mono bg-bg-base border border-border-default rounded-full px-2 py-0.5"
+          className="absolute top-2 right-3 text-2xs uppercase tracking-wider text-text-muted font-mono bg-bg-base border border-border-default rounded-full px-3 py-1"
         >
           soon
         </span>

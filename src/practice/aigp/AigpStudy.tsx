@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { AigpShortExam } from './AigpShortExam';
 import { AigpTimedExam } from './AigpTimedExam';
 import { IdentifierDecode } from '../IdentifierDecode';
+import { MemoryHooks } from '../MemoryHooks';
 import { decodeIdentifier, decodesForTrack } from '../decoder';
 import { primary, quiet } from '../challenge';
 import { cphqCoverage, cphqCoverageClaim } from '../cphq-coverage';
@@ -231,6 +232,7 @@ export function AigpStudy({ user }: { user: string }) {
           </table>
         </div>
         <p>{lesson.example}</p>
+        <MemoryHooks key={user + '-' + lesson.id} user={user} track={track} identifiers={lesson.identifiers} />
         {lesson.identifiers.map(id => <IdentifierDecode key={id} query={id} />)}
         <details><summary className={smallLink+' cursor-pointer'}>Source and context</summary>
         <p>{lesson.domain}</p><a className={smallLink} href={lesson.source} rel="noopener noreferrer" target="_blank">Read the original source ↗</a></details>
@@ -253,6 +255,10 @@ export function AigpStudy({ user }: { user: string }) {
           <p>{matches(lesson.answer, recall)?'That matches the taught answer.':!recall.trim()?'Here’s the answer.':/^\d+$/.test(lesson.answer)?'Check the number.':'Compare the idea with your wording.'}</p>
           <p className="font-semibold">{lesson.answer}</p>
           <details><summary className={smallLink+' cursor-pointer'}>Try the reverse</summary><p>{lesson.reverse}</p></details>
+          {!matches(lesson.answer, recall) && <details>
+            <summary className={smallLink+' cursor-pointer'}>Need a memory hook for next time?</summary>
+            <div className="mt-2"><MemoryHooks key={user + '-recall-' + lesson.id} user={user} track={track} identifiers={lesson.identifiers} /></div>
+          </details>}
         </div>}
         <button type="button" className={primary} onClick={() => { setChecked(false); setDecoder(false); setStage('apply'); persist({ stage: 'apply' }); }}>apply it to a new case</button>
       </section>}

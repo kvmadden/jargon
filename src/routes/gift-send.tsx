@@ -1719,7 +1719,7 @@ function StepPreview({ answers }: StepPreviewProps) {
             <ul className="mt-3 flex flex-col gap-2">
               {job.length > 0 && (
                 <li className="flex gap-2">
-                  <span className="text-text-muted text-2xs uppercase tracking-wider font-mono pt-0.5 shrink-0 w-12">
+                  <span className="text-text-muted text-2xs uppercase tracking-wider font-mono pt-1 shrink-0 w-12">
                     work
                   </span>
                   <span className="text-sm text-text-primary leading-snug flex-1">{job}</span>
@@ -1727,7 +1727,7 @@ function StepPreview({ answers }: StepPreviewProps) {
               )}
               {heritage.length > 0 && (
                 <li className="flex gap-2">
-                  <span className="text-text-muted text-2xs uppercase tracking-wider font-mono pt-0.5 shrink-0 w-12">
+                  <span className="text-text-muted text-2xs uppercase tracking-wider font-mono pt-1 shrink-0 w-12">
                     from
                   </span>
                   <span className="text-sm text-text-primary leading-snug flex-1">{heritage}</span>
@@ -1735,7 +1735,7 @@ function StepPreview({ answers }: StepPreviewProps) {
               )}
               {interestsTopFour.length > 0 && (
                 <li className="flex gap-2">
-                  <span className="text-text-muted text-2xs uppercase tracking-wider font-mono pt-0.5 shrink-0 w-12">
+                  <span className="text-text-muted text-2xs uppercase tracking-wider font-mono pt-1 shrink-0 w-12">
                     into
                   </span>
                   <span className="text-sm text-text-primary leading-snug flex-1">

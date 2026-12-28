@@ -19,7 +19,7 @@ it('recognizes an ungenerated utility without mistaking SVG paths or explicit si
   expect(unsupported('<path d="M20 20 m-5 4" />')).toEqual([]);
 });
 
-it('uses real spacing utilities throughout lessons, practice and their public entry points', () => {
+it('uses real spacing utilities across every app screen and component', () => {
   const src = resolve(__dirname, '..');
   const problems: string[] = [];
   function inspect(file: string) {
@@ -28,15 +28,8 @@ it('uses real spacing utilities throughout lessons, practice and their public en
       for (const token of unsupported(line)) problems.push(relative(src, file) + ':' + (i + 1) + ' ' + token);
     });
   }
-  for (const f of readdirSync(join(src, 'practice'), {recursive:true, encoding:'utf8'})) {
-    if (/\.tsx$/.test(f) && !f.endsWith('.test.tsx')) inspect(join(src, 'practice', f));
-  }
-  for (const f of readdirSync(join(src, 'components'))) {
-    if (/^(quiz-card-|lesson-|term-|learn-|diagnostic-panel|bottom-sheet|landing)/.test(f)
-      && f.endsWith('.tsx') && !f.endsWith('.test.tsx')) inspect(join(src, 'components', f));
-  }
-  for (const f of ['splash', 'atlas', 'demo', 'showcase', 'lesson-runner', 'practice']) {
-    inspect(join(src, 'routes', f + '.tsx'));
+  for (const f of readdirSync(src, { recursive: true, encoding: 'utf8' })) {
+    if (/\.tsx$/.test(f) && !f.endsWith('.test.tsx')) inspect(join(src, f));
   }
   expect(problems).toEqual([]);
 });

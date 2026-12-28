@@ -549,7 +549,7 @@ function FilterChip({
     <button
       type="button"
       onClick={onClick}
-      className={`min-h-[44px] px-3 py-1.5 rounded-full text-xs font-mono lowercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${
+      className={`min-h-[44px] px-3 py-2 rounded-full text-xs font-mono lowercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-jargon ${
         active
           ? 'bg-accent-jargon/[0.16] border border-accent-jargon text-accent-jargon-hi font-semibold'
           : 'bg-surface-card border border-border-default text-text-secondary hover:text-text-primary'

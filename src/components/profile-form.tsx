@@ -495,7 +495,7 @@ export function ProfileForm({
                     <p className={`text-sm font-semibold leading-tight ${live ? 'text-text-primary' : 'text-text-secondary'}`}>
                       {opt.label}
                     </p>
-                    <p className="text-xs text-text-muted leading-snug mt-0.5 truncate">
+                    <p className="text-xs text-text-muted leading-snug mt-1 truncate">
                       {opt.tagline}
                     </p>
                     {!live && opt.soonNote && (
