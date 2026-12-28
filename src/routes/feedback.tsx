@@ -276,7 +276,10 @@ function ViewTab({
     >
       {label}
       {typeof count === 'number' && count > 0 && (
-        <span className="font-mono text-2xs text-text-muted">{count}</span>
+        <>
+          {' '}
+          <span className="font-mono text-2xs text-text-muted">{count}</span>
+        </>
       )}
     </button>
   );

@@ -24,7 +24,7 @@ export default function NotFound() {
         </p>
         <Link
           to="/"
-          className="mt-7 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-accent-jargon px-6 text-sm font-semibold text-text-primary transition-colors hover:bg-accent-jargon-lo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-jargon-hi"
+          className="mt-6 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-accent-jargon px-6 text-sm font-semibold text-text-primary transition-colors hover:bg-accent-jargon-lo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-jargon-hi"
         >
           Jargon home
         </Link>
